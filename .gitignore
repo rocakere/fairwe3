@@ -49,3 +49,5 @@ next-env.d.ts
 
 # ad-hoc debug scripts stay out of the repo
 /_*
+
+dev.log
