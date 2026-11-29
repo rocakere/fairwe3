@@ -13,9 +13,13 @@ type Pool = {
   activationPoint: number; isMother: boolean; priceSol: number; priceUsd: number | null; dammPool: string;
 };
 type Payload = { net: string; ok: boolean; fairMint: string; fairPool: string; dbcConfig: string; pools: Pool[]; solUsd: number | null };
-type Candle = { time: number; open: number; high: number; low: number; close: number; volumeUsd: number };
+type Candle = { time: number; open: number; high: number; low: number; close: number; volumeUsd: number; volume?: number };
 
-const INTERVALS = ['1m', '5m', '15m', '1h', '4h', '1d'] as const;
+const INTERVALS = ['1s', '1m', '5m', '15m', '30m', '1h', '4h', '1d', '1w'] as const;
+const UP = '#0ecb81', DOWN = '#f6465d';
+// 微价币高精度格式：>=1 保留 4 位，<1 用 6 位有效数字，避免 $0.000000765 被截成 $0.00
+const fmtPrice = (p: number) => (p >= 1 ? p.toFixed(4) : p.toPrecision(6));
+const ma = (cs: Candle[], n: number) => cs.map((_, i) => i < n - 1 ? null : { time: cs[i].time, value: cs.slice(i - n + 1, i + 1).reduce((a, k) => a + k.close, 0) / n }).filter(Boolean) as { time: number; value: number }[];
 const sol = (l: number, d = 3) => (l / 1e9).toFixed(d);
 
 export default function TokenDetail({ mint, lang }: { mint: string; lang: Lang }) {
@@ -24,7 +28,9 @@ export default function TokenDetail({ mint, lang }: { mint: string; lang: Lang }
   const { connection } = useConnection();
   const [data, setData] = useState<Payload | null>(null);
   const [candles, setCandles] = useState<Candle[]>([]);
-  const [interval, setInterval] = useState<(typeof INTERVALS)[number]>('5m');
+  const [interval, setInterval] = useState<(typeof INTERVALS)[number]>('1d');
+  const [logScale, setLogScale] = useState(false);
+  const [hover, setHover] = useState<Candle | null>(null);
   const [supply, setSupply] = useState<number | null>(null);
   const [trade, setTrade] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -52,41 +58,56 @@ export default function TokenDetail({ mint, lang }: { mint: string; lang: Lang }
   }, [pool, mint, interval, network.id]);
   useEffect(() => { loadCandles(); const id = window.setInterval(loadCandles, 60_000); return () => window.clearInterval(id); }, [loadCandles]);
 
-  // K 线（lightweight-charts，客户端动态加载避免 SSR）
+  // K 线（lightweight-charts，客户端动态加载避免 SSR）。强制 Candlestick series，不依赖自动推断。
   useEffect(() => {
-    let chart: { remove: () => void } | null = null;
+    let chart: { remove: () => void; unsubscribeCrosshairMove?: (h: never) => void } | null = null;
     let ro: ResizeObserver | null = null;
+    let crosshairHandler: ((param: unknown) => void) | null = null;
     (async () => {
       const lc = await import('lightweight-charts');
       const el = chartRef.current;
       if (!el) return;
       el.innerHTML = '';
       const c = lc.createChart(el, {
-        height: 320,
+        height: 380,
         layout: { background: { color: 'transparent' }, textColor: '#666' },
         grid: { vertLines: { color: 'rgba(0,0,0,0.05)' }, horzLines: { color: 'rgba(0,0,0,0.05)' } },
-        rightPriceScale: { borderVisible: false },
-        timeScale: { borderVisible: false, timeVisible: true, secondsVisible: false },
+        rightPriceScale: { borderVisible: false, mode: logScale ? 1 : 0 },
+        timeScale: { borderVisible: false, timeVisible: true, secondsVisible: interval === '1s' || interval === '1m' },
         crosshair: { mode: 0 },
       });
+      // 微价币高精度：custom formatter + 极小 minMove，避免 $0.000000765 被显示成 $0.00
       const series = c.addCandlestickSeries({
-        upColor: '#16a34a', downColor: '#dc2626', borderUpColor: '#16a34a', borderDownColor: '#dc2626',
-        wickUpColor: '#16a34a', wickDownColor: '#dc2626',
+        upColor: UP, downColor: DOWN, borderUpColor: UP, borderDownColor: DOWN,
+        wickUpColor: UP, wickDownColor: DOWN,
+        priceFormat: { type: 'custom', formatter: fmtPrice, minMove: 1e-12 },
       });
       series.setData(candles.map((k) => ({ time: k.time as never, open: k.open, high: k.high, low: k.low, close: k.close })));
-      // 收盘连线：成交稀疏时蜡烛是一截截横线，用一条连续价格线把各点串起来（OKX 式连续走势）
-      const line = c.addLineSeries({ color: '#7c3aed', lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
-      line.setData(candles.map((k) => ({ time: k.time as never, value: k.close })));
+      // MA5 / MA10 / MA20（OKX 式均线，替代旧的收盘紫线）
+      const maSpecs: [number, string][] = [[5, '#f0b90b'], [10, '#e040fb'], [20, '#2962ff']];
+      for (const [n, color] of maSpecs) {
+        const s = c.addLineSeries({ color, lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+        s.setData(ma(candles, n).map((p) => ({ time: p.time as never, value: p.value })));
+      }
+      // 成交量副图：涨绿跌粉
       const vol = c.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: 'vol' });
-      c.priceScale('vol').applyOptions({ scaleMargins: { top: 0.85, bottom: 0 } });
-      vol.setData(candles.map((k) => ({ time: k.time as never, value: k.volumeUsd, color: k.close >= k.open ? 'rgba(22,163,74,0.35)' : 'rgba(220,38,38,0.35)' })));
+      c.priceScale('vol').applyOptions({ scaleMargins: { top: 0.82, bottom: 0 } });
+      vol.setData(candles.map((k) => ({ time: k.time as never, value: k.volume ?? k.volumeUsd, color: k.close >= k.open ? 'rgba(14,203,129,0.45)' : 'rgba(246,70,93,0.45)' })));
+      // 信息行：十字光标悬停哪根就显示哪根的开高低收/量/涨跌幅
+      crosshairHandler = (param: unknown) => {
+        const p = param as { time?: number; seriesData?: Map<unknown, unknown> };
+        if (p?.time == null) { setHover(null); return; }
+        const k = candles.find((x) => x.time === p.time);
+        setHover(k ?? null);
+      };
+      c.subscribeCrosshairMove(crosshairHandler as never);
       c.timeScale().fitContent();
       ro = new ResizeObserver(() => c.applyOptions({ width: el.clientWidth }));
       ro.observe(el);
-      chart = c;
+      chart = c as never;
     })();
     return () => { ro?.disconnect(); chart?.remove(); };
-  }, [candles]);
+  }, [candles, logScale, interval]);
 
   const explorer = (addr: string, kind: 'account' | 'token') =>
     `https://solscan.io/${kind}/${addr}${network.id === 'mainnet' ? '' : '?cluster=devnet'}`;
@@ -96,8 +117,10 @@ export default function TokenDetail({ mint, lang }: { mint: string; lang: Lang }
   const marketCap = priceUsd != null && supply != null ? priceUsd * supply : null;
   const liqUsd = data?.solUsd != null && pool ? (pool.quoteReserve / 1e9) * data.solUsd : null;
   const L = lang === 'en'
-    ? { price: 'Price', cap: 'Market cap', liq: 'Liquidity', supply: 'Supply', poolSupply: 'Pool supply', progress: 'Curve progress', chart: 'Price chart', noData: 'No trades yet — chart appears after the first swap.', buy: 'Buy / Sell', migrated: 'Migrated', live: 'Live', mother: 'Mother', copy: 'Copy', copied: 'Copied', back: '← Explore', updated: 'Updated' }
-    : { price: '价格', cap: '市值', liq: '流动性', supply: '总量', poolSupply: '池内供应', progress: '曲线进度', chart: '价格 K 线', noData: '还没有成交——首笔 swap 后这里会出现 K 线。', buy: '买入 / 卖出', migrated: '已迁移', live: '曲线中', mother: '母币', copy: '复制', copied: '已复制', back: '← 代币广场', updated: '更新于' };
+    ? { price: 'Price', cap: 'Market cap', liq: 'Liquidity', supply: 'Supply', poolSupply: 'Pool supply', progress: 'Curve progress', chart: 'Price chart', noData: 'No trades yet — chart appears after the first swap.', buy: 'Buy / Sell', migrated: 'Migrated', live: 'Live', mother: 'Mother', copy: 'Copy', copied: 'Copied', back: '← Explore', updated: 'Updated', time: 'Time', open: 'O', high: 'H', low: 'L', close: 'C', vol: 'Vol', chg: 'Chg', log: 'Log', linear: 'Linear' }
+    : { price: '价格', cap: '市值', liq: '流动性', supply: '总量', poolSupply: '池内供应', progress: '曲线进度', chart: '价格 K 线', noData: '还没有成交——首笔 swap 后这里会出现 K 线。', buy: '买入 / 卖出', migrated: '已迁移', live: '曲线中', mother: '母币', copy: '复制', copied: '已复制', back: '← 代币广场', updated: '更新于', time: '时间', open: '开', high: '高', low: '低', close: '收', vol: '成交量', chg: '涨跌幅', log: '对数', linear: '线性' };
+  const info = hover ?? candles[candles.length - 1] ?? null;
+  const chg = info && info.open > 0 ? ((info.close - info.open) / info.open) * 100 : null;
 
   if (!pool) {
     return (
@@ -155,18 +178,33 @@ export default function TokenDetail({ mint, lang }: { mint: string; lang: Lang }
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
         {/* K 线 */}
         <div className="rounded-xl border border-black/10 bg-white/70 p-4">
-          <div className="flex items-center justify-between">
+          <div className="flex flex-wrap items-center justify-between gap-2">
             <div className="text-sm font-semibold text-black">{L.chart}</div>
-            <div className="flex gap-1">
+            <div className="flex flex-wrap items-center gap-1">
               {INTERVALS.map((iv) => (
                 <button key={iv} onClick={() => setInterval(iv)}
                   className={`rounded px-2 py-0.5 text-[11px] font-semibold ${interval === iv ? 'bg-purple-700 text-white' : 'text-black/50 hover:bg-black/5'}`}>
                   {iv}
                 </button>
               ))}
+              <button onClick={() => setLogScale((v) => !v)}
+                className="ml-1 rounded border border-black/15 px-2 py-0.5 text-[11px] font-semibold text-black/60 hover:bg-black/5">
+                {logScale ? L.linear : L.log}
+              </button>
             </div>
           </div>
-          <div ref={chartRef} className="mt-3 h-[320px] w-full" />
+          {info && (
+            <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1 text-[11px] text-black/55">
+              <span>{L.time} {new Date(info.time * 1000).toLocaleString(lang === 'en' ? 'en-US' : 'zh-CN', { hour12: false })}</span>
+              <span>{L.open} <b className="text-black/80">{fmtPrice(info.open)}</b></span>
+              <span>{L.high} <b className="text-black/80">{fmtPrice(info.high)}</b></span>
+              <span>{L.low} <b className="text-black/80">{fmtPrice(info.low)}</b></span>
+              <span>{L.close} <b className="text-black/80">{fmtPrice(info.close)}</b></span>
+              <span>{L.vol} <b className="text-black/80">{fmtUsdAmount(info.volume ?? info.volumeUsd)}</b></span>
+              {chg != null && <span>{L.chg} <b style={{ color: chg >= 0 ? UP : DOWN }}>{chg >= 0 ? '+' : ''}{chg.toFixed(2)}%</b></span>}
+            </div>
+          )}
+          <div ref={chartRef} className="mt-3 h-[380px] w-full" />
           {candles.length === 0 && <div className="mt-2 text-xs text-black/45">{L.noData}</div>}
         </div>
 

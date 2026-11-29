@@ -6,7 +6,7 @@ import { getSolUsd, WSOL_MINT } from '@/lib/sol-usd';
 export const maxDuration = 30;
 
 const WSOL = WSOL_MINT;
-const INTERVALS: Record<string, number> = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 };
+const INTERVALS: Record<string, number> = { '1s': 1, '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 };
 
 // Swap deltas must be read from the POOL VAULTS only. Summing every account's balance
 // gives ~0 for a plain swap (trader and vault move in opposite directions), which is
@@ -28,7 +28,7 @@ export async function GET(req: Request) {
   const url = new URL(req.url);
   const pool = url.searchParams.get('pool') ?? '';
   const mint = url.searchParams.get('mint') ?? '';
-  const interval = url.searchParams.get('interval') ?? '5m';
+  const interval = url.searchParams.get('interval') ?? '1d';
   const netParam = url.searchParams.get('net');
   const net = netParam && isNetworkId(netParam) ? netParam : DEFAULT_NETWORK;
   const step = INTERVALS[interval] ?? 300;
@@ -36,7 +36,7 @@ export async function GET(req: Request) {
 
   const key = `${net}:${pool}:${mint}:${interval}`;
   const hit = cache.get(key);
-  if (hit && Date.now() - hit.at < TTL) return NextResponse.json({ candles: hit.candles, lastPriceUsd: hit.lastPriceUsd, cached: true });
+  if (hit && Date.now() - hit.at < TTL) return NextResponse.json({ candles: hit.candles.map((k) => ({ ...k, volume: k.volumeUsd })), lastPriceUsd: hit.lastPriceUsd, cached: true });
 
   try {
     const conn = new Connection(NETWORKS[net].rpc, 'confirmed');
@@ -64,11 +64,16 @@ export async function GET(req: Request) {
     }
     points.sort((a, b) => a.t - b.t);
     const buckets = new Map<number, Candle>();
+    // 单点成交也要有完整蜡烛实体：开盘沿用上一笔收盘（carry），否则 O=H=L=C 画出来是一截横线。
+    let prevClose: number | null = null;
     for (const p of points) {
       const bt = Math.floor(p.t / step) * step;
       const c = buckets.get(bt);
-      if (!c) buckets.set(bt, { time: bt, open: p.priceUsd, high: p.priceUsd, low: p.priceUsd, close: p.priceUsd, volumeUsd: p.volUsd });
-      else { c.high = Math.max(c.high, p.priceUsd); c.low = Math.min(c.low, p.priceUsd); c.close = p.priceUsd; c.volumeUsd += p.volUsd; }
+      if (!c) {
+        const open = prevClose ?? p.priceUsd;
+        buckets.set(bt, { time: bt, open, high: Math.max(open, p.priceUsd), low: Math.min(open, p.priceUsd), close: p.priceUsd, volumeUsd: p.volUsd });
+      } else { c.high = Math.max(c.high, p.priceUsd); c.low = Math.min(c.low, p.priceUsd); c.close = p.priceUsd; c.volumeUsd += p.volUsd; }
+      prevClose = p.priceUsd;
     }
     const sorted = [...buckets.values()].sort((a, b) => a.time - b.time);
     // 补空桶：没有成交的时间段用上一收盘画平 candle，让走势连续（否则稀疏成交是一截截悬空横线）
@@ -88,7 +93,7 @@ export async function GET(req: Request) {
     }
     const lastPriceUsd = points.length ? points[points.length - 1].priceUsd : null;
     cache.set(key, { at: Date.now(), candles, lastPriceUsd });
-    return NextResponse.json({ candles, lastPriceUsd, solUsd, unit: solUsd != null ? 'USD' : 'SOL' });
+    return NextResponse.json({ candles: candles.map((k) => ({ ...k, volume: k.volumeUsd })), lastPriceUsd, solUsd, unit: solUsd != null ? 'USD' : 'SOL' });
   } catch (e) {
     return NextResponse.json({ candles: [], error: (e as Error).message }, { status: 502 });
   }
