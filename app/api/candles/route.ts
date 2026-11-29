@@ -70,7 +70,22 @@ export async function GET(req: Request) {
       if (!c) buckets.set(bt, { time: bt, open: p.priceUsd, high: p.priceUsd, low: p.priceUsd, close: p.priceUsd, volumeUsd: p.volUsd });
       else { c.high = Math.max(c.high, p.priceUsd); c.low = Math.min(c.low, p.priceUsd); c.close = p.priceUsd; c.volumeUsd += p.volUsd; }
     }
-    const candles = [...buckets.values()].sort((a, b) => a.time - b.time);
+    const sorted = [...buckets.values()].sort((a, b) => a.time - b.time);
+    // 补空桶：没有成交的时间段用上一收盘画平 candle，让走势连续（否则稀疏成交是一截截悬空横线）
+    let candles: Candle[] = sorted;
+    if (sorted.length > 1) {
+      const span = (sorted[sorted.length - 1].time - sorted[0].time) / step;
+      if (span <= 1500) {
+        const filled: Candle[] = [];
+        let prev = sorted[0];
+        for (let t = sorted[0].time; t <= sorted[sorted.length - 1].time; t += step) {
+          const hit = buckets.get(t);
+          if (hit) { filled.push(hit); prev = hit; }
+          else filled.push({ time: t, open: prev.close, high: prev.close, low: prev.close, close: prev.close, volumeUsd: 0 });
+        }
+        candles = filled;
+      }
+    }
     const lastPriceUsd = points.length ? points[points.length - 1].priceUsd : null;
     cache.set(key, { at: Date.now(), candles, lastPriceUsd });
     return NextResponse.json({ candles, lastPriceUsd, solUsd, unit: solUsd != null ? 'USD' : 'SOL' });

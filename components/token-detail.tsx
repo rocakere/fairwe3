@@ -74,6 +74,9 @@ export default function TokenDetail({ mint, lang }: { mint: string; lang: Lang }
         wickUpColor: '#16a34a', wickDownColor: '#dc2626',
       });
       series.setData(candles.map((k) => ({ time: k.time as never, open: k.open, high: k.high, low: k.low, close: k.close })));
+      // 收盘连线：成交稀疏时蜡烛是一截截横线，用一条连续价格线把各点串起来（OKX 式连续走势）
+      const line = c.addLineSeries({ color: '#7c3aed', lineWidth: 2, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false });
+      line.setData(candles.map((k) => ({ time: k.time as never, value: k.close })));
       const vol = c.addHistogramSeries({ priceFormat: { type: 'volume' }, priceScaleId: 'vol' });
       c.priceScale('vol').applyOptions({ scaleMargins: { top: 0.85, bottom: 0 } });
       vol.setData(candles.map((k) => ({ time: k.time as never, value: k.volumeUsd, color: k.close >= k.open ? 'rgba(22,163,74,0.35)' : 'rgba(220,38,38,0.35)' })));
