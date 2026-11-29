@@ -8,6 +8,17 @@ export const maxDuration = 30;
 const WSOL = WSOL_MINT;
 const INTERVALS: Record<string, number> = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 };
 
+// Swap deltas must be read from the POOL VAULTS only. Summing every account's balance
+// gives ~0 for a plain swap (trader and vault move in opposite directions), which is
+// why the chart used to stay empty even right after a buy.
+const CP_AMM = new PublicKey('cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG');
+const DBC = new PublicKey('dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN');
+const VAULT_OWNERS = new Set<string>([
+  PublicKey.findProgramAddressSync([Buffer.from('pool_authority')], CP_AMM)[0].toBase58(),
+  PublicKey.findProgramAddressSync([Buffer.from('pool_authority')], DBC)[0].toBase58(),
+  PublicKey.findProgramAddressSync([Buffer.from('vault_authority')], DBC)[0].toBase58(),
+]);
+
 type Candle = { time: number; open: number; high: number; low: number; close: number; volumeUsd: number };
 const cache = new Map<string, { at: number; candles: Candle[]; lastPriceUsd: number | null }>();
 const TTL = 60_000;
@@ -37,15 +48,16 @@ export async function GET(req: Request) {
     const points: { t: number; priceUsd: number; volUsd: number }[] = [];
     for (const tx of txs) {
       if (!tx?.meta || !tx.blockTime) continue;
-      const pre = tx.meta.preTokenBalances ?? [];
-      const post = tx.meta.postTokenBalances ?? [];
+      const pre = (tx.meta.preTokenBalances ?? []).filter((b) => b.owner && (VAULT_OWNERS.has(b.owner) || b.owner === pool));
+      const post = (tx.meta.postTokenBalances ?? []).filter((b) => b.owner && (VAULT_OWNERS.has(b.owner) || b.owner === pool));
       const sum = (arr: typeof pre, m: string) => arr.filter((b) => b.mint === m).reduce((a, b) => a + Number(b.uiTokenAmount.amount), 0);
       const dSol = (sum(post, WSOL) - sum(pre, WSOL)) / 1e9;
-      // 目标币小数位从余额里取
+      // 目标币小数位从金库余额里取
       const tb = post.find((b) => b.mint === mint) ?? pre.find((b) => b.mint === mint);
       const dec = tb?.uiTokenAmount.decimals ?? 6;
       const dTok = (sum(post, mint) - sum(pre, mint)) / 10 ** dec;
-      if (dSol === 0 || dTok === 0) continue;
+      // a swap moves the two vaults in opposite directions; same-sign = add/remove liquidity
+      if (dSol === 0 || dTok === 0 || dSol * dTok > 0) continue;
       const priceSol = Math.abs(dSol) / Math.abs(dTok);
       const priceUsd = solUsd != null ? priceSol * solUsd : priceSol;
       points.push({ t: tx.blockTime, priceUsd, volUsd: Math.abs(dSol) * (solUsd ?? 1) });
