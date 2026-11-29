@@ -1,0 +1,68 @@
+import { NextResponse } from 'next/server';
+import { Connection, PublicKey } from '@solana/web3.js';
+import { DEFAULT_NETWORK, NETWORKS, isNetworkId } from '@/lib/networks';
+import { getSolUsd, WSOL_MINT } from '@/lib/sol-usd';
+
+export const maxDuration = 30;
+
+const WSOL = WSOL_MINT;
+const INTERVALS: Record<string, number> = { '1m': 60, '5m': 300, '15m': 900, '1h': 3600, '4h': 14400, '1d': 86400 };
+
+type Candle = { time: number; open: number; high: number; low: number; close: number; volumeUsd: number };
+const cache = new Map<string, { at: number; candles: Candle[]; lastPriceUsd: number | null }>();
+const TTL = 60_000;
+
+/** 从池子成交历史重建 OHLC（USD 计价）。每笔 swap 用 pre/post token balance 差推单价。 */
+export async function GET(req: Request) {
+  const url = new URL(req.url);
+  const pool = url.searchParams.get('pool') ?? '';
+  const mint = url.searchParams.get('mint') ?? '';
+  const interval = url.searchParams.get('interval') ?? '5m';
+  const netParam = url.searchParams.get('net');
+  const net = netParam && isNetworkId(netParam) ? netParam : DEFAULT_NETWORK;
+  const step = INTERVALS[interval] ?? 300;
+  if (!pool || !mint) return NextResponse.json({ candles: [], error: 'pool & mint required' }, { status: 400 });
+
+  const key = `${net}:${pool}:${mint}:${interval}`;
+  const hit = cache.get(key);
+  if (hit && Date.now() - hit.at < TTL) return NextResponse.json({ candles: hit.candles, lastPriceUsd: hit.lastPriceUsd, cached: true });
+
+  try {
+    const conn = new Connection(NETWORKS[net].rpc, 'confirmed');
+    const solUsd = await getSolUsd();
+    const sigs = await conn.getSignaturesForAddress(new PublicKey(pool), { limit: 300 });
+    const txs = await Promise.all(
+      sigs.map((s) => conn.getParsedTransaction(s.signature, { maxSupportedTransactionVersion: 0 }).catch(() => null)),
+    );
+    const points: { t: number; priceUsd: number; volUsd: number }[] = [];
+    for (const tx of txs) {
+      if (!tx?.meta || !tx.blockTime) continue;
+      const pre = tx.meta.preTokenBalances ?? [];
+      const post = tx.meta.postTokenBalances ?? [];
+      const sum = (arr: typeof pre, m: string) => arr.filter((b) => b.mint === m).reduce((a, b) => a + Number(b.uiTokenAmount.amount), 0);
+      const dSol = (sum(post, WSOL) - sum(pre, WSOL)) / 1e9;
+      // 目标币小数位从余额里取
+      const tb = post.find((b) => b.mint === mint) ?? pre.find((b) => b.mint === mint);
+      const dec = tb?.uiTokenAmount.decimals ?? 6;
+      const dTok = (sum(post, mint) - sum(pre, mint)) / 10 ** dec;
+      if (dSol === 0 || dTok === 0) continue;
+      const priceSol = Math.abs(dSol) / Math.abs(dTok);
+      const priceUsd = solUsd != null ? priceSol * solUsd : priceSol;
+      points.push({ t: tx.blockTime, priceUsd, volUsd: Math.abs(dSol) * (solUsd ?? 1) });
+    }
+    points.sort((a, b) => a.t - b.t);
+    const buckets = new Map<number, Candle>();
+    for (const p of points) {
+      const bt = Math.floor(p.t / step) * step;
+      const c = buckets.get(bt);
+      if (!c) buckets.set(bt, { time: bt, open: p.priceUsd, high: p.priceUsd, low: p.priceUsd, close: p.priceUsd, volumeUsd: p.volUsd });
+      else { c.high = Math.max(c.high, p.priceUsd); c.low = Math.min(c.low, p.priceUsd); c.close = p.priceUsd; c.volumeUsd += p.volUsd; }
+    }
+    const candles = [...buckets.values()].sort((a, b) => a.time - b.time);
+    const lastPriceUsd = points.length ? points[points.length - 1].priceUsd : null;
+    cache.set(key, { at: Date.now(), candles, lastPriceUsd });
+    return NextResponse.json({ candles, lastPriceUsd, solUsd, unit: solUsd != null ? 'USD' : 'SOL' });
+  } catch (e) {
+    return NextResponse.json({ candles: [], error: (e as Error).message }, { status: 502 });
+  }
+}

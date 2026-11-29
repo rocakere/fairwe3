@@ -22,6 +22,7 @@
     "@solana/wallet-standard-wallet-adapter-react": "^1.1.8",
     "@solana/web3.js": "^1.99.0",
     "@vercel/blob": "^2.9.0",
+    "lightweight-charts": "^4.2.3",
     "next": "16.4.6",
     "react": "19.3.0",
     "react-dom": "19.3.0",

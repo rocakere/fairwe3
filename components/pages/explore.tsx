@@ -167,7 +167,7 @@ export default function ExplorePage({ lang }: { lang: Lang }) {
                 )}
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
-                    <span className="truncate font-semibold text-black">{p.name}</span>
+                    <Link href={pathFor(lang, `/token/${p.mint}`)} className="truncate font-semibold text-black hover:text-purple-700 hover:underline">{p.name}</Link>
                     <span className="text-xs text-black/40">${p.symbol}</span>
                     {p.isMother && (
                       <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700">
@@ -229,6 +229,12 @@ export default function ExplorePage({ lang }: { lang: Lang }) {
 
               {((!p.isMigrated && data) || (p.isMigrated && p.dammPool)) && (
                 <div className="mt-3 flex gap-2">
+                  <Link
+                    href={pathFor(lang, `/token/${p.mint}`)}
+                    className="flex-1 rounded-lg border border-black/15 py-1.5 text-center text-xs font-semibold text-black/70 hover:bg-white"
+                  >
+                    {lang === 'en' ? 'Chart / Info' : 'K 线 / 资料'}
+                  </Link>
                   <button
                     onClick={() => setTrade(p)}
                     className={`flex-1 rounded-lg py-1.5 text-xs font-semibold text-white transition ${

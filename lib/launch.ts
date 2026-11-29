@@ -61,6 +61,8 @@ export type LaunchParams = {
   symbol: string;
   uri: string;
   taxDest: 0 | 1;
+  /** 第三出口（决策 2）：85% 定向到创作者程序持有账户；发射后一次性 set_token_fee_route，不可逆。空 = 不绑。 */
+  feeRouteDest?: string;
   /** 首次买入（SOL）。0 = 不买；与建池在同一笔交易内原子执行。 */
   devBuySol?: number;
   /** 当前网络上的程序地址（随网络切换传入）。 */
@@ -282,6 +284,32 @@ export async function launchToken(
     const signed2 = await signTransaction(tx2);
     const sig2 = await connection.sendRawTransaction(signed2.serialize(), { maxRetries: 3 });
     await confirmByPolling(connection, sig2);
+  }
+
+  // ---- 第三出口（决策 2）：85% 定向到创作者程序账户，creator 签名、一次性不可逆 ----
+  // 目标必须是程序持有账户（普通钱包会被链上拒绝）；绑定后平台不再持有也无法改道。
+  if (params.feeRouteDest) {
+    const dest = new PublicKey(params.feeRouteDest);
+    const [feeRoute] = PublicKey.findProgramAddressSync(
+      [Buffer.from('fee_route'), mintKp.publicKey.toBuffer()],
+      programId,
+    );
+    const routeIx = new TransactionInstruction({
+      programId,
+      keys: [
+        { pubkey: payer, isSigner: true, isWritable: true },
+        { pubkey: tokenConfig, isSigner: false, isWritable: false },
+        { pubkey: feeRoute, isSigner: false, isWritable: true },
+        { pubkey: dest, isSigner: false, isWritable: false },
+        { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+      ],
+      data: Buffer.concat([ixDisc('set_token_fee_route'), dest.toBuffer()]),
+    });
+    const routeTx = new Transaction().add(routeIx);
+    await prepareTransaction(connection, routeTx, payer);
+    const signedRoute = await signTransaction(routeTx);
+    const sigRoute = await connection.sendRawTransaction(signedRoute.serialize(), { maxRetries: 3 });
+    await confirmByPolling(connection, sigRoute);
   }
 
   return {

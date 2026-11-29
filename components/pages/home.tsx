@@ -148,6 +148,9 @@ export default function HomeContent({ lang }: { lang: Lang }) {
             <span className="ml-3">
               {lang === 'en' ? 'curve' : '曲线'} {Math.round((mother.progress || 0) * 100)}% · {fmtSol(mother.quoteReserve, 2)} SOL
             </span>
+            <a className="ml-3 font-semibold text-purple-700 underline" href={lang === 'en' ? `/en/token/${mother.mint}` : `/token/${mother.mint}`}>
+              {lang === 'en' ? 'Chart / Info →' : 'K 线 / 资料 →'}
+            </a>
           </p>
         )}
 

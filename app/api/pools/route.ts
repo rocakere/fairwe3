@@ -3,6 +3,7 @@ import { Connection, PublicKey } from '@solana/web3.js';
 import { DynamicBondingCurveClient } from '@meteora-ag/dynamic-bonding-curve-sdk';
 import { CpAmm } from '@meteora-ag/cp-amm-sdk';
 import { DEFAULT_NETWORK, NETWORKS, isNetworkId, type NetworkId } from '@/lib/networks';
+import { getSolUsd } from '@/lib/sol-usd';
 
 export const maxDuration = 30;
 
@@ -59,28 +60,6 @@ async function dammPriceSol(conn: Connection, pool: string): Promise<number | nu
     return priceSol;
   } catch {
     return null;
-  }
-}
-
-/**
- * SOL/USD：Jupiter 价格接口，24 小时拉一次。
- * `next.revalidate` 让 Next 把这次 fetch 缓存 24h；进程内再兜一层，避免冷启动时反复打接口。
- */
-const JUPITER_SOL_USD = 'https://price.jup.ag/v6/price?ids=SOL&vsToken=USDC';
-const SOL_USD_TTL_MS = 24 * 60 * 60 * 1000;
-let solUsdCache: { price: number; at: number } | null = null;
-async function getSolUsd(): Promise<number | null> {
-  if (solUsdCache && Date.now() - solUsdCache.at < SOL_USD_TTL_MS) return solUsdCache.price;
-  try {
-    const res = await fetch(JUPITER_SOL_USD, { next: { revalidate: 86_400 }, headers: { Accept: 'application/json' } });
-    if (!res.ok) return solUsdCache?.price ?? null;
-    const j = (await res.json()) as { data?: { SOL?: { price?: string | number } } };
-    const price = Number(j?.data?.SOL?.price);
-    if (!Number.isFinite(price) || price <= 0) return solUsdCache?.price ?? null;
-    solUsdCache = { price, at: Date.now() };
-    return price;
-  } catch {
-    return solUsdCache?.price ?? null;
   }
 }
 

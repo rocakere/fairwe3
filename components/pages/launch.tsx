@@ -1,11 +1,12 @@
 'use client';
 import { useRef, useState } from 'react';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
+import { PublicKey } from '@solana/web3.js';
 import { dict, type Lang } from '@/lib/i18n';
 import { launchToken, type LaunchStep } from '@/lib/launch';
 import { useNetwork } from '@/components/solana-provider';
 
-type TaxDest = 'creator' | 'fair_vault';
+type TaxDest = 'creator' | 'fair_vault' | 'program';
 type Stage = 'upload' | LaunchStep;
 
 export default function LaunchContent({ lang }: { lang: Lang }) {
@@ -29,6 +30,7 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
     description: '',
     devBuy: '',
     taxDestination: 'creator' as TaxDest,
+    feeRouteAddr: '',
   });
 
   const handleChange = (
@@ -69,6 +71,11 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
     if (!network.programId) return setError(t.alertNoProgram.replace('{net}', network.label));
     if (!form.name.trim() || !form.symbol.trim()) return setError(t.alertName);
     if (!form.image) return setError(t.alertImage);
+    if (form.taxDestination === 'program') {
+      const addr = form.feeRouteAddr.trim();
+      if (!addr) return setError(t.alertRouteEmpty);
+      try { new PublicKey(addr); } catch { return setError(t.alertRouteBad); }
+    }
     const devBuy = form.devBuy.trim() === '' ? 0 : Number(form.devBuy);
     if (!Number.isFinite(devBuy) || devBuy < 0) return setError(t.alertDevBuy);
     if (busy) return;
@@ -99,6 +106,7 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
         symbol: form.symbol.trim(),
         uri,
         taxDest: form.taxDestination === 'fair_vault' ? 1 : 0,
+        feeRouteDest: form.taxDestination === 'program' ? form.feeRouteAddr.trim() : undefined,
         devBuySol: devBuy,
         programId: network.programId,
         dbcConfig: network.dbcConfig,
@@ -236,8 +244,22 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
           <select name="taxDestination" value={form.taxDestination} onChange={handleChange} className={field}>
             <option value="creator">{t.dirCreator}</option>
             <option value="fair_vault">{t.dirVault}</option>
+            <option value="program">{t.dirProgram}</option>
           </select>
-          <div className="mt-1 text-xs leading-5 text-black/45">{t.dirHint}</div>
+          {form.taxDestination === 'program' ? (
+            <>
+              <input
+                name="feeRouteAddr"
+                value={form.feeRouteAddr}
+                onChange={handleChange}
+                placeholder={t.fRouteAddr}
+                className={`${field} mt-2 font-mono text-xs`}
+              />
+              <div className="mt-1 text-xs leading-5 text-black/45">{t.dirProgramHint}</div>
+            </>
+          ) : (
+            <div className="mt-1 text-xs leading-5 text-black/45">{t.dirHint}</div>
+          )}
         </div>
 
         <div className="rounded-xl border border-purple-200 bg-purple-50 px-3 py-3 text-xs leading-6 text-purple-900 sm:px-4 sm:py-4">
