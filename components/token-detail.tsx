@@ -53,8 +53,12 @@ export default function TokenDetail({ mint, lang }: { mint: string; lang: Lang }
   const loadCandles = useCallback(() => {
     if (!pool) return;
     const p = pool.isMigrated && pool.dammPool ? pool.dammPool : pool.pool;
-    fetch(`/api/candles?pool=${p}&mint=${mint}&interval=${interval}&net=${network.id}`)
-      .then((r) => r.json()).then((d) => setCandles(d.candles ?? [])).catch(() => setCandles([]));
+    const u = `/api/candles?pool=${p}&mint=${mint}&interval=${interval}&net=${network.id}`;
+    fetch(u).then((r) => r.json()).then(async (d) => {
+      // 公共 RPC 偶发限流返回空：立即重试一次，别把有成交的池画成"还没有成交"。
+      if (!d.candles?.length) { await new Promise((r) => setTimeout(r, 1200)); d = await (await fetch(u)).json(); }
+      setCandles(d.candles ?? []);
+    }).catch(() => setCandles([]));
   }, [pool, mint, interval, network.id]);
   useEffect(() => { loadCandles(); const id = window.setInterval(loadCandles, 60_000); return () => window.clearInterval(id); }, [loadCandles]);
 
