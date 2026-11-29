@@ -48,19 +48,30 @@ export default function HomeContent({ lang }: { lang: Lang }) {
 
   const mother = p?.pools.find((x) => x.isMother);
   const envLabel = lang === 'en' ? 'Devnet' : '测试网';
+  const cluster = network.id === 'mainnet' ? '' : '?cluster=devnet';
+  const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-6)}`;
 
   const stats = [
     {
+      // 这一排展示的是 FAIR 母币的信息，故"合约地址"= 真实 mint，而非协议程序地址。
       label: t.statCa,
-      value: network.programId ? `${network.programId.slice(0, 6)}…${network.programId.slice(-6)}` : 'TBA',
+      value: mother ? short(mother.mint) : 'TBA',
       copy: true,
-      full: network.programId,
+      full: mother?.mint,
+      href: mother ? `https://solscan.io/token/${mother.mint}${cluster}` : undefined,
     },
     {
       label: t.statPrice,
       // 美元价优先；汇率拿不到（Jupiter 24h 缓存未就绪/失败）就回退显示 SOL
       value: mother && mother.priceUsd ? fmtUsd(mother.priceUsd) : mother && mother.priceSol > 0 ? `${mother.priceSol.toFixed(9)} SOL` : '—',
       full: mother && mother.priceUsd && mother.priceSol > 0 ? `${mother.priceSol.toFixed(9)} SOL · SOL = $${(p?.solUsd ?? 0).toFixed(2)}` : undefined,
+    },
+    {
+      label: t.statProgram,
+      value: network.programId ? short(network.programId) : 'TBA',
+      copy: true,
+      full: network.programId,
+      href: network.programId ? `https://solscan.io/account/${network.programId}${cluster}` : undefined,
     },
     { label: t.statLaunched, value: launched === null ? '—' : launched.toLocaleString() },
     {
@@ -112,9 +123,21 @@ export default function HomeContent({ lang }: { lang: Lang }) {
             <div key={s.label} className="text-center">
               <div className="text-xs text-black/40 mb-1">{s.label}</div>
               <div className="flex items-center justify-center gap-2">
-                <div className={`text-base font-semibold text-black/80 ${s.copy ? 'max-w-[180px] truncate' : ''}`} title={s.full ?? s.value}>
-                  {s.value}
-                </div>
+                {s.href ? (
+                  <a
+                    href={s.href}
+                    target="_blank"
+                    rel="noreferrer"
+                    className={`text-base font-semibold text-purple-700 underline ${s.copy ? 'max-w-[180px] truncate' : ''}`}
+                    title={s.full ?? s.value}
+                  >
+                    {s.value}
+                  </a>
+                ) : (
+                  <div className={`text-base font-semibold text-black/80 ${s.copy ? 'max-w-[180px] truncate' : ''}`} title={s.full ?? s.value}>
+                    {s.value}
+                  </div>
+                )}
                 {s.copy && s.full && (
                   <button
                     onClick={() => handleCopy(s.full!)}
