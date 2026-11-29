@@ -1,14 +1,15 @@
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest, NextResponse, connection } from 'next/server';
 import { list } from '@vercel/blob';
-
-export const dynamic = 'force-dynamic';
 
 /**
  * 分红申领查询（决策 11 / Q3）：快照脚本把每轮 Merkle 树上传到 Vercel Blob
  * （dividend/latest.json），这里按钱包返回 { round, amount, proof, root, programId }。
  * 前端拿 proof 直接发 claim_dividend，无需重新部署网站。
+ * 注：项目开了 cacheComponents，不能用 `export const dynamic`，改用 connection()
+ * 把请求标记为动态，否则构建会直接失败、线上部署不更新。
  */
 export async function GET(req: NextRequest) {
+  await connection();
   const wallet = req.nextUrl.searchParams.get('wallet');
   if (!wallet) {
     return NextResponse.json({ ok: false, round: null, error: 'wallet required' }, { status: 400 });
