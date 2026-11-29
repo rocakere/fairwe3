@@ -3,7 +3,7 @@ import { Connection, PublicKey } from '@solana/web3.js';
 import { DEFAULT_NETWORK, NETWORKS, isNetworkId } from '@/lib/networks';
 import { getSolUsd, WSOL_MINT } from '@/lib/sol-usd';
 
-export const maxDuration = 30;
+export const maxDuration = 60;
 
 const WSOL = WSOL_MINT;
 const INTERVALS: Record<string, number> = { '1s': 1, '1m': 60, '5m': 300, '15m': 900, '30m': 1800, '1h': 3600, '4h': 14400, '1d': 86400, '1w': 604800 };
@@ -24,15 +24,16 @@ type Point = { t: number; priceUsd: number; volUsd: number };
 const candleCache = new Map<string, { at: number; candles: Candle[]; lastPriceUsd: number | null }>();
 // 成交点按池缓存（与周期无关），切周期不再重复扫链；RPC 抖动时回退 stale，避免整图变空。
 const pointsCache = new Map<string, { at: number; points: Point[]; solUsd: number | null }>();
-const TTL = 60_000;
+const TTL = 120_000;
 const STALE = 10 * 60_000;
 
 async function fetchPoints(conn: Connection, pool: string, mint: string, solUsd: number | null): Promise<Point[]> {
-  const sigs = await conn.getSignaturesForAddress(new PublicKey(pool), { limit: 200 });
+  const sigs = await conn.getSignaturesForAddress(new PublicKey(pool), { limit: 100 });
   const txs: (Awaited<ReturnType<Connection['getParsedTransaction']>> | null)[] = [];
-  // 限并发 + 失败重试一次：公共 devnet RPC 对 300 并发 getParsedTransaction 会限流→整图空。
-  for (let i = 0; i < sigs.length; i += 10) {
-    const batch = sigs.slice(i, i + 10);
+  // 限并发 6 + 失败补一次：公共 devnet RPC 高并发 getParsedTransaction 会 429→整图空；
+  // 关掉 web3 内置 429 长退避（会拖爆 maxDuration），改由 stale 回退 + 前端重试兜底。
+  for (let i = 0; i < sigs.length; i += 6) {
+    const batch = sigs.slice(i, i + 6);
     const got = await Promise.all(batch.map((s) => conn.getParsedTransaction(s.signature, { maxSupportedTransactionVersion: 0 }).catch(() => null)));
     for (let j = 0; j < got.length; j++) {
       if (got[j] == null) got[j] = await conn.getParsedTransaction(batch[j].signature, { maxSupportedTransactionVersion: 0 }).catch(() => null);
@@ -108,10 +109,12 @@ export async function GET(req: Request) {
   let solUsd: number | null = pc?.solUsd ?? null;
   if (!points) {
     try {
-      const conn = new Connection(NETWORKS[net].rpc, 'confirmed');
+      const conn = new Connection(NETWORKS[net].rpc, { commitment: 'confirmed', disableRetryOnRateLimit: true });
       solUsd = await getSolUsd();
       points = await fetchPoints(conn, pool, mint, solUsd);
-      pointsCache.set(pk, { at: Date.now(), points, solUsd });
+      // 全 429 会扫出 0 点：有 stale 就用 stale，别把有成交的池缓存成空。
+      if (!points.length && pc && Date.now() - pc.at < STALE) { points = pc.points; solUsd = pc.solUsd; }
+      else pointsCache.set(pk, { at: Date.now(), points, solUsd });
     } catch (e) {
       // RPC 抖动：有 stale 点就用 stale，绝不把有成交的池画成空图。
       if (pc && Date.now() - pc.at < STALE) { points = pc.points; solUsd = pc.solUsd; }

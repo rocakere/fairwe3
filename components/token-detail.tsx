@@ -55,8 +55,8 @@ export default function TokenDetail({ mint, lang }: { mint: string; lang: Lang }
     const p = pool.isMigrated && pool.dammPool ? pool.dammPool : pool.pool;
     const u = `/api/candles?pool=${p}&mint=${mint}&interval=${interval}&net=${network.id}`;
     fetch(u).then((r) => r.json()).then(async (d) => {
-      // 公共 RPC 偶发限流返回空：立即重试一次，别把有成交的池画成"还没有成交"。
-      if (!d.candles?.length) { await new Promise((r) => setTimeout(r, 1200)); d = await (await fetch(u)).json(); }
+      // 公共 RPC 偶发限流返回空：退避重试最多 3 次，别把有成交的池画成"还没有成交"。
+      for (let i = 0; i < 3 && !d.candles?.length; i++) { await new Promise((r) => setTimeout(r, 1500 * (i + 1))); d = await (await fetch(u)).json(); }
       setCandles(d.candles ?? []);
     }).catch(() => setCandles([]));
   }, [pool, mint, interval, network.id]);
