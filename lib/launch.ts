@@ -210,6 +210,25 @@ export async function launchToken(
       const signedTc = await signTransaction(transferTx);
       const sigTc = await connection.sendRawTransaction(signedTc.serialize(), { maxRetries: 3 });
       await confirmByPolling(connection, sigTc);
+
+      // ---- 把曲线 pin 进 token_config（bind_token_curve，permissionless）----
+      // creator 已转给 token_config PDA，此时绑定四项校验全过。不绑的话每枚新币的
+      // claim_token_curve_fee 第一句就 BadConfig，85/10/5 一分钱领不出（决策 13）。
+      const bindIx = new TransactionInstruction({
+        programId,
+        keys: [
+          { pubkey: mintKp.publicKey, isSigner: false, isWritable: false },
+          { pubkey: tokenConfig, isSigner: false, isWritable: true },
+          { pubkey: dbcConfig, isSigner: false, isWritable: false },
+          { pubkey: new PublicKey(pool), isSigner: false, isWritable: false },
+        ],
+        data: ixDisc('bind_token_curve'),
+      });
+      const bindTx = new Transaction().add(bindIx);
+      await prepareTransaction(connection, bindTx, payer);
+      const signedBind = await signTransaction(bindTx);
+      const sigBind = await connection.sendRawTransaction(signedBind.serialize(), { maxRetries: 3 });
+      await confirmByPolling(connection, sigBind);
     } catch (e) {
       // 不吞掉：creator 没转走，这条曲线的费用就永远锁在用户钱包手里，
       // 平台 0.5% 直接失效，必须让调用方看到。

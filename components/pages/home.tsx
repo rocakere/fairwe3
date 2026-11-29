@@ -2,15 +2,18 @@
 import { useEffect, useState } from 'react';
 import { dict, type Lang } from '@/lib/i18n';
 import { VAULTS } from '@/lib/addresses';
+import { fmtUsd } from '@/lib/usd';
 import { useNetwork } from '@/components/solana-provider';
 import LaunchCountdown from '@/components/launch-countdown';
+import DividendClaim from '@/components/dividend-claim';
 
 type Platform = {
   ok: boolean;
   fairMint: string;
   fairPool: string;
   threshold: number;
-  pools: { pool: string; mint: string; isMother: boolean; priceSol: number; quoteReserve: number; baseReserve: number; isMigrated: boolean; progress: number }[];
+  solUsd: number | null;
+  pools: { pool: string; mint: string; isMother: boolean; priceSol: number; priceUsd: number | null; quoteReserve: number; baseReserve: number; isMigrated: boolean; progress: number }[];
   stats: { launched: number | null; raisedSol: number | null; poolCount: number; totalRaised: number };
   platform: {
     totalBurned: number;
@@ -55,10 +58,19 @@ export default function HomeContent({ lang }: { lang: Lang }) {
     },
     {
       label: t.statPrice,
-      value: mother && mother.priceSol > 0 ? `${mother.priceSol.toFixed(9)} SOL` : '—',
+      // 美元价优先；汇率拿不到（Jupiter 24h 缓存未就绪/失败）就回退显示 SOL
+      value: mother && mother.priceUsd ? fmtUsd(mother.priceUsd) : mother && mother.priceSol > 0 ? `${mother.priceSol.toFixed(9)} SOL` : '—',
+      full: mother && mother.priceUsd && mother.priceSol > 0 ? `${mother.priceSol.toFixed(9)} SOL · SOL = $${(p?.solUsd ?? 0).toFixed(2)}` : undefined,
     },
     { label: t.statLaunched, value: launched === null ? '—' : launched.toLocaleString() },
-    { label: t.statSupply, value: '1,000,000,000' },
+    {
+      label: t.statSupply,
+      // 总量 = 10 亿 − 已销毁（mint 权限已置空，销毁只会让总量单向减少）
+      value: p?.platform ? (1_000_000_000 - Math.floor(p.platform.totalBurned / 1e6)).toLocaleString() : '—',
+      full: p?.platform
+        ? `${lang === 'en' ? '1,000,000,000 − burned ' : '1,000,000,000 − 已销毁 '}${Math.floor(p.platform.totalBurned / 1e6).toLocaleString()}`
+        : undefined,
+    },
     {
       label: t.statBurned,
       value: p?.platform ? `${(p.platform.totalBurned / 1e6).toLocaleString(undefined, { maximumFractionDigits: 0 })}` : '—',
@@ -188,6 +200,7 @@ export default function HomeContent({ lang }: { lang: Lang }) {
               </div>
             </div>
           ))}
+          <DividendClaim lang={lang} />
           <div className="px-5 py-4 text-xs text-black/45">{t.vaultHidden}</div>
         </div>
       </section>

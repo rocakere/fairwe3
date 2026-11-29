@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { PublicKey } from '@solana/web3.js';
 import { dict, pathFor, type Lang } from '@/lib/i18n';
+import { fmtUsd } from '@/lib/usd';
 import { useNetwork } from '@/components/solana-provider';
 import TradePanel from '@/components/trade-panel';
 
@@ -26,6 +27,7 @@ type Pool = {
   activationPoint: number;
   isMother: boolean;
   priceSol: number;
+  priceUsd: number | null;
   dammPool: string;
 };
 
@@ -38,6 +40,7 @@ type Payload = {
   dbcConfig: string;
   threshold: number;
   pools: Pool[];
+  solUsd: number | null;
   stats: { launched: number | null; raisedSol: number | null; poolCount: number; totalRaised: number };
   fetchedAt: number;
 };
@@ -196,7 +199,8 @@ export default function ExplorePage({ lang }: { lang: Lang }) {
 
               <div className="mt-3 grid grid-cols-2 gap-2 text-[11px] text-black/60">
                 <div>
-                  {labels.price}：<b className="text-black/80">{p.priceSol.toFixed(9)} SOL</b>
+                  {labels.price}：<b className="text-black/80">{fmtUsd(p.priceUsd)}</b>
+                  <span className="ml-1 text-black/40">{p.priceSol.toFixed(9)} SOL</span>
                 </div>
                 <div className="text-right">
                   {lang === 'en' ? 'Supply' : '池内供应'}：{(p.baseReserve / 1e6).toLocaleString(undefined, { maximumFractionDigits: 0 })}
@@ -270,6 +274,8 @@ export default function ExplorePage({ lang }: { lang: Lang }) {
           dbcConfig={data.dbcConfig}
           kind={trade.isMigrated && trade.dammPool ? 'damm' : 'curve'}
           dammPool={trade.dammPool}
+          solUsd={data.solUsd ?? null}
+          priceUsd={trade.priceUsd ?? null}
           name={trade.name}
           symbol={trade.symbol}
           lang={lang === 'en' ? 'en' : 'zh'}

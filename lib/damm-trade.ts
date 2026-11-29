@@ -104,10 +104,8 @@ export async function executeDammSwap(params: {
         createSyncNativeInstruction(wsolAta, TOKEN_PROGRAM_ID),
       );
     }
-  } else {
-    // 卖出：把换回的 SOL 直接解包装回钱包
-    post.push(createCloseAccountInstruction(wsolAta, params.wallet, params.wallet, [], TOKEN_PROGRAM_ID));
   }
+  // 卖出时的 CloseAccount 在下面根据 SDK 是否已自带来决定，见 swap() 之后
 
   const tx = await cp.swap({
     payer: params.wallet,
@@ -125,6 +123,19 @@ export async function executeDammSwap(params: {
     minimumAmountOut: new BN(params.minOut.toString()),
     poolState: st,
   } as never);
+
+  // 卖出：把换回的 SOL 解包装回钱包。
+  // cp-amm SDK ≥1.5 在输出为 WSOL 时会自己追加一条 CloseAccount；这里只在它没加的情况下补，
+  // 否则同一账户被关两次，第二句报 InvalidAccountData 整笔回滚（Devnet 实测，2026-11-29）。
+  if (params.direction === 'sell') {
+    const closesWsol = tx.instructions.some(
+      (ix) =>
+        ix.programId.equals(TOKEN_PROGRAM_ID) &&
+        ix.data[0] === 9 /* CloseAccount */ &&
+        ix.keys[0]?.pubkey.equals(wsolAta),
+    );
+    if (!closesWsol) post.push(createCloseAccountInstruction(wsolAta, params.wallet, params.wallet, [], TOKEN_PROGRAM_ID));
+  }
 
   tx.instructions = [...pre, ...tx.instructions, ...post];
   tx.feePayer = params.wallet;

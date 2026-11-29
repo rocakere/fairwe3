@@ -32,7 +32,7 @@ const zh = {
     desc: '一键部署带买卖税、自动销毁、持币分红与永久锁 LP 的 Solana 代币。合约开源、权限可验证，Jito Bundle 防 MEV 发射。',
     statCa: '合约地址',
     statPrice: '价格',
-    statSupply: '计划总量',
+    statSupply: '总量',
     statLaunched: '已发币',
     statBurned: '已销毁',
     statDividend: '已分红',
@@ -40,7 +40,7 @@ const zh = {
     note: '合约地址、价格、销毁量与分红额将在代币正式发射后接入链上实时读取，当前一律开放前状态，不做提前公示。',
     coreTitle: '核心优势',
     vaultTitle: '资金透明',
-    vaultDesc: '分红金库与运营金库地址公开，任何人可自行核对余额与流水。加池不设独立金库：母币毕业时由合约在迁移那笔交易里原子注入、立即永久锁定，链上没有可被狙击的加池余额。',
+    vaultDesc: '分红金库与运营金库地址公开，任何人可自行核对余额与流水。加池金库由合约自动管理、不对外展示；母币毕业时由合约在迁移那笔交易里原子注入初始流动性并立即永久锁定，链上没有可被狙击的加池余额。金库接收钱包（运营／分红分发）可由当前持有者签名轮换至多签，额度、比例与释放曲线永久不可改。',
     vaultDividend: '分红金库',
     vaultOps: '运营金库',
     vaultHidden: '加池：无独立金库，毕业时原子注入并永久锁定',
@@ -50,7 +50,7 @@ const zh = {
     cards: [
       { t: '税收返还', d: '税金按比例自动拆分到流动性、市场与分红钱包。' },
       { t: '自动销毁', d: '按固定比例定时销毁，通缩节奏可控，全部链上可验证。' },
-      { t: '持币分红', d: '按持仓比例自动分发 SOL，无需手动领取。' },
+      { t: '持币分红', d: '按 FAIR 持仓占比生成申领表，持币者在官网自行申领 SOL。' },
       { t: 'LP 永久锁定', d: '首发建池与后续加池的 LP 一律永久锁定在合约 PDA 中，无撤回、改配或转移流动性的可能。' },
     ],
   },
@@ -138,7 +138,7 @@ const zh = {
       },
       {
         q: '分红什么时候发放？',
-        a: '分红不按固定周期：分红金库 SOL 累计到 20 SOL 触发一次快照，按持仓比例直接分发 SOL 到钱包，无需手动领取。触发只看金库余额，与时间周期无关，一到线即执行。单次分红金额取决于当期交易量与税金收入，没有保底。',
+        a: '分红不按固定周期：分红金库 SOL 累计到 20 SOL 即可发起一轮，对 FAIR 真实持仓做快照（排除协议金库与池子），按占比生成 Merkle 申领表。持币者在官网「分红金库」处自行申领 SOL，无需质押；未申领份额留在金库滚入下一轮。单次金额取决于当期交易量与税金收入，没有保底。',
       },
       {
         q: '总量会增发吗？会通缩吗？',
@@ -205,7 +205,7 @@ const en: typeof zh = {
     desc: 'One-click deploy Solana tokens with buy/sell tax, auto-burn, holder dividends and permanently locked LP. Open source, verifiable permissions, Jito Bundle anti-MEV launch.',
     statCa: 'Contract Address',
     statPrice: 'Price',
-    statSupply: 'Planned Supply',
+    statSupply: 'Total Supply',
     statLaunched: 'Tokens Launched',
     statBurned: 'Burned',
     statDividend: 'Dividends Paid',
@@ -213,7 +213,7 @@ const en: typeof zh = {
     note: 'Contract address, price, burn and dividend figures will be read live from chain once the token launches. All values stay pre-launch for now and are not published in advance.',
     coreTitle: 'Core Advantages',
     vaultTitle: 'Treasury Transparency',
-    vaultDesc: 'The dividend vault and the operations vault are public — anyone can check balances and flows. There is no separate liquidity vault: when the mother coin graduates, the program adds liquidity atomically inside the migration transaction and locks it permanently, so there is no top-up balance to front-run.',
+    vaultDesc: 'The dividend vault and the operations vault are public — anyone can check balances and flows. The liquidity vault is managed automatically by the program and not displayed here; when the mother coin graduates, the program injects the initial liquidity atomically inside the migration transaction and locks it permanently, so there is no top-up balance to front-run. The receiving wallets (operations / dividend distributor) can be rotated to a multisig by the current holder signing; amounts, ratios and the vesting curve are permanently immutable.',
     vaultDividend: 'Dividend Vault',
     vaultOps: 'Operations Vault',
     vaultHidden: 'Liquidity: added atomically at graduation and locked permanently — no separate vault',
@@ -223,7 +223,7 @@ const en: typeof zh = {
     cards: [
       { t: 'Fee Recycling', d: 'Collected tax is auto-split to liquidity, marketing and the dividend wallet.' },
       { t: 'Auto Burn', d: 'Timed burns at a fixed ratio keep deflation controllable and fully verifiable on chain.' },
-      { t: 'Holder Dividends', d: 'SOL is distributed automatically by holding ratio — no manual claim required.' },
+      { t: 'Holder Dividends', d: 'A Merkle claim table is built from FAIR holdings; holders claim their SOL on the site.' },
       { t: 'LP Locked Permanently', d: 'LP from the initial pool and every later top-up is permanently locked in a program PDA — liquidity can never be pulled, repriced or moved.' },
     ],
   },
@@ -311,7 +311,7 @@ const en: typeof zh = {
       },
       {
         q: 'When are dividends paid?',
-        a: 'There is no fixed dividend cycle: once the dividend vault holds 20 SOL, a holder snapshot is taken and SOL is distributed by holding ratio — no manual claim needed. The trigger is the vault balance alone — no time cycle. The payout size depends on the trading volume and tax collected in that period. Payouts depend on tax revenue and are not guaranteed.',
+        a: 'There is no fixed dividend cycle: once the dividend vault holds 20 SOL a round can be opened — a snapshot of real FAIR holdings (protocol vaults and pools excluded) builds a Merkle claim table by holding ratio. Holders claim their SOL on the site under "Dividend Vault"; no staking. Unclaimed shares stay in the vault and roll into the next round. The payout size depends on trading volume and tax collected, and is not guaranteed.',
       },
       {
         q: 'Will supply ever be inflated, or burned?',

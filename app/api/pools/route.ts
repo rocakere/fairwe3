@@ -1,9 +1,12 @@
 import { NextResponse } from 'next/server';
 import { Connection, PublicKey } from '@solana/web3.js';
 import { DynamicBondingCurveClient } from '@meteora-ag/dynamic-bonding-curve-sdk';
+import { CpAmm } from '@meteora-ag/cp-amm-sdk';
 import { DEFAULT_NETWORK, NETWORKS, isNetworkId, type NetworkId } from '@/lib/networks';
 
 export const maxDuration = 30;
+
+const WSOL = new PublicKey('So11111111111111111111111111111111111111112');
 
 /** Meteora DBC 程序（devnet / mainnet 同址）。 */
 const DBC_PROGRAM_ID = new PublicKey('dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN');
@@ -38,6 +41,49 @@ async function findDammPool(conn: Connection, mint: string): Promise<string> {
   }
 }
 
+/**
+ * 毕业后的真实价格：曲线池迁移后 DBC 里的储备数字就不再反映成交价了，
+ * 要到 CP-AMM 池里按 SOL 储备 / 代币储备 算。结果按池缓存 5 分钟。
+ */
+const dammPriceCache = new Map<string, { at: number; priceSol: number }>();
+async function dammPriceSol(conn: Connection, pool: string): Promise<number | null> {
+  const hit = dammPriceCache.get(pool);
+  if (hit && Date.now() - hit.at < 300_000) return hit.priceSol;
+  try {
+    const st = await new CpAmm(conn).fetchPoolState(new PublicKey(pool));
+    const aIsWsol = st.tokenAMint.equals(WSOL);
+    const wsol = Number((aIsWsol ? st.tokenAAmount : st.tokenBAmount).toString());
+    const tok = Number((aIsWsol ? st.tokenBAmount : st.tokenAAmount).toString());
+    const priceSol = tok > 0 ? wsol / 1e9 / (tok / 1e6) : 0; // 模板固定 6 位小数
+    dammPriceCache.set(pool, { at: Date.now(), priceSol });
+    return priceSol;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * SOL/USD：Jupiter 价格接口，24 小时拉一次。
+ * `next.revalidate` 让 Next 把这次 fetch 缓存 24h；进程内再兜一层，避免冷启动时反复打接口。
+ */
+const JUPITER_SOL_USD = 'https://price.jup.ag/v6/price?ids=SOL&vsToken=USDC';
+const SOL_USD_TTL_MS = 24 * 60 * 60 * 1000;
+let solUsdCache: { price: number; at: number } | null = null;
+async function getSolUsd(): Promise<number | null> {
+  if (solUsdCache && Date.now() - solUsdCache.at < SOL_USD_TTL_MS) return solUsdCache.price;
+  try {
+    const res = await fetch(JUPITER_SOL_USD, { next: { revalidate: 86_400 }, headers: { Accept: 'application/json' } });
+    if (!res.ok) return solUsdCache?.price ?? null;
+    const j = (await res.json()) as { data?: { SOL?: { price?: string | number } } };
+    const price = Number(j?.data?.SOL?.price);
+    if (!Number.isFinite(price) || price <= 0) return solUsdCache?.price ?? null;
+    solUsdCache = { price, at: Date.now() };
+    return price;
+  } catch {
+    return solUsdCache?.price ?? null;
+  }
+}
+
 /** 每个网络的 FLP 程序地址（PDA 依赖它，所以要跟着网络变）。 */
 function flpProgramId(net: NetworkId): string {
   return (
@@ -62,7 +108,10 @@ type PoolCard = {
   isMigrated: boolean;
   activationPoint: number;
   isMother: boolean;
+  /** 每枚的 SOL 价：未毕业按曲线储备算，已毕业按 CP-AMM 池储备算 */
   priceSol: number; // SOL per whole token
+  /** 每枚的美元价 = priceSol × SOL/USD；汇率拿不到时为 null，前端回退显示 SOL */
+  priceUsd: number | null;
   ownerConfig: string;
   /** 毕业后的 DAMM v2 池地址；没迁移或反查不到就是空串 */
   dammPool: string;
@@ -77,6 +126,9 @@ type PlatformPayload = {
   dbcConfig: string;
   threshold: number;
   pools: PoolCard[];
+  /** SOL/USD 汇率（Jupiter，24h 刷新）；拿不到为 null */
+  solUsd: number | null;
+  solUsdAt: number | null;
   stats: { launched: number | null; raisedSol: number | null; poolCount: number; totalRaised: number };
   platform: {
     totalBurned: number;
@@ -111,11 +163,44 @@ async function makeConnection(rpc: string): Promise<Connection> {
 
 const u64 = (b: Buffer, off: number) => Number(b.readBigUInt64LE(off));
 
-/** 从 Token-2022 mint 账户里取出 metadata 的 uri（存在 metadata 扩展的原始字节里）。 */
+/** 从 Token-2022 mint 账户里取出 metadata 的 uri（兜底：在原始字节里正则找 URL）。 */
 function uriFromMint(data: Buffer): string {
   const s = data.toString('utf8');
   const m = s.match(/https?:\/\/[^\s"'\x00-\x1f\\]+/);
   return m ? m[0] : '';
+}
+
+/**
+ * Token-2022 的 Metadata 扩展：name / symbol / uri 直接写在 mint 账户里。
+ * 布局：82 字节 mint 基础态 → 1 字节 account_type(1=Mint) → 若干 TLV（type u16, len u16, body）。
+ * TokenMetadata 的 type = 18，body = updateAuthority(32) mint(32) name symbol uri，三个字符串各带 u32 长度前缀。
+ */
+function metadataFromMint(data: Buffer): { name: string; symbol: string; uri: string } {
+  const fallback = { name: '', symbol: '', uri: '' };
+  try {
+    if (data.length < 83 || data[82] !== 1) return { ...fallback, uri: uriFromMint(data) };
+    let off = 83;
+    while (off + 4 <= data.length) {
+      const type = data.readUInt16LE(off);
+      const len = data.readUInt16LE(off + 2);
+      const body = off + 4;
+      if (type === 18 && body + 64 <= data.length) {
+        let p = body + 64; // 跳过 updateAuthority + mint
+        const str = () => {
+          const n = data.readUInt32LE(p);
+          p += 4;
+          const s = data.subarray(p, p + n).toString('utf8').replace(/\0+$/, '');
+          p += n;
+          return s;
+        };
+        return { name: str(), symbol: str(), uri: str() };
+      }
+      off = body + len;
+    }
+  } catch {
+    /* 解析失败就走兜底 */
+  }
+  return { ...fallback, uri: uriFromMint(data) };
 }
 
 async function readMeta(uri: string): Promise<{ name: string; symbol: string; image: string }> {
@@ -145,6 +230,8 @@ export async function GET(req: Request) {
     dbcConfig: cfg.dbcConfig,
     threshold: 0,
     pools: [],
+    solUsd: null,
+    solUsdAt: null,
     stats: { launched: null, raisedSol: null, poolCount: 0, totalRaised: 0 },
     platform: {
       totalBurned: 0,
@@ -227,6 +314,10 @@ export async function GET(req: Request) {
     const cfgState = await client.state.getPoolConfig(dbcConfig).catch(() => null);
     const threshold = cfgState ? Number(cfgState.migrationQuoteThreshold?.toString?.() ?? 0) : 0;
 
+    // SOL/USD 汇率（24h 一次），拿不到就只显示 SOL
+    const solUsdStarted = Date.now();
+    const solUsd = await getSolUsd();
+
     const pools: PoolCard[] = [];
     for (const acc of accs) {
       const b = Buffer.from(acc.account.data);
@@ -240,8 +331,9 @@ export async function GET(req: Request) {
       const activationPoint = Number(ps.activationPoint?.toString?.() ?? 0);
 
       const mintInfo = await conn.getAccountInfo(mint);
-      const uri = mintInfo ? uriFromMint(Buffer.from(mintInfo.data)) : '';
-      const meta = await readMeta(uri);
+      // name / symbol 直接从 mint 的 Metadata 扩展里读；uri 指向的 JSON 只是图片来源
+      const md = mintInfo ? metadataFromMint(Buffer.from(mintInfo.data)) : { name: '', symbol: '', uri: '' };
+      const meta = await readMeta(md.uri);
 
       const decimals = 6; // 模板固定 6 位小数（TokenDecimal.SIX），与链上 mint 一致
       const wholeBase = baseReserve / 10 ** decimals;
@@ -251,10 +343,10 @@ export async function GET(req: Request) {
         pool: acc.pubkey.toBase58(),
         mint: mint.toBase58(),
         creator: creator.toBase58(),
-        name: meta.name || (mint.toBase58() === fairMint ? 'FAIR' : mint.toBase58().slice(0, 6)),
-        symbol: meta.symbol || (mint.toBase58() === fairMint ? 'FAIR' : '—'),
+        name: md.name || meta.name || (mint.toBase58() === fairMint ? 'FAIR' : mint.toBase58().slice(0, 6)),
+        symbol: md.symbol || meta.symbol || (mint.toBase58() === fairMint ? 'FAIR' : '—'),
         image: meta.image,
-        uri,
+        uri: md.uri,
         quoteReserve,
         baseReserve,
         threshold,
@@ -263,15 +355,20 @@ export async function GET(req: Request) {
         activationPoint,
         isMother: fairMint !== '' && mint.toBase58() === fairMint,
         priceSol,
+        priceUsd: null,
         ownerConfig: cfg.dbcConfig,
         dammPool: '',
       });
     }
 
-    // 已迁移的池补上 DAMM v2 池地址，前端才能给出毕业后买卖入口
+    // 已迁移的池补上 DAMM v2 池地址，前端才能给出毕业后买卖入口；价格也改按池内储备算
     for (const p of pools) {
-      if (p.isMigrated) p.dammPool = await findDammPool(conn, p.mint);
+      if (!p.isMigrated) continue;
+      p.dammPool = await findDammPool(conn, p.mint);
+      const px = p.dammPool ? await dammPriceSol(conn, p.dammPool) : null;
+      if (px && px > 0) p.priceSol = px;
     }
+    for (const p of pools) p.priceUsd = solUsd && p.priceSol > 0 ? p.priceSol * solUsd : null;
 
     // 新的在前；母币钉在列表末尾之外的独立字段里，不在列表里重复
     pools.sort((a, b) => b.activationPoint - a.activationPoint);
@@ -285,6 +382,8 @@ export async function GET(req: Request) {
       dbcConfig: cfg.dbcConfig,
       threshold,
       pools,
+      solUsd,
+      solUsdAt: solUsd ? solUsdStarted : null,
       stats: { launched, raisedSol, poolCount: pools.length, totalRaised: pools.reduce((s, p) => s + p.quoteReserve, 0) },
       platform,
       fetchedAt: Date.now(),

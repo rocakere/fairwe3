@@ -5,6 +5,8 @@ import { getAssociatedTokenAddressSync, TOKEN_2022_PROGRAM_ID } from '@solana/sp
 import { PublicKey } from '@solana/web3.js';
 import { executeSwap, quoteSwap, type SwapDirection } from '@/lib/trade';
 import { executeDammSwap, quoteDammSwap } from '@/lib/damm-trade';
+import { usdcEnabled, swapUsdcToSol } from '@/lib/jupiter-swap';
+import { fmtUsdAmount, lamportsToUsd, tokensToUsd } from '@/lib/usd';
 
 type Props = {
   pool: string;
@@ -17,6 +19,10 @@ type Props = {
   kind?: 'curve' | 'damm';
   /** kind=damm 时必填：迁移后的 CP-AMM 池地址 */
   dammPool?: string;
+  /** SOL/USD 汇率（来自 /api/pools）；没有就只显示 SOL / 代币数量 */
+  solUsd?: number | null;
+  /** 该币每枚美元价（来自 /api/pools），买入到手折算用 */
+  priceUsd?: number | null;
   onClose: () => void;
   onDone: (sig: string) => void;
 };
@@ -24,7 +30,7 @@ type Props = {
 const LAMPORTS = 1_000_000_000n;
 const TOKEN_UNIT = 1_000_000n; // 模板固定 6 位小数
 
-export default function TradePanel({ pool, mint, dbcConfig, name, symbol, lang, kind = 'curve', dammPool, onClose, onDone }: Props) {
+export default function TradePanel({ pool, mint, dbcConfig, name, symbol, lang, kind = 'curve', dammPool, solUsd, priceUsd, onClose, onDone }: Props) {
   const { connection } = useConnection();
   const { connected, publicKey, signTransaction } = useWallet();
   const [dir, setDir] = useState<SwapDirection>('buy');
@@ -34,7 +40,10 @@ export default function TradePanel({ pool, mint, dbcConfig, name, symbol, lang, 
   const [quoting, setQuoting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
-  const [balance, setBalance] = useState<{ sol: number; token: number }>({ sol: 0, token: 0 });
+  // raw 是链上原始单位（6 位小数），MAX 与提交都用它，避免 uiAmount 浮点误差导致"余额不足"
+  const [balance, setBalance] = useState<{ sol: number; token: number; raw: bigint | null }>({ sol: 0, token: 0, raw: null });
+  const [usdcInput, setUsdcInput] = useState('');
+  const [usdcBusy, setUsdcBusy] = useState(false);
 
   const zh = lang === 'zh';
 
@@ -43,14 +52,16 @@ export default function TradePanel({ pool, mint, dbcConfig, name, symbol, lang, 
     try {
       const lamports = await connection.getBalance(publicKey);
       let token = 0;
+      let raw: bigint | null = null;
       try {
         const ata = getAssociatedTokenAddressSync(new PublicKey(mint), publicKey, false, TOKEN_2022_PROGRAM_ID);
         const bal = await connection.getTokenAccountBalance(ata);
         token = bal.value.uiAmount ?? 0;
+        raw = BigInt(bal.value.amount);
       } catch {
         token = 0;
       }
-      setBalance({ sol: lamports / 1e9, token });
+      setBalance({ sol: lamports / 1e9, token, raw });
     } catch {
       /* 余额读不到就不显示，别挡住交易 */
     }
@@ -59,6 +70,14 @@ export default function TradePanel({ pool, mint, dbcConfig, name, symbol, lang, 
   useEffect(() => {
     loadBalance();
   }, [loadBalance]);
+
+  // 输入框数字 → 链上原始单位。卖出时不得超过钱包余额（浮点误差 / 手输超量都夹到余额）
+  const amountInFor = (v: number): bigint => {
+    if (dir === 'buy') return BigInt(Math.round(v * 1e9));
+    const amt = BigInt(Math.round(v * 1e6));
+    return balance.raw != null && amt > balance.raw ? balance.raw : amt;
+  };
+  const rawToInput = (raw: bigint) => (Number(raw) / 1e6).toFixed(6).replace(/\.?0+$/, '');
 
   // 输入变化就重新报价，350ms 防抖
   useEffect(() => {
@@ -71,7 +90,7 @@ export default function TradePanel({ pool, mint, dbcConfig, name, symbol, lang, 
     const t = setTimeout(async () => {
       setQuoting(true);
       try {
-        const amountIn = dir === 'buy' ? BigInt(Math.round(v * 1e9)) : BigInt(Math.round(v * 1e6));
+        const amountIn = amountInFor(v);
         const q =
           kind === 'damm' && dammPool
             ? await quoteDammSwap({ connection, pool: dammPool, direction: dir, amountIn, slippageBps: slip })
@@ -90,7 +109,7 @@ export default function TradePanel({ pool, mint, dbcConfig, name, symbol, lang, 
       dead = true;
       clearTimeout(t);
     };
-  }, [input, dir, slip, connection, pool, dbcConfig, kind, dammPool]);
+  }, [input, dir, slip, connection, pool, dbcConfig, kind, dammPool, balance.raw]);
 
   const submit = async () => {
     setMsg('');
@@ -100,7 +119,7 @@ export default function TradePanel({ pool, mint, dbcConfig, name, symbol, lang, 
     if (!quote) return setMsg(zh ? '报价还没回来' : 'Wait for the quote');
     setBusy(true);
     try {
-      const amountIn = dir === 'buy' ? BigInt(Math.round(v * 1e9)) : BigInt(Math.round(v * 1e6));
+      const amountIn = amountInFor(v);
       const sig =
         kind === 'damm' && dammPool
           ? await executeDammSwap({
@@ -131,10 +150,43 @@ export default function TradePanel({ pool, mint, dbcConfig, name, symbol, lang, 
     }
   };
 
+  // USDC→SOL 兑换层（决策 5，主网开关 NEXT_PUBLIC_ENABLE_USDC=1 时显示）
+  const convertUsdc = async () => {
+    if (!connected || !publicKey || !signTransaction) return setMsg(zh ? '请先连接钱包' : 'Connect a wallet first');
+    const v = Number(usdcInput);
+    if (!Number.isFinite(v) || v <= 0) return setMsg(zh ? '请输入 USDC 数量' : 'Enter a USDC amount');
+    setUsdcBusy(true);
+    setMsg('');
+    try {
+      const raw = BigInt(Math.round(v * 1e6));
+      const sig = await swapUsdcToSol({
+        connection,
+        wallet: publicKey,
+        signTransaction: signTransaction as unknown as (tx: import('@solana/web3.js').VersionedTransaction) => Promise<import('@solana/web3.js').VersionedTransaction>,
+        amountUsdcRaw: raw,
+        slippageBps: slip,
+      });
+      await loadBalance();
+      setUsdcInput('');
+      setMsg(zh ? `USDC→SOL 成功：${sig.slice(0, 8)}…，现在可用 SOL 买入` : `USDC→SOL done: ${sig.slice(0, 8)}… — now buy with SOL`);
+    } catch (e) {
+      setMsg((e as Error).message);
+    } finally {
+      setUsdcBusy(false);
+    }
+  };
+
+  // 到手数量 + 美元折算（汇率/单价缺失时只显示数量）
+  const usdOf = (rawAmt: bigint) =>
+    dir === 'buy' ? tokensToUsd(rawAmt, priceUsd) : lamportsToUsd(rawAmt, solUsd);
+  const withUsd = (rawAmt: bigint, base: string) => {
+    const u = usdOf(rawAmt);
+    return u == null ? base : `${base} ≈ ${fmtUsdAmount(u)}`;
+  };
   const outText = quote
     ? dir === 'buy'
-      ? `${(Number(quote.out) / 1e6).toLocaleString(undefined, { maximumFractionDigits: 2 })} ${symbol}`
-      : `${(Number(quote.out) / 1e9).toFixed(4)} SOL`
+      ? withUsd(quote.out, `${(Number(quote.out) / 1e6).toLocaleString(undefined, { maximumFractionDigits: 2 })} ${symbol}`)
+      : withUsd(quote.out, `${(Number(quote.out) / 1e9).toFixed(4)} SOL`)
     : '—';
 
   return (
@@ -182,9 +234,9 @@ export default function TradePanel({ pool, mint, dbcConfig, name, symbol, lang, 
             placeholder="0.0"
             className="min-w-0 flex-1 bg-transparent text-lg font-semibold text-black outline-none"
           />
-          {dir === 'sell' && balance.token > 0 && (
+          {dir === 'sell' && balance.raw != null && balance.raw > 0n && (
             <button
-              onClick={() => setInput(String(balance.token))}
+              onClick={() => setInput(rawToInput(balance.raw!))}
               className="rounded-full border border-black/15 px-2 py-0.5 text-[10px] text-black/60"
             >
               MAX {balance.token.toLocaleString(undefined, { maximumFractionDigits: 2 })}
@@ -238,6 +290,31 @@ export default function TradePanel({ pool, mint, dbcConfig, name, symbol, lang, 
         <p className="mt-2 text-center text-[10px] text-black/35">
           {zh ? '交易由你的钱包签名，平台不代签、不抽成' : 'Signed by your wallet — the platform never signs or takes a cut'}
         </p>
+
+        {usdcEnabled() && dir === 'buy' && (
+          <div className="mt-4 rounded-xl border border-purple-200 bg-purple-50/50 p-3">
+            <div className="text-xs font-semibold text-purple-700">{zh ? '用 USDC 充值 SOL（Jupiter）' : 'Top up SOL with USDC (Jupiter)'}</div>
+            <div className="mt-2 flex items-center gap-2 rounded-lg border border-black/15 bg-white px-3 py-2">
+              <input
+                value={usdcInput}
+                onChange={(e) => setUsdcInput(e.target.value.replace(/[^0-9.]/g, ''))}
+                placeholder="0.0"
+                className="min-w-0 flex-1 bg-transparent text-sm font-semibold text-black outline-none"
+              />
+              <span className="text-xs text-black/40">USDC</span>
+            </div>
+            <button
+              onClick={convertUsdc}
+              disabled={usdcBusy}
+              className="mt-2 w-full rounded-lg bg-purple-600 py-2 text-xs font-semibold text-white transition disabled:opacity-40"
+            >
+              {usdcBusy ? (zh ? '兑换中…' : 'Swapping…') : zh ? '兑换为 SOL' : 'Swap to SOL'}
+            </button>
+            <p className="mt-1 text-[10px] text-black/40">
+              {zh ? '主网功能：先把 USDC 换成 SOL，再用 SOL 买入；合约税逻辑不变。' : 'Mainnet: convert USDC to SOL first, then buy with SOL; contract tax unchanged.'}
+            </p>
+          </div>
+        )}
       </div>
     </div>
   );
