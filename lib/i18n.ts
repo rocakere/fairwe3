@@ -152,7 +152,7 @@ const zh = {
       },
       {
         q: '子币成交费的 85 / 10 / 5 三个去向是什么？',
-        a: '经协议发射的子币，成交费按 85 / 10 / 5 三路拆分，全部在成交时于 SOL 侧结算：85% 默认归创作者钱包（发射时指定、可签名轮换，比例不可改）；若发射时选择「FAIR 加池金库」（公益项目），这 85% 改以 SOL 并入 FAIR 流动性金库、不经过任何个人钱包。10% 用于回购并销毁 FAIR 母币（通缩母币、不回补子币）。5% 以 SOL 进 FAIR 加池金库，增厚协议整体流动性。子币不进运营桶——运营只吃母币那 10%。三路流向链上可查。',
+        a: '经协议发射的子币，成交费在 SOL 侧实时结算，按 85 / 10 / 5 三路拆分。85%（创作者份额）发币时三选一、选定后不可变更不可撤销：创作者钱包（默认）；FAIR 加池金库（公益项目）增厚 FAIR 整体流动性；程序持有账户（如自建分红/销毁合约）实现子币自身价值捕获——选此项平台仅核验目标为程序自有 PDA（无私钥、由合约控制），普通钱包地址会被拒绝，资金进入后按该程序逻辑执行、平台不参与后续调度。10% 用于回购并销毁 FAIR 母币；5% 进 FAIR 加池金库增厚 FAIR 流动性。子币成交费不进入平台运营金库；10% 与 5% 的接收方为协议全局配置，所有子币统一执行、发币者不可更改。',
       },
       {
         q: '怎么确认合约是安全的？',
@@ -335,7 +335,7 @@ const en: typeof zh = {
       },
       {
         q: 'Where do a child token&apos;s 85 / 10 / 5 fee shares go?',
-        a: 'For tokens launched through the protocol, the trading fee splits three ways, all settled in SOL at fill time: 85% goes to the creator wallet by default (set at launch, rotatable by signature, ratio immutable); if the launch chose the "FAIR liquidity vault" (public-good projects), that 85% instead lands in the FAIR liquidity vault as SOL, never touching a personal wallet. 10% buys back and burns FAIR (deflates the mother coin, never re-mints the child). 5% goes as SOL into the FAIR liquidity vault to deepen protocol-wide liquidity. Child tokens never feed the operations bucket — operations only takes the mother coin&apos;s 10%. All three flows are verifiable on chain.',
+        a: 'For child tokens launched through the protocol, the fee settles in SOL in real time and splits 85 / 10 / 5. The 85% (creator share) is chosen once at launch from three options, immutable and irrevocable: the creator wallet (default); the FAIR liquidity vault (public-good projects) to deepen FAIR-wide liquidity; or a program-owned account (e.g. a self-built dividend/burn contract) so the child captures its own value — for this option the platform only verifies the target is a program-owned PDA (no private key, contract-controlled); ordinary wallets are rejected, and once funds enter, that program&apos;s logic governs them with no further platform scheduling. 10% buys back and burns FAIR; 5% goes into the FAIR liquidity vault. Child fees never enter the operations vault; the 10% and 5% recipients are protocol-global config, uniform across all children and not changeable by the issuer.',
       },
       {
         q: 'How can I verify the contract is safe?',

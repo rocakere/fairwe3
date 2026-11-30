@@ -129,7 +129,7 @@ function ZhBody() {
         FAIR 是 FLP 的母币，总量 10 亿枚。与平台后续发行的所有新币不同，FAIR 为覆盖审计、前端托管与初期开发，预留 <span className="font-semibold text-black">5%（50,000,000 枚）</span>给开发者；这 5% 只有一份，剩余 9.5 亿枚按 75 / 25 切分为曲线可售 7.125 亿与迁移池 2.375 亿。
       </p>
       <p className="mt-3 text-sm leading-7 text-black/70">
-        5% 不是发币后再转，而是<span className="font-semibold text-black">创世即锁定归属</span>：曲线池的 <span className="font-mono text-xs">leftover</span> 参数在创建时就指向链上的 <span className="font-mono text-xs">dev_vault</span> 账户（PDA：<span className="font-mono text-xs">[b&quot;dev_vault&quot;]</span>），5,000 万枚从第一笔交易起就写在链上归它所有；迁移完成时由 <span className="font-mono text-xs">withdraw_leftover</span> 一次性提到该 PDA 的代币账户，数量足额 50,000,000 枚，到账不扣税。此后它只能通过 <span className="font-mono text-xs">claim_dev_vested</span> 指令流向初始化时写死的收款地址——该地址写入合约配置后不可更改，任何人（包括开发者本人）都无法把钱改投他处，第三方也可以代为触发释放，资金去向由合约固定。
+        5% 不是发币后再转，而是<span className="font-semibold text-black">创世即锁定归属</span>：曲线池的 <span className="font-mono text-xs">leftover</span> 参数在创建时就指向链上的 <span className="font-mono text-xs">dev_vault</span> 账户（PDA：<span className="font-mono text-xs">[b&quot;dev_vault&quot;]</span>），5,000 万枚从第一笔交易起就写在链上归它所有；迁移完成时由 DBC 的 leftover 机制一次性铸入该 PDA 的代币账户（dev_ata），数量足额 50,000,000 枚，到账不扣税。此后它只能通过 <span className="font-mono text-xs">claim_dev_vested</span> 指令流向初始化时写死的收款地址——该地址写入合约配置后不可更改，任何人（包括开发者本人）都无法把钱改投他处，第三方也可以代为触发释放，资金去向由合约固定。
       </p>
       <p className="mt-3 text-sm leading-7 text-black/70">释放规则：</p>
       <ul className="mt-2 space-y-1.5 pl-5 text-sm leading-7 text-black/70">
@@ -204,7 +204,7 @@ function ZhBody() {
 
       <h3 className="mt-8 font-semibold text-black">3.2 通过协议发射的新币：85 / 10 / 5</h3>
       <p className="mt-2 text-sm leading-7 text-black/70">
-        任何人在协议上一键发币，该代币收到的成交费（曲线阶段 1.5%、迁移到 DAMM 池后 0.5%，均只在 SOL 一侧结算）按以下方式分配：<span className="font-semibold text-black">85% 结算给创作者</span>，<span className="font-semibold text-black">10% 在市场上买入 FAIR 并立即销毁</span>，<span className="font-semibold text-black">5% 以 SOL 结算直接进 FAIR 加池金库</span>（与母币的 10% 合并计数，凑够 20 SOL 才加池，加完立即永久锁定 LP）。运营桶只吃母币的 10%，子币没有一分钱进运营。
+        经协议发射的子币，成交费在 SOL 侧实时结算，按 <span className="font-semibold text-black">85% / 10% / 5%</span> 三路拆分：<span className="font-semibold text-black">85%（创作者份额）</span>：发币时三选一，选定后不可变更、不可撤销——创作者钱包（默认）；FAIR 加池金库（公益项目），增厚 FAIR 整体流动性；程序持有账户：如自建分红/销毁合约，实现子币自身价值捕获。选此项时平台仅核验目标为程序自有 PDA（无私钥、由合约控制），普通钱包地址会被拒绝；资金进入后按该程序逻辑执行，平台不参与后续调度。<span className="font-semibold text-black">10%</span>：用于回购并销毁 FAIR 母币。<span className="font-semibold text-black">5%</span>：进 FAIR 加池金库，增厚 FAIR 流动性。子币成交费不进入平台运营金库；10% 与 5% 的接收方为协议全局配置，所有子币统一执行，发币者不可更改。
       </p>
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-lg border border-black/10 bg-white/60 p-4">
@@ -212,7 +212,7 @@ function ZhBody() {
             <span className="text-sm font-semibold text-black">创作者</span>
             <span className="text-lg font-bold text-purple-700">85%</span>
           </div>
-          <p className="mt-1 text-xs leading-5 text-black/50">按周期结算给发币者——发币方的主要收入来源</p>
+          <p className="mt-1 text-xs leading-5 text-black/50">发币时三选一（创作者钱包／FAIR 加池金库／程序自有 PDA），选定后不可变更、不可撤销</p>
         </div>
         <div className="rounded-lg border border-black/10 bg-white/60 p-4">
           <div className="flex items-baseline justify-between">
@@ -551,7 +551,7 @@ function EnBody() {
 
       <h3 className="mt-8 font-semibold text-black">3.2 Tokens Launched Through the Protocol: 85 / 10 / 5</h3>
       <p className="mt-2 text-sm leading-7 text-black/70">
-        Anyone can launch a token here. The fee it collects (1.5% while on the curve, 0.5% after migrating to DAMM v2, always on the SOL side) is split as follows: <span className="font-semibold text-black">85% settles to the creator</span>, <span className="font-semibold text-black">10% buys FAIR on the market and burns it immediately</span>, and <span className="font-semibold text-black">5% goes into the FAIR liquidity vault</span> (counted together with the 10% of the FAIR fees — a top-up fires once 20 SOL accumulates, and that batch of LP is permanently locked as soon as liquidity is added). The operations bucket only receives the mother coin&apos;s 10%; launched tokens send nothing to operations.
+        For child tokens launched through the protocol, the trading fee is settled in SOL in real time and split three ways, <span className="font-semibold text-black">85% / 10% / 5%</span>. <span className="font-semibold text-black">85% (creator share)</span>: chosen once at launch from three options, immutable and irrevocable afterwards — the creator wallet (default); the FAIR liquidity vault (public-good projects), deepening FAIR-wide liquidity; or a program-owned account (e.g. a self-built dividend/burn contract) so the child captures its own value. For the third option the platform only verifies the target is a program-owned PDA (no private key, controlled by its contract); ordinary wallet addresses are rejected. Once funds enter, that program&apos;s logic governs them and the platform does not schedule them afterwards. <span className="font-semibold text-black">10%</span>: buys back and burns the FAIR mother coin. <span className="font-semibold text-black">5%</span>: goes into the FAIR liquidity vault to deepen FAIR liquidity. Child fees never enter the platform operations vault; the recipients of the 10% and 5% are protocol-global config, applied uniformly to every child token and not changeable by the issuer.
       </p>
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-lg border border-black/10 bg-white/60 p-4">
@@ -559,7 +559,7 @@ function EnBody() {
             <span className="text-sm font-semibold text-black">Creator</span>
             <span className="text-lg font-bold text-purple-700">85%</span>
           </div>
-          <p className="mt-1 text-xs leading-5 text-black/50">Settled to the issuer each cycle — the issuer&apos;s main revenue source</p>
+          <p className="mt-1 text-xs leading-5 text-black/50">Chosen once at launch from three options (creator wallet / FAIR liquidity vault / program-owned PDA); immutable and irrevocable afterwards</p>
         </div>
         <div className="rounded-lg border border-black/10 bg-white/60 p-4">
           <div className="flex items-baseline justify-between">
