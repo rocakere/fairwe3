@@ -55,7 +55,7 @@ const zh = {
       { t: '自动销毁', d: '按固定比例定时销毁，通缩节奏可控，全部链上可验证。' },
       { t: '持币分红', d: '按 FAIR 持仓占比生成申领表，持币者在官网自行申领 SOL。' },
       { t: 'LP 永久锁定', d: '首发建池与后续加池的 LP 一律永久锁定在合约 PDA 中，无撤回、改配或转移流动性的可能。' },
-      { t: '合约权限安全', d: '合约无增发，无冻结，无转账税，所有参数与设定（交易费率、税收返还比例、自动销毁，持币分红，自动加池、LP 永久锁定），均为合约初始化后永久锁定，无任何修改入口。' },
+      { t: '合约权限安全', d: '合约无增发，无冻结，无转账税。交易费率、分账比例、自动销毁、自动加池、LP 永久锁定、5% 预留与释放曲线均为编译期常量，链上无修改入口；唯一可变面是两个触发阈值与三个收款地址，只能由现任持有者签名调整（见审计页逐条权限）。' },
     ],
   },
   launch: {
@@ -155,7 +155,7 @@ const zh = {
       },
       {
         q: '合约权限是怎样的，合约安全吗，能放心买吗？',
-        a: '合约无增发，无冻结，无转账税，交易费率、分账比例、自动销毁、自动加池、LP 永久锁仓，均为合约初始化后永久锁定，无任何修改入口。\n\n主网部署完成后，先做链上源码验证：以公开的源码和锁定的构建环境重新编译，确保完全一致后 Solscan 给合约打上绿色“已验证”标，不存在“开源一套、链上另一套”。绿标出现、且初始化与回归全部完成后，即放弃合约升级权限（将升级权限置空），这一步不可逆，从此任何人都无法再升级、修改或重新部署合约，链上逻辑永久冻结在已验证的那个版本，意味着代码可被任何人验证，验证之后永不再改。\n\n审计目前尚未进行，完成后会在此公开全文与审计机构名称。',
+        a: '合约无增发，无冻结，无转账税。交易费率、分账比例、自动销毁、自动加池、LP 永久锁仓、5% 预留与释放曲线均为编译期常量，链上无修改入口；唯一可变面是两个触发阈值（分红轮、加池）与三个收款地址（运营 / 记账 / 分红签名），只能由现任持有者签名调整。\n\n主网部署完成后，先做链上源码验证：以公开的源码和锁定的构建环境重新编译，确保完全一致后 Solscan 给合约打上绿色“已验证”标，不存在“开源一套、链上另一套”。绿标出现、且初始化与回归全部完成后，即放弃合约升级权限（将升级权限置空），这一步不可逆，从此任何人都无法再升级、修改或重新部署合约，链上逻辑永久冻结在已验证的那个版本，意味着代码可被任何人验证，验证之后永不再改。\n\n审计目前尚未进行，完成后会在此公开全文与审计机构名称。',
       },
       {
         q: '代币什么时候上线？',
@@ -241,7 +241,7 @@ const en: typeof zh = {
       { t: 'Auto Burn', d: 'Timed burns at a fixed ratio keep deflation controllable and fully verifiable on chain.' },
       { t: 'Holder Dividends', d: 'A Merkle claim table is built from FAIR holdings; holders claim their SOL on the site.' },
       { t: 'LP Locked Permanently', d: 'LP from the initial pool and every later top-up is permanently locked in a program PDA — liquidity can never be pulled, repriced or moved.' },
-      { t: 'Contract Permission Safety', d: 'No minting, no freeze, no transfer tax. Every parameter and setting (fee rates, tax-return ratios, auto-burn, holder dividends, auto liquidity top-up, permanent LP lock) is permanently fixed after contract initialization, with no modification entry point.' },
+      { t: 'Contract Permission Safety', d: 'No minting, no freeze, no transfer tax. Fee rates, split ratios, auto-burn, auto liquidity top-up, permanent LP lock, the 5% reserve and its vesting curve are compile-time constants with no on-chain modification entry; the only mutable surface is two trigger thresholds and three receiving addresses, adjustable only by the current holder signing (see the audit page).' },
     ],
   },
   launch: {
@@ -341,7 +341,7 @@ const en: typeof zh = {
       },
       {
         q: 'What are the contract permissions? Is it safe — can I buy with confidence?',
-        a: 'No minting, no freeze, no transfer tax. Fee rates, split ratios, auto-burn, auto liquidity top-up and permanent LP lock are all permanently fixed after contract initialization, with no modification entry point.\n\nAfter mainnet deployment we first run on-chain source verification: recompiling from the published source in a pinned build environment and matching byte-for-byte, so Solscan shows the green "Verified" badge — there is no "one code open-sourced, another on-chain". Once the badge appears and initialization plus regression are complete, we renounce the upgrade authority (set it to empty). This is irreversible: from then on nobody — including the team — can upgrade, modify or redeploy the contract; the on-chain logic is frozen forever at the verified version, meaning anyone can verify the code and it can never change afterwards.\n\nNo audit has been completed yet; the full report and auditor name will be published here once it is.',
+        a: 'No minting, no freeze, no transfer tax. Fee rates, split ratios, auto-burn, auto liquidity top-up, permanent LP lock, the 5% reserve and its vesting curve are compile-time constants with no on-chain modification entry; the only mutable surface is two trigger thresholds (dividend round, liquidity top-up) and three receiving addresses (operations / bookkeeper / dividend signer), adjustable only by the current holder signing.\n\nAfter mainnet deployment we first run on-chain source verification: recompiling from the published source in a pinned build environment and matching byte-for-byte, so Solscan shows the green "Verified" badge — there is no "one code open-sourced, another on-chain". Once the badge appears and initialization plus regression are complete, we renounce the upgrade authority (set it to empty). This is irreversible: from then on nobody — including the team — can upgrade, modify or redeploy the contract; the on-chain logic is frozen forever at the verified version, meaning anyone can verify the code and it can never change afterwards.\n\nNo audit has been completed yet; the full report and auditor name will be published here once it is.',
       },
       {
         q: 'When does the token launch?',
