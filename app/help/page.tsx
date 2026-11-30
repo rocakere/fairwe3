@@ -2,10 +2,11 @@ import type { Metadata } from 'next';
 import HelpPage from '@/components/pages/help';
 
 export const metadata: Metadata = {
-  title: '帮助中心 | FLP',
-  description: 'FAIR / FLP 协议常见问题：代币参数、税金分配、分红周期与钱包连接。',
+  title: 'Help Center | FLP',
+  description: 'FAIR / FLP protocol FAQ: token parameters, tax allocation, dividend cycle and wallet connection.',
 };
 
+
 export default function Page() {
-  return <HelpPage lang="zh" />;
+  return <HelpPage lang="en" />;
 }

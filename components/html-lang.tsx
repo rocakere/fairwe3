@@ -2,11 +2,11 @@
 import { usePathname } from 'next/navigation';
 import { useEffect } from 'react';
 
-/** /en/* 页面把 <html lang> 设为 en，其余保持 zh-CN（决策 17）。 */
+/** /zh/* 页面把 <html lang> 设为 zh-CN，其余（默认英文）保持 en。 */
 export default function HtmlLang() {
   const pathname = usePathname();
   useEffect(() => {
-    document.documentElement.lang = pathname?.startsWith('/en') ? 'en' : 'zh-CN';
+    document.documentElement.lang = pathname?.startsWith('/zh') ? 'zh-CN' : 'en';
   }, [pathname]);
   return null;
 }

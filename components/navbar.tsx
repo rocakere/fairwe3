@@ -21,14 +21,9 @@ export default function Navbar() {
   const switchLang = (next: string) => {
     const nextLang = next as Lang;
     if (nextLang === lang) return;
-    // Remember the choice so the middleware stops redirecting this visitor to /en.
-    document.cookie = `flp_lang=${nextLang}; path=/; max-age=31536000; samesite=lax`;
-    if (nextLang === 'en') {
-      router.push(pathname === '/' ? '/en' : `/en${pathname}`);
-    } else {
-      const stripped = pathname.replace(/^\/en/, '');
-      router.push(stripped === '' ? '/' : stripped);
-    }
+    // English lives at the root; Chinese under /zh. No cookie: root is always English.
+    const base = pathname.replace(/^\/zh/, '') || '/';
+    router.push(nextLang === 'zh' ? (base === '/' ? '/zh' : `/zh${base}`) : base);
   };
 
   const navLink =

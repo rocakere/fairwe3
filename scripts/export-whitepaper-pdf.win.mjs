@@ -11,6 +11,10 @@ async function printIt(url, out, cookies = []) {
   const page = await browser.newPage();
   if (cookies.length) await page.setCookie(...cookies);
   await page.goto(url, { waitUntil: 'networkidle2', timeout: 90000 });
+  await page.evaluate((u) => {
+    document.documentElement.lang = u.includes('/zh') ? 'zh-CN' : 'en';
+  }, url);
+  await new Promise((r) => setTimeout(r, 1500));
   await page.emulateMediaType('print');
   await page.pdf({
     path: out,
@@ -24,9 +28,7 @@ async function printIt(url, out, cookies = []) {
   await page.close();
 }
 
-const zhCookie = { name: 'flp_lang', value: 'zh', domain: '127.0.0.1', path: '/' };
-
-await printIt('http://127.0.0.1:3000/whitepaper', 'D:\\flpwe3\\flp-backers\\public\\whitepaper.pdf', [zhCookie]);
-await printIt('http://127.0.0.1:3000/en/whitepaper', 'D:\\flpwe3\\flp-backers\\public\\whitepaper-en.pdf');
+await printIt('http://127.0.0.1:3000/zh/whitepaper', 'D:\\flpwe3\\flp-backers\\public\\whitepaper.pdf');
+await printIt('http://127.0.0.1:3000/whitepaper', 'D:\\flpwe3\\flp-backers\\public\\whitepaper-en.pdf');
 
 await browser.close();

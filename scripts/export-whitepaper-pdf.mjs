@@ -25,9 +25,7 @@ async function printIt(url, out, cookies = []) {
   await page.close();
 }
 
-const zhCookie = { name: 'flp_lang', value: 'zh', domain: '127.0.0.1', path: '/' };
-
-await printIt('http://127.0.0.1:3000/whitepaper', '/mnt/d/flpwe3/flp-backers/public/whitepaper.pdf', [zhCookie]);
-await printIt('http://127.0.0.1:3000/en/whitepaper', '/mnt/d/flpwe3/flp-backers/public/whitepaper-en.pdf');
+await printIt('http://127.0.0.1:3000/zh/whitepaper', '/mnt/d/flpwe3/flp-backers/public/whitepaper.pdf');
+await printIt('http://127.0.0.1:3000/whitepaper', '/mnt/d/flpwe3/flp-backers/public/whitepaper-en.pdf');
 
 await browser.close();

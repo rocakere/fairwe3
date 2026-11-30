@@ -371,10 +371,10 @@ const en: typeof zh = {
 export const dict = { zh, en };
 
 export function langFromPath(pathname: string | null | undefined): Lang {
-  return pathname && pathname.startsWith('/en') ? 'en' : 'zh';
+  return pathname && pathname.startsWith('/zh') ? 'zh' : 'en';
 }
 
 export function pathFor(lang: Lang, path = '/'): string {
-  if (lang === 'en') return path === '/' ? '/en' : `/en${path}`;
+  if (lang === 'zh') return path === '/' ? '/zh' : `/zh${path}`;
   return path;
 }

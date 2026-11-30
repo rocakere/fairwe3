@@ -6,7 +6,7 @@ import Footer from '@/components/footer';
 import HtmlLang from '@/components/html-lang';
 export const metadata: Metadata = {
   title: 'FLP Backers | Solana Fair Launch Token Standard',
-  description: '一键部署内置买卖税、销毁、分红的Solana代币，Jito Bundle防MEV发射',
+  description: 'One-click deploy Solana tokens with buy/sell tax, auto-burn and holder dividends. Jito Bundle anti-MEV launch.',
 };
 export default function RootLayout({
   children,
@@ -14,7 +14,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }) {
   return (
-    <html lang="zh-CN">
+    <html lang="en">
       <body className="min-h-screen flex flex-col">
         <HtmlLang />
         <SolanaProvider>
