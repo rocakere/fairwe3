@@ -50,4 +50,9 @@ next-env.d.ts
 # ad-hoc debug scripts stay out of the repo
 /_*
 
+# vanity mint pool: secrets live in private Vercel Blob, never in git
+/scripts/mint-pool.local.json
+/scripts/mint-grinder/target/
+/scripts/bench.mjs
+
 dev.log

@@ -94,7 +94,14 @@ export async function launchToken(
   params: LaunchParams,
 ): Promise<LaunchResult> {
   const programId = new PublicKey(params.programId);
-  const mintKp = Keypair.generate();
+  // Vanity mint: every platform-launched token's mint address ends with "fair".
+  // The keypair comes from the pre-ground pool (server-side grinder refills it);
+  // no contract change — the mint address is chosen off-chain here.
+  const mkRes = await fetch('/api/mint-keypair', { cache: 'no-store' });
+  if (!mkRes.ok) throw new Error('fair 地址池补充中，请稍后重试');
+  const mk = (await mkRes.json()) as { secret: number[]; publicKey: string };
+  const mintKp = Keypair.fromSecretKey(Uint8Array.from(mk.secret));
+  if (!mintKp.publicKey.toBase58().endsWith('fair')) throw new Error('mint 后缀校验失败');
   const [tokenConfig] = PublicKey.findProgramAddressSync(
     [Buffer.from('token_cfg'), mintKp.publicKey.toBuffer()],
     programId,
