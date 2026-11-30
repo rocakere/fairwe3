@@ -61,6 +61,7 @@ function ZhBody() {
         <p><span className="font-semibold text-black">热度过去就没人负责。</span>税一直收，却收进团队口袋，持币者一分钱拿不到。</p>
         <p><span className="font-semibold text-black">流动性随时被抽走。</span>LP 留在团队手里，价格涨起来就撤池、改配或转走，剩下的人接一个空池。</p>
         <p>对应的四个解法就是 FLP 的四根支柱：Bundle 打包发射、权限在发射时即放弃、税收自动回流给持币者、LP 永久锁定不可撤回。</p>
+        <p>同时合约无增发，无冻结，无转账税，所有参数与设定（交易费率、税收返还比例、自动销毁，持币分红，自动加池、LP 永久锁定），均为合约初始化后永久锁定，无任何修改入口。</p>
       </div>
 
       <h2 className="mt-12 text-xl font-bold text-black">二、协议机制</h2>
@@ -405,6 +406,7 @@ function EnBody() {
         <p><span className="font-semibold text-black">No one is accountable afterwards.</span> Fees keep being collected, they land in the team wallet, and holders get nothing.</p>
         <p><span className="font-semibold text-black">Liquidity pulled at will.</span> When the LP stays in the team&apos;s hands, a rally is the cue to pull the pool, reconfigure it or move it elsewhere, leaving everyone else with an empty shell.</p>
         <p>FLP answers each of these with a pillar of its own: bundle-based launch, authorities revoked at launch, fees flowing back to holders automatically, and LP permanently locked.</p>
+        <p>At the same time, the contract has no minting, no freeze and no transfer tax: every parameter and setting (fee rates, tax-return ratios, auto-burn, holder dividends, auto liquidity top-up, permanent LP lock) is permanently fixed after contract initialization, with no modification entry point.</p>
       </div>
 
       <h2 className="mt-12 text-xl font-bold text-black">2. Protocol Mechanics</h2>

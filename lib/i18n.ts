@@ -53,6 +53,7 @@ const zh = {
       { t: '自动销毁', d: '按固定比例定时销毁，通缩节奏可控，全部链上可验证。' },
       { t: '持币分红', d: '按 FAIR 持仓占比生成申领表，持币者在官网自行申领 SOL。' },
       { t: 'LP 永久锁定', d: '首发建池与后续加池的 LP 一律永久锁定在合约 PDA 中，无撤回、改配或转移流动性的可能。' },
+      { t: '合约权限安全', d: '合约无增发，无冻结，无转账税，所有参数与设定（交易费率、税收返还比例、自动销毁，持币分红，自动加池、LP 永久锁定），均为合约初始化后永久锁定，无任何修改入口。' },
     ],
   },
   launch: {
@@ -236,6 +237,7 @@ const en: typeof zh = {
       { t: 'Auto Burn', d: 'Timed burns at a fixed ratio keep deflation controllable and fully verifiable on chain.' },
       { t: 'Holder Dividends', d: 'A Merkle claim table is built from FAIR holdings; holders claim their SOL on the site.' },
       { t: 'LP Locked Permanently', d: 'LP from the initial pool and every later top-up is permanently locked in a program PDA — liquidity can never be pulled, repriced or moved.' },
+      { t: 'Contract Permission Safety', d: 'No minting, no freeze, no transfer tax. Every parameter and setting (fee rates, tax-return ratios, auto-burn, holder dividends, auto liquidity top-up, permanent LP lock) is permanently fixed after contract initialization, with no modification entry point.' },
     ],
   },
   launch: {
