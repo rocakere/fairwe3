@@ -72,7 +72,8 @@ async function readPool() {
 
 function grind(count) {
   return new Promise((resolve, reject) => {
-    const child = spawn(BIN, ['--count', String(count)], { stdio: ['ignore', 'pipe', 'inherit'] });
+    const extra = process.env.GRINDER_THREADS ? ['--threads', process.env.GRINDER_THREADS] : [];
+    const child = spawn(BIN, ['--count', String(count), ...extra], { stdio: ['ignore', 'pipe', 'inherit'] });
     let buf = '';
     const out = [];
     child.stdout.on('data', (d) => {
@@ -90,21 +91,25 @@ function grind(count) {
 }
 
 async function topUp() {
-  const keys = await readPool();
+  let keys = await readPool();
   const deficit = TARGET - keys.length;
   console.log(new Date().toISOString(), 'pool', keys.length, 'target', TARGET, 'deficit', deficit);
   if (deficit <= 0) return keys;
-  const t0 = Date.now();
-  const fresh = await grind(deficit);
-  const seen = new Set(keys.map((k) => k.pub));
-  const merged = keys.concat(fresh.filter((k) => !seen.has(k.pub)));
-  await put(PATHNAME, enc({ keys: merged }), {
-    access: 'public', addRandomSuffix: false, allowOverwrite: true,
-  });
-  fs.writeFileSync(path.join(HERE, 'mint-pool.local.json'), JSON.stringify({ keys: merged }, null, 2));
-  console.log(new Date().toISOString(), 'grinded', fresh.length, 'in', Math.round((Date.now() - t0) / 1000) + 's', '-> pool', merged.length);
-  console.log('new mints:', fresh.map((k) => k.pub).join(', '));
-  return merged;
+  // grind in batches and persist after each, so a crash/restart never loses progress
+  const BATCH = Number(flag('--batch', 25));
+  while (keys.length < TARGET) {
+    const n = Math.min(BATCH, TARGET - keys.length);
+    const t0 = Date.now();
+    const fresh = await grind(n);
+    const seen = new Set(keys.map((k) => k.pub));
+    keys = keys.concat(fresh.filter((k) => !seen.has(k.pub)));
+    await put(PATHNAME, enc({ keys }), {
+      access: 'public', addRandomSuffix: false, allowOverwrite: true,
+    });
+    fs.writeFileSync(path.join(HERE, 'mint-pool.local.json'), JSON.stringify({ keys }, null, 2));
+    console.log(new Date().toISOString(), 'batch', fresh.length, 'in', Math.round((Date.now() - t0) / 1000) + 's', '-> pool', keys.length, '/', TARGET);
+  }
+  return keys;
 }
 
 await topUp();
