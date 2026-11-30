@@ -121,7 +121,7 @@ export default function TokenDetail({ mint, lang }: { mint: string; lang: Lang }
   const priceUsd = pool?.priceUsd ?? null;
   const marketCap = priceUsd != null && supply != null ? priceUsd * supply : null;
   // 毕业后流动性用 DAMM 池实时 SOL 储备；曲线 quoteReserve 迁移后冻结，不能再用
-  const liqReserve = pool?.isMigrated && pool.dammQuoteReserve != null ? pool.dammQuoteReserve : pool?.quoteReserve;
+  const liqReserve: number = (pool?.isMigrated && pool.dammQuoteReserve != null ? pool.dammQuoteReserve : pool?.quoteReserve) ?? 0;
   const liqUsd = data?.solUsd != null && pool ? (liqReserve / 1e9) * data.solUsd : null;
   const L = lang === 'en'
     ? { price: 'Price', cap: 'Market cap', liq: 'Liquidity', supply: 'Supply', poolSupply: 'Pool supply', progress: 'Curve progress', chart: 'Price chart', noData: 'No trades yet — chart appears after the first swap.', buy: 'Buy / Sell', migrated: 'Migrated', live: 'Live', mother: 'Mother', copy: 'Copy', copied: 'Copied', back: '← Explore', updated: 'Updated', time: 'Time', open: 'O', high: 'H', low: 'L', close: 'C', vol: 'Vol', chg: 'Chg', log: 'Log', linear: 'Linear' }
