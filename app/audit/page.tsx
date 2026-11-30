@@ -1,10 +1,11 @@
 import type { Metadata } from 'next';
-import NotePage from '@/components/pages/note';
+import AuditPage from '@/components/pages/audit';
 
 export const metadata: Metadata = {
-  title: 'Audit Report | FLP',
+  title: 'Security Review | FAIR',
+  description: 'Internal security review and on-chain regression for the FAIR protocol. Not a third-party audit.',
 };
 
 export default function Page() {
-  return <NotePage lang="en" kind="audit" />;
+  return <AuditPage lang="en" />;
 }

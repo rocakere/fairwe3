@@ -11,13 +11,13 @@ const COPY = {
     label: '距 FAIR 上线',
     units: ['天', '时', '分', '秒'],
     done: 'Launching… 链上确认中',
-    hint: '倒计时是预期时间；链上建池与首笔交易确认后，页面状态随之切换。北京时间 2027-01-01 08:30。',
+    hint: '倒计时是目标时间窗口，不是硬性承诺：链上验证、回归与权限交接未完成时会顺延，以页面与官方公告为准。链上建池与首笔交易确认后，页面状态随之切换。参考时间 2027-01-01 08:30（北京时间）。',
   },
   en: {
     label: 'FAIR launches in',
     units: ['days', 'hrs', 'min', 'sec'],
     done: 'Launching… awaiting on-chain confirmation',
-    hint: 'The countdown is the expected time. Page state follows the on-chain pool creation and first trade. 2027-01-01 00:30 UTC.',
+    hint: 'The countdown is a target window, not a hard commitment: it slips if on-chain verification, regression or authority handover is not finished. The page and official channels are authoritative. Page state follows the on-chain pool creation and first trade. Reference: 2027-01-01 00:30 UTC.',
   },
 } as const;
 
