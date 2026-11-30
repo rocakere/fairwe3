@@ -1,13 +1,10 @@
 import BN from 'bn.js';
-import { Connection, PublicKey, SystemProgram, Transaction, type TransactionInstruction } from '@solana/web3.js';
+import { Connection, PublicKey, Transaction, type TransactionInstruction } from '@solana/web3.js';
 import {
   TOKEN_PROGRAM_ID,
   TOKEN_2022_PROGRAM_ID,
   getAssociatedTokenAddressSync,
   getMint,
-  getAccount,
-  createAssociatedTokenAccountIdempotentInstruction,
-  createSyncNativeInstruction,
   createCloseAccountInstruction,
 } from '@solana/spl-token';
 import { CpAmm } from '@meteora-ag/cp-amm-sdk';
@@ -86,26 +83,9 @@ export async function executeDammSwap(params: {
   const pre: TransactionInstruction[] = [];
   const post: TransactionInstruction[] = [];
 
-  // SOL 侧账户先确保存在
-  pre.push(createAssociatedTokenAccountIdempotentInstruction(params.wallet, wsolAta, params.wallet, WSOL, TOKEN_PROGRAM_ID));
-
-  if (params.direction === 'buy') {
-    // 买入：差多少 SOL 就 wrap 多少，再 sync 让余额生效
-    let have = 0n;
-    try {
-      have = BigInt((await getAccount(params.connection, wsolAta, 'confirmed', TOKEN_PROGRAM_ID)).amount.toString());
-    } catch {
-      have = 0n;
-    }
-    const need = params.amountIn - have;
-    if (need > 0n) {
-      pre.push(
-        SystemProgram.transfer({ fromPubkey: params.wallet, toPubkey: wsolAta, lamports: Number(need) }),
-        createSyncNativeInstruction(wsolAta, TOKEN_PROGRAM_ID),
-      );
-    }
-  }
-  // 卖出时的 CloseAccount 在下面根据 SDK 是否已自带来决定，见 swap() 之后
+  // 注意：不要在这里手动 wrap SOL。cp-amm SDK 的 swap() 在输入为 WSOL 时内部已自带
+  // wrap（transfer+sync）并在结尾 unwrap 关户；前端再 wrap 一次会让钱包一笔出双倍 SOL
+  // （Devnet 实测 0.6 买入被 Phantom 报"SOL 不足"，2026-11-30）。ATA 也由 SDK prepareTokenAccounts 幂等创建。
 
   const tx = await cp.swap({
     payer: params.wallet,
