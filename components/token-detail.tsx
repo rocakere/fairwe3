@@ -11,6 +11,7 @@ type Pool = {
   pool: string; mint: string; creator: string; name: string; symbol: string; image: string; uri: string;
   quoteReserve: number; baseReserve: number; threshold: number; progress: number; isMigrated: boolean;
   activationPoint: number; isMother: boolean; priceSol: number; priceUsd: number | null; dammPool: string;
+  dammQuoteReserve?: number | null;
 };
 type Payload = { net: string; ok: boolean; fairMint: string; fairPool: string; dbcConfig: string; pools: Pool[]; solUsd: number | null };
 type Candle = { time: number; open: number; high: number; low: number; close: number; volumeUsd: number; volume?: number };
@@ -119,7 +120,9 @@ export default function TokenDetail({ mint, lang }: { mint: string; lang: Lang }
 
   const priceUsd = pool?.priceUsd ?? null;
   const marketCap = priceUsd != null && supply != null ? priceUsd * supply : null;
-  const liqUsd = data?.solUsd != null && pool ? (pool.quoteReserve / 1e9) * data.solUsd : null;
+  // 毕业后流动性用 DAMM 池实时 SOL 储备；曲线 quoteReserve 迁移后冻结，不能再用
+  const liqReserve = pool?.isMigrated && pool.dammQuoteReserve != null ? pool.dammQuoteReserve : pool?.quoteReserve;
+  const liqUsd = data?.solUsd != null && pool ? (liqReserve / 1e9) * data.solUsd : null;
   const L = lang === 'en'
     ? { price: 'Price', cap: 'Market cap', liq: 'Liquidity', supply: 'Supply', poolSupply: 'Pool supply', progress: 'Curve progress', chart: 'Price chart', noData: 'No trades yet — chart appears after the first swap.', buy: 'Buy / Sell', migrated: 'Migrated', live: 'Live', mother: 'Mother', copy: 'Copy', copied: 'Copied', back: '← Explore', updated: 'Updated', time: 'Time', open: 'O', high: 'H', low: 'L', close: 'C', vol: 'Vol', chg: 'Chg', log: 'Log', linear: 'Linear' }
     : { price: '价格', cap: '市值', liq: '流动性', supply: '总量', poolSupply: '池内供应', progress: '曲线进度', chart: '价格 K 线', noData: '还没有成交——首笔 swap 后这里会出现 K 线。', buy: '买入 / 卖出', migrated: '已迁移', live: '曲线中', mother: '母币', copy: '复制', copied: '已复制', back: '← 代币广场', updated: '更新于', time: '时间', open: '开', high: '高', low: '低', close: '收', vol: '成交量', chg: '涨跌幅', log: '对数', linear: '线性' };

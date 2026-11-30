@@ -1,5 +1,7 @@
 import { NextRequest, NextResponse, connection } from 'next/server';
 import { list } from '@vercel/blob';
+import { Connection, PublicKey } from '@solana/web3.js';
+import { getNetwork, isNetworkId } from '@/lib/networks';
 
 /**
  * 分红申领查询（决策 11 / Q3）：快照脚本把每轮 Merkle 树上传到 Vercel Blob
@@ -25,6 +27,24 @@ export async function GET(req: NextRequest) {
     if (!entry) {
       return NextResponse.json({ ok: true, round: meta.round ?? null, reason: 'not in this round' });
     }
+    // 读链上 claim_record 判断是否已申领（零风险方案：不改合约，仅显示状态防重复点）
+    let claimed = false;
+    try {
+      const netId = req.nextUrl.searchParams.get('net') || 'devnet';
+      const rpc = getNetwork(isNetworkId(netId) ? netId : 'devnet').rpc;
+      const conn = new Connection(rpc, 'confirmed');
+      const prog = new PublicKey(meta.programId);
+      const rl = Buffer.alloc(8);
+      rl.writeBigUInt64LE(BigInt(meta.round));
+      const [cr] = PublicKey.findProgramAddressSync(
+        [Buffer.from('claim'), rl, new PublicKey(wallet).toBuffer()],
+        prog,
+      );
+      const acc = await conn.getAccountInfo(cr);
+      claimed = !!acc && Buffer.from(acc.data).readBigUInt64LE(48) > 0n;
+    } catch {
+      /* 读不到就按未申领显示，不挡查询 */
+    }
     return NextResponse.json({
       ok: true,
       round: meta.round,
@@ -32,6 +52,7 @@ export async function GET(req: NextRequest) {
       proof: entry.proof,
       root: meta.root,
       programId: meta.programId,
+      claimed,
     });
   } catch (e) {
     return NextResponse.json({ ok: false, round: null, error: String(e) }, { status: 500 });

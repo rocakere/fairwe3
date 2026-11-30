@@ -13,6 +13,7 @@ type ClaimInfo = {
   proof?: string[];
   root?: string;
   programId?: string;
+  claimed?: boolean;
   reason?: string;
   error?: string;
 };
@@ -102,19 +103,21 @@ export default function DividendClaim({ lang }: { lang: Lang }) {
         <span className="ml-2 text-xs font-normal text-black/45">
           {!publicKey
             ? (lang === 'en' ? 'connect wallet to check' : '连接钱包查询应得份额')
-            : info?.amount
-              ? `${(info.amount / 1e9).toFixed(6)} SOL · round ${info.round}`
-              : (lang === 'en' ? 'no claimable share this round' : '本轮无可申领份额')}
+            : info?.claimed
+              ? (lang === 'en' ? `claimed · round ${info.round}` : `已申领 · round ${info.round}`)
+              : info?.amount
+                ? `${(info.amount / 1e9).toFixed(6)} SOL · round ${info.round}`
+                : (lang === 'en' ? 'no claimable share this round' : '本轮无可申领份额')}
         </span>
       </div>
       <div className="flex items-center gap-2">
         {msg && <span className="text-[11px] text-black/55 max-w-[220px] truncate" title={msg}>{msg}</span>}
         <button
           onClick={claim}
-          disabled={busy || !publicKey || !info?.amount}
+          disabled={busy || !publicKey || !info?.amount || !!info?.claimed}
           className="text-[11px] px-3 py-1 rounded border border-purple-300 bg-purple-50 text-purple-700 hover:bg-purple-100 disabled:opacity-40"
         >
-          {busy ? (lang === 'en' ? 'Claiming…' : '申领中…') : (lang === 'en' ? 'Claim' : '申领')}
+          {busy ? (lang === 'en' ? 'Claiming…' : '申领中…') : info?.claimed ? (lang === 'en' ? 'Claimed' : '已申领') : (lang === 'en' ? 'Claim' : '申领')}
         </button>
       </div>
     </div>

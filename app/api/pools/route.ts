@@ -46,7 +46,7 @@ async function findDammPool(conn: Connection, mint: string): Promise<string> {
  * 毕业后的真实价格：曲线池迁移后 DBC 里的储备数字就不再反映成交价了，
  * 要到 CP-AMM 池里按 SOL 储备 / 代币储备 算。结果按池缓存 5 分钟。
  */
-const dammPriceCache = new Map<string, { at: number; priceSol: number }>();
+const dammPriceCache = new Map<string, { at: number; priceSol: number; wsol: number; tok: number }>();
 async function dammPriceSol(conn: Connection, pool: string): Promise<number | null> {
   const hit = dammPriceCache.get(pool);
   if (hit && Date.now() - hit.at < 300_000) return hit.priceSol;
@@ -56,8 +56,24 @@ async function dammPriceSol(conn: Connection, pool: string): Promise<number | nu
     const wsol = Number((aIsWsol ? st.tokenAAmount : st.tokenBAmount).toString());
     const tok = Number((aIsWsol ? st.tokenBAmount : st.tokenAAmount).toString());
     const priceSol = tok > 0 ? wsol / 1e9 / (tok / 1e6) : 0; // 模板固定 6 位小数
-    dammPriceCache.set(pool, { at: Date.now(), priceSol });
+    dammPriceCache.set(pool, { at: Date.now(), priceSol, wsol, tok });
     return priceSol;
+  } catch {
+    return null;
+  }
+}
+/** 毕业后流动性要用 DAMM 池的实时 SOL 储备；曲线池 quoteReserve 迁移后就冻结了。 */
+const dammLiqCache = new Map<string, { at: number; wsol: number }>();
+async function dammQuoteReserve(conn: Connection, pool: string): Promise<number | null> {
+  const hit = dammLiqCache.get(pool);
+  if (hit && Date.now() - hit.at < 60_000) return hit.wsol;
+  try {
+    const st = await new CpAmm(conn).fetchPoolState(new PublicKey(pool));
+    const wsolVault = st.tokenAMint.equals(WSOL) ? st.tokenAVault : st.tokenBVault;
+    const bal = await conn.getTokenAccountBalance(wsolVault);
+    const wsol = Number(bal.value.amount);
+    dammLiqCache.set(pool, { at: Date.now(), wsol });
+    return wsol;
   } catch {
     return null;
   }
@@ -94,6 +110,8 @@ type PoolCard = {
   ownerConfig: string;
   /** 毕业后的 DAMM v2 池地址；没迁移或反查不到就是空串 */
   dammPool: string;
+  /** 毕业后 DAMM 池实时 SOL 储备（lamports）；流动性显示用它，曲线 quoteReserve 迁移后冻结 */
+  dammQuoteReserve: number | null;
 };
 
 type PlatformPayload = {
@@ -337,6 +355,7 @@ export async function GET(req: Request) {
         priceUsd: null,
         ownerConfig: cfg.dbcConfig,
         dammPool: '',
+        dammQuoteReserve: null,
       });
     }
 
@@ -346,6 +365,7 @@ export async function GET(req: Request) {
       p.dammPool = await findDammPool(conn, p.mint);
       const px = p.dammPool ? await dammPriceSol(conn, p.dammPool) : null;
       if (px && px > 0) p.priceSol = px;
+      p.dammQuoteReserve = p.dammPool ? await dammQuoteReserve(conn, p.dammPool) : null;
     }
     for (const p of pools) p.priceUsd = solUsd && p.priceSol > 0 ? p.priceSol * solUsd : null;
 
