@@ -121,24 +121,28 @@ function ZhBody() {
 
       <h2 className="mt-12 text-xl font-bold text-black">一、审查范围与版本</h2>
       <div className="mt-4 space-y-2 rounded-xl border border-black/10 p-4 text-xs leading-6 text-black/70">
-        <div><span className="font-semibold text-black">程序</span>　flp-treasury（Anchor，18 条指令，无 setter / 暂停 / 迁移 / 增发）</div>
+        <div><span className="font-semibold text-black">程序</span>　flp-treasury（Anchor，27 条指令，无 pause / 迁移 / 增发）</div>
         <div><span className="font-semibold text-black">Devnet Program</span>　<span className="font-mono">HC1tsAyxoFKbtP1J4zXqHFHyC6QZkLYw4MVPAqp7Nzy4</span></div>
         <div><span className="font-semibold text-black">源码仓</span>　github.com/rocakere/flp-treasury-public（去密钥镜像）</div>
         <div><span className="font-semibold text-black">审查方式</span>　源码逐条权限核对 + 常量表核对 + Devnet 只读回归 + 主网前全流程实跑</div>
-        <div><span className="font-semibold text-black">结论</span>　链上状态与源码设计一致，未发现可被单方滥用的资金出口；存在下述已知限制</div>
+        <div><span className="font-semibold text-black">结论</span>　链上状态与源码设计一致；没有绕过签名门槛的资金出口，可变面仅限“两个阈值 + 三个收款地址轮换 + 一次性 pin”</div>
       </div>
 
-      <h2 className="mt-12 text-xl font-bold text-black">二、权限边界（18 条指令）</h2>
+      <h2 className="mt-12 text-xl font-bold text-black">二、权限边界（27 条指令）</h2>
       <p className="mt-3 text-sm leading-7 text-black/70">
-        程序只有两个签名门槛：<span className="font-semibold">distributor</span>（记账员：record_launch / post_dividend_root / set_token_pool）与一次性 <span className="font-semibold">initialize_config</span> 的 payer。其余指令为 permissionless，但收款地址、池地址、曲线地址全部由 <span className="font-mono text-xs">config</span> 与 <span className="font-mono text-xs">seeds</span> 钉死，调用者只能"替协议干活"，不能改变去向。
+        <span className="font-semibold">不可变的是经济规则：</span>40/30/20/10 拆桶、子币 85/10/5、加池上限 5 亿 FAIR、dev 预留 180 天 cliff + 10×30 天线性释放、LP 永久锁、无增发 / 冻结 / 转账税——全部是编译期常量，链上没有任何入口能改。
+      </p>
+      <p className="mt-3 text-sm leading-7 text-black/70">
+        <span className="font-semibold">可变面只有三类，且都必须本人签名：</span>
       </p>
       <ul className="mt-3 space-y-2 text-sm leading-7 text-black/70">
-        <li>• 无 <span className="font-mono text-xs">set_*</span> 参数指令：费率、比例、门槛、金库地址均为编译期常量</li>
-        <li>• 无 pause / close / migrate / realloc / 代理升级入口</li>
-        <li>• 无增发、冻结、白名单、黑名单、转账税（无 Token-2022 TransferFee）</li>
-        <li>• 分红只能凭 merkle proof 由持有人本人领取，每轮每地址一次（claim PDA 防双领）</li>
-        <li>• 加池 LP 由程序 PDA 持有并 permanent lock，累计上限 5 亿 FAIR，到顶转销毁</li>
+        <li>• <span className="font-semibold">两个触发阈值</span>（分红门槛、加池门槛）：只能由 <span className="font-mono text-xs">distributor</span> 调用，且必须 &gt; 0。这是运营弹性，不是隐藏开关——比例与去向改不了。</li>
+        <li>• <span className="font-semibold">三个收款地址</span>（<span className="font-mono text-xs">ops_dest</span> / <span className="font-mono text-xs">distributor</span> / <span className="font-mono text-xs">dividend_auth</span>）：只能由<span className="font-semibold">现任持有者</span>签名轮换，用途就是换多签或冷钱包。</li>
+        <li>• <span className="font-semibold">每币一次性 pin</span>（曲线、迁移池、费路）：由 <span className="font-mono text-xs">distributor</span> 或该币 creator 写一次，二次调用直接失败。</li>
       </ul>
+      <p className="mt-3 text-sm leading-7 text-black/70">
+        其余指令是 permissionless 的“替协议干活”：拆桶、回购销毁、加池、领曲线费/池费、分红、dev 分期释放、ops 提取。这些动作的收款地址、池地址、曲线地址全部由 <span className="font-mono text-xs">config</span> 与 <span className="font-mono text-xs">seeds</span> 钉死，调用者只能执行，不能改去向；分红只能凭 merkle proof 由持有人领，每轮每地址一次。
+      </p>
 
       <h2 className="mt-12 text-xl font-bold text-black">三、Devnet 链上回归：22 / 22 通过</h2>
       <p className="mt-3 text-sm leading-7 text-black/70">
@@ -176,14 +180,15 @@ function ZhBody() {
         <p><span className="font-semibold text-black">4. 上线初期流动性薄。</span>开盘与迁移后一段时间深度有限，大额卖单会显著推动价格；这是任何新池的共性，不是合约缺陷。</p>
         <p><span className="font-semibold text-black">5. 开盘 MEV。</span>Jito bundle 只能降低迁移与建池环节的夹子风险，无法保证开盘前几秒不被抢跑。</p>
         <p><span className="font-semibold text-black">6. 团队匿名。</span>目前仅 Telegram 与公开署名，无法提供法律实体追责路径。</p>
+        <p><span className="font-semibold text-black">7. 两个触发阈值可调。</span>分红门槛与加池门槛由 distributor 调整（当前 20 SOL，代码只要求 &gt; 0）。意味着分红轮次的时间表可被推迟；比例、金库去向与总额度不受影响。主网会先把 distributor 交给多签，再定阈值。</p>
       </div>
 
       <h2 className="mt-12 text-xl font-bold text-black">六、如何自证</h2>
       <div className="mt-4 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
         <div className="font-mono">solana program show HC1ts…Nzy4　# 主网烧权后应显示 Authority: none</div>
-        <div className="font-mono">solana program dump HC1ts…Nzy4 x.so &amp;&amp; sha256sum x.so　# 与公布的哈希比对</div>
-        <div className="font-mono">grep -n "pub fn set_" programs/flp-treasury/src/lib.rs　# 预期：无输出</div>
-        <div className="font-mono">grep -c "    pub fn " programs/flp-treasury/src/lib.rs　# 预期：18</div>
+        <div className="font-mono">solana-verify get-program-hash -u devnet HC1ts…Nzy4　# 应为 0b7caaaf…</div>
+        <div className="font-mono">grep -c &quot;    pub fn &quot; programs/flp-treasury/src/lib.rs　# 预期：27</div>
+        <div className="font-mono">grep -n &quot;require_keys_eq!(&quot; programs/flp-treasury/src/lib.rs　# 每个 set_* 都由 require_keys_eq! 卡签名</div>
       </div>
 
       <p className="mt-10 text-xs leading-6 text-black/40">
@@ -233,24 +238,28 @@ function EnBody() {
 
       <h2 className="mt-12 text-xl font-bold text-black">1. Scope &amp; Version</h2>
       <div className="mt-4 space-y-2 rounded-xl border border-black/10 p-4 text-xs leading-6 text-black/70">
-        <div><span className="font-semibold text-black">Program</span>　flp-treasury (Anchor, 18 instructions, no setter / pause / migrate / mint)</div>
+        <div><span className="font-semibold text-black">Program</span>　flp-treasury (Anchor, 27 instructions, no pause / migrate / mint)</div>
         <div><span className="font-semibold text-black">Devnet program</span>　<span className="font-mono">HC1tsAyxoFKbtP1J4zXqHFHyC6QZkLYw4MVPAqp7Nzy4</span></div>
         <div><span className="font-semibold text-black">Source</span>　github.com/rocakere/flp-treasury-public (secret-free mirror)</div>
         <div><span className="font-semibold text-black">Method</span>　line-by-line permission review, constant-table review, read-only Devnet regression, full pre-mainnet dry runs</div>
-        <div><span className="font-semibold text-black">Result</span>　on-chain state matches the source design; no unilateral fund exit found; limitations disclosed below</div>
+        <div><span className="font-semibold text-black">Result</span>　on-chain state matches the source design; no fund exit bypasses a signature gate; the mutable surface is limited to two thresholds, address rotation and one-shot pins</div>
       </div>
 
-      <h2 className="mt-12 text-xl font-bold text-black">2. Permission Boundary (18 instructions)</h2>
+      <h2 className="mt-12 text-xl font-bold text-black">2. Permission Boundary (27 instructions)</h2>
       <p className="mt-3 text-sm leading-7 text-black/70">
-        There are only two signing gates: the <span className="font-semibold">distributor</span> (bookkeeper: record_launch / post_dividend_root / set_token_pool) and the one-shot payer of <span className="font-semibold">initialize_config</span>. Everything else is permissionless, but destinations are pinned by <span className="font-mono text-xs">config</span> and <span className="font-mono text-xs">seeds</span> — a caller can do the protocol&apos;s work, never redirect it.
+        <span className="font-semibold">What is immutable is the economics:</span> 40/30/20/10 split, sub-token 85/10/5, the 500M FAIR liquidity cap, the dev reserve (180-day cliff + 10×30-day tranches), permanent LP lock, no mint / freeze / transfer tax — all compile-time constants with no on-chain entry point to change them.
+      </p>
+      <p className="mt-3 text-sm leading-7 text-black/70">
+        <span className="font-semibold">Only three mutable surfaces exist, each requiring the holder&apos;s own signature:</span>
       </p>
       <ul className="mt-3 space-y-2 text-sm leading-7 text-black/70">
-        <li>• No <span className="font-mono text-xs">set_*</span> setters: fees, ratios, thresholds and vault addresses are compile-time constants</li>
-        <li>• No pause / close / migrate / realloc / proxy-upgrade entry</li>
-        <li>• No mint, freeze, whitelist, blacklist or transfer tax (no Token-2022 TransferFee)</li>
-        <li>• Dividends are claimable only by the holder with a Merkle proof, once per round per address (claim PDA)</li>
-        <li>• LP is held by a program PDA and permanently locked, capped at 500M FAIR, then routed to burn</li>
+        <li>• <span className="font-semibold">Two trigger thresholds</span> (dividend round, liquidity top-up): callable only by <span className="font-mono text-xs">distributor</span>, must be &gt; 0. Operational flexibility, not a hidden switch — ratios and destinations cannot change.</li>
+        <li>• <span className="font-semibold">Three receiving addresses</span> (<span className="font-mono text-xs">ops_dest</span> / <span className="font-mono text-xs">distributor</span> / <span className="font-mono text-xs">dividend_auth</span>): rotatable only by the <span className="font-semibold">current holder</span>, precisely so they can move to a multisig or cold wallet.</li>
+        <li>• <span className="font-semibold">Per-token one-shot pins</span> (curve, migrated pool, fee route): written once by <span className="font-mono text-xs">distributor</span> or that token&apos;s creator; a second call fails.</li>
       </ul>
+      <p className="mt-3 text-sm leading-7 text-black/70">
+        Everything else is permissionless &quot;do the protocol&apos;s work&quot;: fee splitting, buyback-burn, liquidity top-up, curve/pool fee claims, dividends, dev tranche release, ops withdrawal. Every destination is pinned by <span className="font-mono text-xs">config</span> and <span className="font-mono text-xs">seeds</span> — a caller can execute, never redirect. Dividends are Merkle-proof claims, once per round per address.
+      </p>
 
       <h2 className="mt-12 text-xl font-bold text-black">3. Devnet On-Chain Regression: 22 / 22 Passed</h2>
       <p className="mt-3 text-sm leading-7 text-black/70">
@@ -288,14 +297,15 @@ function EnBody() {
         <p><span className="font-semibold text-black">4. Thin liquidity at launch.</span> Depth is limited around launch and shortly after migration; large sells move price hard. Common to any new pool, not a contract defect.</p>
         <p><span className="font-semibold text-black">5. Opening MEV.</span> Jito bundles reduce sandwich risk at pool creation and migration but cannot protect the first seconds of trading.</p>
         <p><span className="font-semibold text-black">6. Anonymous team.</span> Only Telegram and a public handle; no legal entity to pursue.</p>
+        <p><span className="font-semibold text-black">7. Two thresholds are adjustable.</span> The dividend and top-up thresholds are set by the distributor (currently 20 SOL; code only requires &gt; 0). That means the dividend-round timetable can be delayed; ratios, vault destinations and aggregate caps are unaffected. On mainnet the distributor moves to a multisig first, then the thresholds are fixed.</p>
       </div>
 
       <h2 className="mt-12 text-xl font-bold text-black">6. Verify It Yourself</h2>
       <div className="mt-4 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
         <div className="font-mono">solana program show HC1ts…Nzy4　# Authority: none after mainnet renounce</div>
-        <div className="font-mono">solana program dump HC1ts…Nzy4 x.so &amp;&amp; sha256sum x.so　# compare with published hash</div>
-        <div className="font-mono">grep -n &quot;pub fn set_&quot; programs/flp-treasury/src/lib.rs　# expect: no output</div>
-        <div className="font-mono">grep -c &quot;    pub fn &quot; programs/flp-treasury/src/lib.rs　# expect: 18</div>
+        <div className="font-mono">solana-verify get-program-hash -u devnet HC1ts…Nzy4　# expect 0b7caaaf…</div>
+        <div className="font-mono">grep -c &quot;    pub fn &quot; programs/flp-treasury/src/lib.rs　# expect 27</div>
+        <div className="font-mono">grep -n &quot;require_keys_eq!(&quot; programs/flp-treasury/src/lib.rs　# every set_* is signature-gated</div>
       </div>
 
       <p className="mt-10 text-xs leading-6 text-black/40">
