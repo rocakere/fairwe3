@@ -59,7 +59,8 @@ export const NETWORKS: Record<NetworkId, NetworkInfo> = {
   },
 };
 
-export const NETWORK_ORDER: NetworkId[] = ['localnet', 'devnet', 'mainnet'];
+// 本地链已隐藏：下拉只暴露 Devnet 与 Mainnet（localnet 配置保留供开发期直连，但不出现在 UI）
+export const NETWORK_ORDER: NetworkId[] = ['devnet', 'mainnet'];
 
 export const DEFAULT_NETWORK: NetworkId = (() => {
   const v = process.env.NEXT_PUBLIC_DEFAULT_NETWORK as NetworkId;

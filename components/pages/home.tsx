@@ -6,6 +6,7 @@ import { fmtUsd } from '@/lib/usd';
 import { useNetwork } from '@/components/solana-provider';
 import LaunchCountdown from '@/components/launch-countdown';
 import DividendClaim from '@/components/dividend-claim';
+import LaunchTicker from '@/components/launch-ticker';
 
 type Platform = {
   ok: boolean;
@@ -13,7 +14,7 @@ type Platform = {
   fairPool: string;
   threshold: number;
   solUsd: number | null;
-  pools: { pool: string; mint: string; isMother: boolean; priceSol: number; priceUsd: number | null; quoteReserve: number; baseReserve: number; isMigrated: boolean; progress: number }[];
+  pools: { pool: string; mint: string; isMother: boolean; priceSol: number; priceUsd: number | null; quoteReserve: number; baseReserve: number; isMigrated: boolean; progress: number; name: string; symbol: string; dammPool: string }[];
   stats: { launched: number | null; raisedSol: number | null; poolCount: number; totalRaised: number };
   platform: {
     totalBurned: number;
@@ -109,9 +110,13 @@ export default function HomeContent({ lang }: { lang: Lang }) {
   return (
     <>
       <section className="text-center px-6 pt-10 pb-20">
-        <div className="inline-block mb-6 rounded-full border border-purple-300 bg-purple-50 px-4 py-1 text-xs font-semibold tracking-wide text-purple-700">
-          {t.badge}
-        </div>
+        {p && p.pools.length > 0 ? (
+          <LaunchTicker pools={p.pools} lang={lang} net={network.id} />
+        ) : (
+          <div className="inline-block mb-6 rounded-full border border-purple-300 bg-purple-50 px-4 py-1 text-xs font-semibold tracking-wide text-purple-700">
+            {t.badge}
+          </div>
+        )}
         <h1 className="text-6xl md:text-7xl font-extrabold text-black tracking-tight">{t.title}</h1>
         <p className="mt-6 text-lg text-black/60">{t.subtitle}</p>
         <p className="mt-6 max-w-3xl mx-auto text-base text-black/60 leading-relaxed">{t.desc}</p>

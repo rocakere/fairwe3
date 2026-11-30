@@ -41,7 +41,7 @@ const zh = {
     note: '合约地址、价格、销毁量与分红额将在代币正式发射后接入链上实时读取，当前一律开放前状态，不做提前公示。',
     coreTitle: '核心优势',
     vaultTitle: '资金透明',
-    vaultDesc: '分红金库与运营金库地址公开，任何人可自行核对余额与流水。加池金库由合约自动管理、不对外展示；母币毕业时由合约在迁移那笔交易里原子注入初始流动性并立即永久锁定，链上没有可被狙击的加池余额。金库接收钱包（运营／分红分发）可由当前持有者签名轮换至多签，额度、比例与释放曲线永久不可改。',
+    vaultDesc: '分红金库与运营金库地址公开，任何人可自行核对余额与流水。销毁、加池金库由合约自动管理、不对外展示；母币毕业时由合约在迁移那笔交易里原子注入初始流动性并立即永久锁定，链上没有可被狙击的加池余额。金库接收钱包（运营／分红分发）可由当前持有者签名轮换至多签，额度、比例与释放曲线永久不可改。',
     vaultDividend: '分红金库',
     vaultOps: '运营金库',
     vaultHidden: '加池：无独立金库，毕业时原子注入并永久锁定',
@@ -148,7 +148,11 @@ const zh = {
       },
       {
         q: '总量会增发吗？会通缩吗？',
-        a: '总量固定 10 亿枚、不可调：发射时即置空 mint 权限、参数写死不可修改，任何人都无法增发；销毁会让总量单向减少，所以是"总量固定、逐步通缩"。供给切分同样写死：5% 创世锁定、迁移时到账 dev_vault，余下 9.5 亿按 75% 曲线 / 25% 迁移池；迁移由 DBC 协议固定扣 0.2%（双向，约 47.5 万枚 + 0.80 SOL，关不掉），主池实收 237,025,001 枚，FAIR 不额外收费。',
+        a: '发行量固定、逐步通缩，但 FAIR 母币与子币要分开看。FAIR 母币：发行量 10 亿枚，其中 5%（5,000 万枚）创世锁定归属 dev_vault、迁移时一次性到账，余下 9.5 亿按 75% 曲线 / 25% 迁移池切分；发射时即置空 mint 权限、参数写死，任何人无法增发，销毁让流通量单向减少。子币（经协议发射的新币）：发行量同样固定 10 亿枚，但没有那 5% 创世锁定，全部 10 亿按 75% 曲线 / 25% 迁移池切分；同样置空 mint 权限、不可增发，随回购销毁逐步通缩。迁移由 DBC 协议固定扣 0.2%（双向，关不掉），FAIR 不额外收费。',
+      },
+      {
+        q: '子币成交费的 85 / 10 / 5 三个去向是什么？',
+        a: '经协议发射的子币，成交费按 85 / 10 / 5 三路拆分，全部在成交时于 SOL 侧结算：85% 默认归创作者钱包（发射时指定、可签名轮换，比例不可改）；若发射时选择「FAIR 加池金库」（公益项目），这 85% 改以 SOL 并入 FAIR 流动性金库、不经过任何个人钱包。10% 用于回购并销毁 FAIR 母币（通缩母币、不回补子币）。5% 以 SOL 进 FAIR 加池金库，增厚协议整体流动性。子币不进运营桶——运营只吃母币那 10%。三路流向链上可查。',
       },
       {
         q: '怎么确认合约是安全的？',
@@ -220,7 +224,7 @@ const en: typeof zh = {
     note: 'Contract address, price, burn and dividend figures will be read live from chain once the token launches. All values stay pre-launch for now and are not published in advance.',
     coreTitle: 'Core Advantages',
     vaultTitle: 'Treasury Transparency',
-    vaultDesc: 'The dividend vault and the operations vault are public — anyone can check balances and flows. The liquidity vault is managed automatically by the program and not displayed here; when the mother coin graduates, the program injects the initial liquidity atomically inside the migration transaction and locks it permanently, so there is no top-up balance to front-run. The receiving wallets (operations / dividend distributor) can be rotated to a multisig by the current holder signing; amounts, ratios and the vesting curve are permanently immutable.',
+    vaultDesc: 'The dividend vault and the operations vault are public — anyone can check balances and flows. The burn & liquidity vaults are managed automatically by the program and not displayed here; when the mother coin graduates, the program injects the initial liquidity atomically inside the migration transaction and locks it permanently, so there is no top-up balance to front-run. The receiving wallets (operations / dividend distributor) can be rotated to a multisig by the current holder signing; amounts, ratios and the vesting curve are permanently immutable.',
     vaultDividend: 'Dividend Vault',
     vaultOps: 'Operations Vault',
     vaultHidden: 'Liquidity: added atomically at graduation and locked permanently — no separate vault',
@@ -327,7 +331,11 @@ const en: typeof zh = {
       },
       {
         q: 'Will supply ever be inflated, or burned?',
-        a: 'Supply is hard-capped at 1,000,000,000: the mint authority is revoked at launch and all parameters are hard-coded with no admin entry point, so nobody can ever mint more. Burns make total supply move down only, so the cap is fixed but the supply is deflationary. Genesis: 5% is locked to dev_vault and delivered at graduation, and the remaining 950M splits 75% curve / 25% migration pool — there is no depth reserve and the issuer holds no supply; migration carries the DBC program&apos;s fixed 0.2% fee (both sides, ≈475,000 tokens + ≈0.80 SOL, cannot be disabled), so the pool receives 237,025,001 tokens and FAIR charges nothing extra.',
+        a: 'Issuance is fixed and deflationary, but FAIR (the mother coin) and child tokens must be read separately. FAIR: 1,000,000,000 issued, of which 5% (50M) is locked to dev_vault from genesis and delivered in one transfer at graduation; the remaining 950M splits 75% curve / 25% migration pool. Mint authority is revoked at launch and parameters are hard-coded, so nobody can mint more; burns only reduce circulating supply. Child tokens (launched through the protocol): also fixed at 1,000,000,000, but with NO 5% genesis lock — the full 1B splits 75% curve / 25% migration pool. Mint authority is likewise revoked and supply is deflationary via buy-back burns. Migration carries the DBC program&apos;s fixed 0.2% fee (both sides, cannot be disabled); FAIR charges nothing extra.',
+      },
+      {
+        q: 'Where do a child token&apos;s 85 / 10 / 5 fee shares go?',
+        a: 'For tokens launched through the protocol, the trading fee splits three ways, all settled in SOL at fill time: 85% goes to the creator wallet by default (set at launch, rotatable by signature, ratio immutable); if the launch chose the "FAIR liquidity vault" (public-good projects), that 85% instead lands in the FAIR liquidity vault as SOL, never touching a personal wallet. 10% buys back and burns FAIR (deflates the mother coin, never re-mints the child). 5% goes as SOL into the FAIR liquidity vault to deepen protocol-wide liquidity. Child tokens never feed the operations bucket — operations only takes the mother coin&apos;s 10%. All three flows are verifiable on chain.',
       },
       {
         q: 'How can I verify the contract is safe?',
