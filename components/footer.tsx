@@ -1,6 +1,7 @@
 'use client';
 import { usePathname } from 'next/navigation';
 import { dict, langFromPath } from '@/lib/i18n';
+import { REPO_CONTRACT, REPO_SITE } from '@/lib/repo';
 
 export default function Footer() {
   const pathname = usePathname() || '/';
@@ -11,6 +12,8 @@ export default function Footer() {
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 md:flex-row">
         <div>{t.tagline}</div>
         <div className="flex gap-6">
+          <a href={REPO_CONTRACT} target="_blank" rel="noopener noreferrer" className="hover:text-purple-700">{t.contractRepo}</a>
+          <a href={REPO_SITE} target="_blank" rel="noopener noreferrer" className="hover:text-purple-700">{t.siteRepo}</a>
           <span className="cursor-not-allowed text-black/30">{t.docs}</span>
           <span className="cursor-not-allowed text-black/30">{t.x}</span>
           <span className="cursor-not-allowed text-black/30">{t.discord}</span>

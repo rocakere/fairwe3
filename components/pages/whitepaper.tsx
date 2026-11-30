@@ -1,4 +1,5 @@
 import type { Lang } from '@/lib/i18n';
+import { REPO_CONTRACT, REPO_SITE } from '@/lib/repo';
 
 export default function WhitepaperPage({ lang }: { lang: Lang }) {
   return lang === 'en' ? <EnBody /> : <ZhBody />;
@@ -45,6 +46,22 @@ function ZhBody() {
         >
           ↓ 下载 PDF 版本
           <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-bold tracking-wide">v3.1 最新</span>
+        </a>
+        <a
+          href={REPO_CONTRACT}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="ml-3 inline-flex items-center gap-2 rounded-full border border-purple-300 bg-purple-50 px-4 py-2.5 text-sm font-semibold text-purple-700 hover:bg-purple-100"
+        >
+          合约源码 ↗
+        </a>
+        <a
+          href={REPO_SITE}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="ml-3 inline-flex items-center gap-2 rounded-full border border-black/15 bg-white px-4 py-2.5 text-sm font-semibold text-black/70 hover:bg-black/5"
+        >
+          官网源码 ↗
         </a>
       </div>
 
@@ -390,6 +407,22 @@ function EnBody() {
         >
           ↓ Download PDF
           <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-bold tracking-wide">v3.1 latest</span>
+        </a>
+        <a
+          href={REPO_CONTRACT}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="ml-3 inline-flex items-center gap-2 rounded-full border border-purple-300 bg-purple-50 px-4 py-2.5 text-sm font-semibold text-purple-700 hover:bg-purple-100"
+        >
+          Contract source ↗
+        </a>
+        <a
+          href={REPO_SITE}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="ml-3 inline-flex items-center gap-2 rounded-full border border-black/15 bg-white px-4 py-2.5 text-sm font-semibold text-black/70 hover:bg-black/5"
+        >
+          Website source ↗
         </a>
       </div>
 
