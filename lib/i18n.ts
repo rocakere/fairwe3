@@ -120,43 +120,43 @@ const zh = {
   },
   help: {
     title: '帮助中心',
-    lead: '关于 FLP 协议、代币参数与钱包连接的常见问题，都汇总在这里。',
+    lead: '关于 FAIR 协议、代币参数与钱包连接的常见问题，都汇总在这里。',
     faqs: [
       {
-        q: '代币什么时候上线？',
-        a: '目前处于开放前阶段，合约地址、价格、销毁与分红数据都不会提前公示。正式发射后，首页会直接读取链上数据展示。',
-      },
-      {
         q: '点“连接钱包”没有反应怎么办？',
-        a: '弹窗里只会列出你浏览器中已安装的钱包插件。如果列表是空的，请先安装 Phantom、OKX Web3 或 Backpack 等 Solana 钱包插件，再刷新页面重试。',
-      },
-      {
-        q: '成交费怎么收、怎么分配？',
-        a: '两段费率，都在成交时于 SOL 一侧结算，钱包互转免费（没有转账税）：曲线阶段 1.5%，迁移到 DAMM 池后 0.5%。曲线阶段那 1.5% 里，20%（0.3%）由 Meteora / DBC 收走、不进入 FAIR 分账，80%（1.2%）归项目方；迁移后 0.5% 里 20%（0.1%）归 Meteora，80%（0.4%）进协议永久锁定 LP。FAIR 母币的费用按 4:3:2:1 拆分——40% 销毁、30% 分红、20% 加池、10% 运营；通过协议发射的新币按 85 / 10 / 5 分配——85% 给创作者、10% 回购销毁 FAIR、5% 进 FAIR 加池金库（运营桶只吃母币那 10%，子币不进运营）。迁移后单程 0.5%，往返约 1%，另加正常滑点。',
+        a: '弹窗里只会列出浏览器中已安装的钱包插件，如果列表是空的，请先安装 Phantom、OKX Web3 或 Backpack 等 Solana 钱包插件，刷新页面重试。',
       },
       {
         q: '新币是怎么发的？要不要先买？',
-        a: '走链上曲线首发，不设预售、白名单、额度或内部价。总量固定 10 亿枚、不可调：5%（5,000 万枚）创世即锁定归属 dev_vault、迁移时一次性到账，剩余 9.5 亿按 75 / 25 切分（曲线 7.125 亿、迁移池 2.375 亿），规则写死在合约里；曲线卖满（募资达约 401.0366 SOL 迁移阈值）后自动迁移成交易池，流动性就是曲线筹到的 SOL，发币方不需要先垫建池资金。',
+        a: '走链上曲线首发，发币方不需要先垫建池资金，不设预售、白名单、额度或内部价，没有提前购买通道，发行总量固定 10 亿枚、不可增发、不可调整。\n\nFAIR 为平台币，为覆盖审计、前端托管与初期开发，10 亿预留 5% 给开发者，前 180 天全部锁定，之后每 30 天释放总量 10%，共 10 期、第 16 个月释放完毕，剩余 9.5 亿按 75/25 进曲线与迁移（曲线 7.125 亿、迁移池 2.375 亿）。平台发的子币，10 亿总量，0 预留，按 75/25 进曲线与迁移（曲线 7.5 亿 / 迁移池 2.5 亿）。',
+      },
+      {
+        q: '成交费怎么收、怎么分配？',
+        a: '两段费率均在成交时于 SOL 一侧结算，钱包互转免费（无转账税）。\n\n子币：曲线阶段费率 1.5%，其中 20%（0.3%）由 Meteora/DBC 收取，80%（1.2%）作为协议收入按 85/10/5 分配；迁移到 DAMM 池后费率 0.5%，其中 20%（0.1%）归 Meteora，80%（0.4%）作为协议收入同样按 85/10/5 分配。\n\nFAIR：曲线阶段费率 1.5%，其中 20%（0.3%）由 Meteora/DBC 收取，80%（1.2%）作为协议收入按 4:3:2:1 分配；迁移到 DAMM 池后费率 0.5%，其中 20%（0.1%）归 Meteora，80%（0.4%）作为协议收入同样按 4/3/2/1 分配。\n\n即曲线阶段单程 1.5%、往返 3%，迁移后单程 0.5%、往返 1%，另加正常滑点。',
       },
       {
         q: '费用什么时候会被卖出？',
-        a: '费用从来不需要卖出。成交费在成交那一刻就在 SOL 一侧结算，进金库的本身就是 SOL，分红、运营、加池全部是纯 SOL 转账，协议不会把任何代币卖成 SOL。因此不存在可被狙击的砸盘时点，也没有 TWAP 拆单这一步。',
+        a: '费用从来不需要卖出。成交费在成交那一刻就在 SOL 一侧结算，进金库的本身就是 SOL；分红与运营为纯 SOL 转账，销毁与加池则用 SOL 在池内买入 FAIR（只买不卖），协议从不把任何代币卖成 SOL。因此不存在可被狙击的砸盘时点，也没有 TWAP 拆单这一步。',
       },
       {
-        q: '分红什么时候发放？',
-        a: '分红不按固定周期：分红金库 SOL 累计到 20 SOL 即可发起一轮，对 FAIR 真实持仓做快照（排除协议金库与池子），按占比生成 Merkle 申领表。持币者在官网「分红金库」处自行申领 SOL，无需质押；未申领份额留在金库滚入下一轮。单次金额取决于当期交易量与税金收入，没有保底。',
+        q: '子币成交费的 85/10/5 的去向是什么？',
+        a: '经协议发射的子币，成交费在 SOL 侧实时结算，按 85/10/5 三路拆分。85%（创作者份额）发币时三选一、选定后不可变更不可撤销：创作者钱包（默认）；FAIR 加池金库（公益项目）增厚 FAIR 整体流动性；程序持有账户（如自建分红/销毁合约）实现子币自身价值捕获——选此项平台仅核验目标为程序自有账户（owner 为程序、无私钥、由合约控制），普通钱包地址会被拒绝，资金进入后按该程序逻辑执行、平台不参与后续调度。10% 用于回购并销毁 FAIR 母币；5% 进 FAIR 加池金库增厚 FAIR 流动性。子币成交费不进入平台运营金库；10% 与 5% 的接收方为协议全局配置，所有子币统一执行、发币者不可更改。',
       },
       {
-        q: '总量会增发吗？会通缩吗？',
-        a: '发行量固定、逐步通缩，但 FAIR 母币与子币要分开看。FAIR 母币：发行量 10 亿枚，其中 5%（5,000 万枚）创世锁定归属 dev_vault、迁移时一次性到账，余下 9.5 亿按 75% 曲线 / 25% 迁移池切分；发射时即置空 mint 权限、参数写死，任何人无法增发，销毁让流通量单向减少。子币（经协议发射的新币）：发行量同样固定 10 亿枚，但没有那 5% 创世锁定，全部 10 亿按 75% 曲线 / 25% 迁移池切分；同样置空 mint 权限、不可增发，随回购销毁逐步通缩。迁移由 DBC 协议固定扣 0.2%（双向，关不掉），FAIR 不额外收费。',
+        q: 'FAIR 成交费的 4/3/2/1 的去向是什么？',
+        a: 'FAIR 母币的成交费在 SOL 一侧实时结算，按 40% / 30% / 20% / 10% 四路拆分，全部进入协议金库后按此执行：40% 销毁 FAIR，减少 FAIR 流通量，所有持币人按份额受益；30% 分红，按 FAIR 持仓快照按比例返还给符合条件的 FAIR 持币地址；20% 加池，增厚 FAIR 流动性、提升价格支撑；10% 运营，覆盖开发、审计、运维等持续性支出。',
       },
       {
-        q: '子币成交费的 85 / 10 / 5 三个去向是什么？',
-        a: '经协议发射的子币，成交费在 SOL 侧实时结算，按 85 / 10 / 5 三路拆分。85%（创作者份额）发币时三选一、选定后不可变更不可撤销：创作者钱包（默认）；FAIR 加池金库（公益项目）增厚 FAIR 整体流动性；程序持有账户（如自建分红/销毁合约）实现子币自身价值捕获——选此项平台仅核验目标为程序自有 PDA（无私钥、由合约控制），普通钱包地址会被拒绝，资金进入后按该程序逻辑执行、平台不参与后续调度。10% 用于回购并销毁 FAIR 母币；5% 进 FAIR 加池金库增厚 FAIR 流动性。子币成交费不进入平台运营金库；10% 与 5% 的接收方为协议全局配置，所有子币统一执行、发币者不可更改。',
+        q: 'FAIR 的销毁、分红、加池，是如何实现的？',
+        a: '销毁：合约在 DAMM 池按市价回购 FAIR、只销毁本次回购买到的数量，由 keeper 或任何人触发，链上实时看到实际流通量，官网实时显示总量与销毁数字。\n\n分红：分红金库到门槛后，由分红签名权对持币快照生成 Merkle 根上链、开启一轮（单轮设 20–200 SOL 上限）；持有人在官网页面自行申领，份额按快照占比计算，无需质押；未申领的份额留在金库滚入下一轮，不作废、也不能重复领取。\n\n加池：加池金库到门槛后，任何人可触发加池：一半 SOL 买 FAIR、一半留 SOL，配成 FAIR+SOL 交易对注入 DAMM，并调用永久锁仓把这笔流动性锁死（不可撤池）；锁仓产生的池费再领回加池金库循环使用。累计加池 FAIR 设 5 亿上限，到顶后该桶不再买币，SOL 转分红、FAIR 转运营。',
       },
       {
-        q: '怎么确认合约是安全的？',
-        a: '审计目前尚未进行，完成后会在此公开全文与审计机构名称。合约将开源，增发与暂停权限会放弃或移交，任何人都能在链上自行核验。',
+        q: '合约权限是怎样的，合约安全吗，能放心买吗？',
+        a: '合约无增发，无冻结，无转账税，交易费率、分账比例、自动销毁、自动加池、LP 永久锁仓，均为合约初始化后永久锁定，无任何修改入口。\n\n主网部署完成后，先做链上源码验证：以公开的源码和锁定的构建环境重新编译，确保完全一致后 Solscan 给合约打上绿色“已验证”标，不存在“开源一套、链上另一套”。绿标出现、且初始化与回归全部完成后，即放弃合约升级权限（将升级权限置空），这一步不可逆，从此任何人都无法再升级、修改或重新部署合约，链上逻辑永久冻结在已验证的那个版本，意味着代码可被任何人验证，验证之后永不再改。\n\n审计目前尚未进行，完成后会在此公开全文与审计机构名称。',
+      },
+      {
+        q: '代币什么时候上线？',
+        a: '官网有上线倒计时页面，目前处于测试阶段，可进入 Devnet 察看测试情况，包括已发币情况、合约地址、价格、销毁与分红数据；正式发射后，首页会替换成主网真实数据。',
       },
     ],
     contactTitle: '还有别的问题？',
@@ -303,43 +303,43 @@ const en: typeof zh = {
   },
   help: {
     title: 'Help Center',
-    lead: 'Common questions about the FLP protocol, token parameters and wallet connection are collected here.',
+    lead: 'Common questions about the FAIR protocol, token parameters and wallet connection are collected here.',
     faqs: [
       {
-        q: 'When does the token launch?',
-        a: 'We are in the pre-launch stage, so the contract address, price, burn and dividend figures are not published in advance. Once live, the homepage reads these values directly from chain.',
-      },
-      {
         q: 'Nothing happens when I click "Connect Wallet" — what should I do?',
-        a: 'The dialog only lists wallets actually installed in your browser. If the list is empty, install a Solana wallet extension such as Phantom, OKX Web3 or Backpack, then refresh the page.',
-      },
-      {
-        q: 'How is the trading fee allocated?',
-        a: 'Two fee regimes, both taken at the trading layer in SOL, never as a Token-2022 transfer fee — moving tokens between your own wallets is free. The curve charges 1.5%: Meteora / DBC takes 20% of it (0.3%), the project keeps 80% (1.2%). After migration the pool charges 0.5% in OnlyB mode: Meteora takes 20% (0.1%), 80% (0.4%) goes to the permanently locked LP. On the FAIR token the fee splits 4:3:2:1 — 40% burn, 30% dividends, 20% liquidity top-up, 10% operations. On launched tokens it splits 85 / 10 / 5: 85% to the creator, 10% to buy back and burn FAIR, 5% into the FAIR liquidity vault (the operations bucket only ever takes the mother coin&apos;s 10%). A round trip after migration costs about 1%, plus normal slippage.',
+        a: 'The dialog only lists wallet extensions actually installed in your browser. If the list is empty, install a Solana wallet such as Phantom, OKX Web3 or Backpack, then refresh the page and retry.',
       },
       {
         q: 'How is a new token launched? Do I need to buy first?',
-        a: 'Through an on-chain bonding curve — no presale, allowlist, cap or insider price. Total supply is fixed at 1,000,000,000: 5% (50 million) is locked to dev_vault from genesis and delivered in one transfer at graduation, and the remaining 950M splits 75 / 25 (712.5M on the curve, 237.5M into the migration pool), with the rules fixed in the contract. Once the curve fills and about 401.0366 SOL has been raised — the migration threshold — it graduates into a trading pool automatically, and that liquidity is the SOL the curve raised, so the issuer never has to fund the pool upfront.',
+        a: 'Through an on-chain bonding curve first: the issuer never funds the pool upfront, and there is no presale, allowlist, cap or insider price, nor any early-buy channel. Total supply is fixed at 1,000,000,000 — no minting more, no adjustment.\n\nFAIR is the platform token. To cover audit, frontend hosting and early development, 5% of the 1B is reserved for the developer: fully locked for the first 180 days, then 10% of total released every 30 days across 10 periods, finishing in month 16. The remaining 950M splits 75/25 into curve and migration (712.5M curve, 237.5M migration pool). Child tokens launched by the platform also total 1B with zero reserve, splitting 75/25 (750M curve / 250M migration pool).',
+      },
+      {
+        q: 'How is the trading fee charged and allocated?',
+        a: 'Both fee regimes settle on the SOL side at the moment of the trade; wallet-to-wallet transfers are free (no transfer tax).\n\nChild tokens: curve stage 1.5%, of which 20% (0.3%) goes to Meteora/DBC and 80% (1.2%) is protocol revenue split 85/10/5. After migration to the DAMM pool: 0.5%, of which 20% (0.1%) goes to Meteora and 80% (0.4%) is protocol revenue, again split 85/10/5.\n\nFAIR: curve stage 1.5%, of which 20% (0.3%) goes to Meteora/DBC and 80% (1.2%) is protocol revenue split 4:3:2:1. After migration: 0.5%, of which 20% (0.1%) goes to Meteora and 80% (0.4%) is protocol revenue, again split 4/3/2/1.\n\nThat is 1.5% one-way (3% round trip) on the curve and 0.5% one-way (1% round trip) after migration, plus normal slippage.',
       },
       {
         q: 'When does the fee get sold?',
-        a: 'It never has to be sold. The fee is settled in SOL the moment a trade fills, so what lands in the treasury is already SOL; dividends, operations and liquidity top-up are all plain SOL transfers and the protocol never sells a token for SOL. There is no predictable dump point to front-run and no TWAP-style order splitting.',
+        a: 'It never has to be sold. The fee settles in SOL the instant a trade fills, so what lands in the treasury is already SOL; dividends and operations are plain SOL transfers, while burn and liquidity top-up use SOL to BUY FAIR inside the pool (buy-only, never sell). The protocol never sells any token for SOL, so there is no dump point to front-run and no TWAP-style order splitting.',
       },
       {
-        q: 'When are dividends paid?',
-        a: 'There is no fixed dividend cycle: once the dividend vault holds 20 SOL a round can be opened — a snapshot of real FAIR holdings (protocol vaults and pools excluded) builds a Merkle claim table by holding ratio. Holders claim their SOL on the site under "Dividend Vault"; no staking. Unclaimed shares stay in the vault and roll into the next round. The payout size depends on trading volume and tax collected, and is not guaranteed.',
+        q: 'Where do a child token&apos;s 85/10/5 fee shares go?',
+        a: 'For child tokens launched through the protocol, the fee settles in SOL in real time and splits 85/10/5. The 85% (creator share) is chosen once at launch from three options, immutable and irrevocable: the creator wallet (default); the FAIR liquidity vault (public-good projects) to deepen FAIR-wide liquidity; or a program-owned account (e.g. a self-built dividend/burn contract) so the child captures its own value — for this option the platform only verifies the target is a program-owned account (owned by a program, no private key, contract-controlled); ordinary wallets are rejected, and once funds enter, that program&apos;s logic governs them with no further platform scheduling. 10% buys back and burns FAIR; 5% goes into the FAIR liquidity vault. Child fees never enter the operations vault; the 10% and 5% recipients are protocol-global config, uniform across all children and not changeable by the issuer.',
       },
       {
-        q: 'Will supply ever be inflated, or burned?',
-        a: 'Issuance is fixed and deflationary, but FAIR (the mother coin) and child tokens must be read separately. FAIR: 1,000,000,000 issued, of which 5% (50M) is locked to dev_vault from genesis and delivered in one transfer at graduation; the remaining 950M splits 75% curve / 25% migration pool. Mint authority is revoked at launch and parameters are hard-coded, so nobody can mint more; burns only reduce circulating supply. Child tokens (launched through the protocol): also fixed at 1,000,000,000, but with NO 5% genesis lock — the full 1B splits 75% curve / 25% migration pool. Mint authority is likewise revoked and supply is deflationary via buy-back burns. Migration carries the DBC program&apos;s fixed 0.2% fee (both sides, cannot be disabled); FAIR charges nothing extra.',
+        q: 'Where do FAIR&apos;s 4/3/2/1 fee shares go?',
+        a: 'FAIR&apos;s trading fee settles in SOL in real time and splits 40% / 30% / 20% / 10%, all entering protocol vaults before execution: 40% burns FAIR, reducing circulating supply so every holder benefits pro-rata; 30% dividends, returned pro-rata to eligible FAIR holding addresses based on a holdings snapshot; 20% liquidity top-up, deepening FAIR liquidity and price support; 10% operations, covering ongoing development, audit and operations costs.',
       },
       {
-        q: 'Where do a child token&apos;s 85 / 10 / 5 fee shares go?',
-        a: 'For child tokens launched through the protocol, the fee settles in SOL in real time and splits 85 / 10 / 5. The 85% (creator share) is chosen once at launch from three options, immutable and irrevocable: the creator wallet (default); the FAIR liquidity vault (public-good projects) to deepen FAIR-wide liquidity; or a program-owned account (e.g. a self-built dividend/burn contract) so the child captures its own value — for this option the platform only verifies the target is a program-owned PDA (no private key, contract-controlled); ordinary wallets are rejected, and once funds enter, that program&apos;s logic governs them with no further platform scheduling. 10% buys back and burns FAIR; 5% goes into the FAIR liquidity vault. Child fees never enter the operations vault; the 10% and 5% recipients are protocol-global config, uniform across all children and not changeable by the issuer.',
+        q: 'How are FAIR&apos;s burn, dividends and liquidity top-up implemented?',
+        a: 'Burn: the contract buys FAIR back at market price in the DAMM pool and burns only the amount bought in that call, triggered by the keeper or anyone; circulating supply is visible on-chain in real time and the site shows total supply and burn figures live.\n\nDividends: once the dividend vault reaches its threshold, the dividend signing authority posts a Merkle root of the holdings snapshot on-chain to open a round (capped at 20–200 SOL per round); holders claim on the site themselves, shares computed by snapshot ratio, no staking required; unclaimed shares stay in the vault and roll into the next round — never voided, never claimable twice.\n\nLiquidity top-up: once the liquidity vault reaches its threshold, anyone can trigger a top-up: half the SOL buys FAIR, half stays SOL, forming a FAIR+SOL pair injected into DAMM, then permanent-lock is called so that liquidity can never be withdrawn; fees earned by the locked position are claimed back into the liquidity vault to recycle. Cumulative FAIR added is capped at 500M; once reached, the bucket stops buying and its SOL goes to dividends while its FAIR goes to operations.',
       },
       {
-        q: 'How can I verify the contract is safe?',
-        a: 'No audit has been completed yet; once it is, the full report and the auditor name will be published here. The contract will be open source, and mint/freeze authorities will be revoked or transferred so anyone can verify on chain.',
+        q: 'What are the contract permissions? Is it safe — can I buy with confidence?',
+        a: 'No minting, no freeze, no transfer tax. Fee rates, split ratios, auto-burn, auto liquidity top-up and permanent LP lock are all permanently fixed after contract initialization, with no modification entry point.\n\nAfter mainnet deployment we first run on-chain source verification: recompiling from the published source in a pinned build environment and matching byte-for-byte, so Solscan shows the green "Verified" badge — there is no "one code open-sourced, another on-chain". Once the badge appears and initialization plus regression are complete, we renounce the upgrade authority (set it to empty). This is irreversible: from then on nobody — including the team — can upgrade, modify or redeploy the contract; the on-chain logic is frozen forever at the verified version, meaning anyone can verify the code and it can never change afterwards.\n\nNo audit has been completed yet; the full report and auditor name will be published here once it is.',
+      },
+      {
+        q: 'When does the token launch?',
+        a: 'The site has a launch countdown page. We are currently in testing: you can enter Devnet to inspect test activity, including launched tokens, contract addresses, prices, burn and dividend data. After the official launch the homepage switches to real mainnet data.',
       },
     ],
     contactTitle: 'Still have questions?',

@@ -14,7 +14,11 @@ export default function HelpPage({ lang }: { lang: Lang }) {
             <h2 className="text-base font-semibold text-black">
               {i + 1}. {f.q}
             </h2>
-            <p className="mt-2 text-sm leading-6 text-black/60">{f.a}</p>
+            <div className="mt-2 space-y-2 text-sm leading-6 text-black/60">
+              {f.a.split('\n\n').map((para, j) => (
+                <p key={j}>{para}</p>
+              ))}
+            </div>
           </div>
         ))}
       </div>
