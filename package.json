@@ -29,6 +29,7 @@
     "undici": "^8.14.0"
   },
   "devDependencies": {
+    "@irys/sdk": "^0.2.11",
     "@tailwindcss/postcss": "^4.3.5",
     "@tailwindcss/turbopack": "4.3.3",
     "@types/bn.js": "^5.2.0",
