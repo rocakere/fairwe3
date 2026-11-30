@@ -5,6 +5,12 @@ import fs from 'fs';
 import crypto from 'crypto';
 import { NodeIrys } from '@irys/sdk/node';
 
+// Route ALL fetch (web3.js RPC included) through the local proxy when set.
+if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) {
+  const { ProxyAgent, setGlobalDispatcher } = await import('undici');
+  setGlobalDispatcher(new ProxyAgent(process.env.HTTPS_PROXY || process.env.HTTP_PROXY));
+}
+
 const keyPath = process.argv[2];
 if (!keyPath) {
   console.error('usage: node scripts/pin-logo-arweave.mjs <uploader-keypair.json>');
@@ -23,14 +29,45 @@ const irys = new NodeIrys({
 });
 
 const price = await irys.getPrice(bytes.length);
-const balance = await irys.getLoadedBalance();
+let balance = await irys.getLoadedBalance();
 console.log('bytes=', bytes.length, 'sha256=', sha);
 console.log('price_atomic=', price.toString(), 'loaded_atomic=', balance.toString());
 if (balance.lt(price)) {
+  // Manual fund transfer with HTTP polling (no websocket, no preflight):
+  // Irys Solana node deposit address (SDK default).
+  const { Connection, PublicKey, Keypair, SystemProgram, Transaction } = await import('@solana/web3.js');
+  const conn = new Connection('https://api.mainnet-beta.solana.com', 'confirmed');
+  const payer = Keypair.fromSecretKey(secret);
+  const DEPOSIT = new PublicKey('DHyDV2ZjN3rB6qNGXS48dP5onfbZd3fAEz6C5HJwSqRD');
+  const wallet = await conn.getBalance(payer.publicKey);
   const need = price.minus(balance);
-  console.log('INSUFFICIENT. fund uploader then re-run. need_atomic=', need.toString());
-  console.log('uploader=', irys.address);
-  process.exit(2);
+  console.log('wallet_lamports=', wallet, 'need_atomic=', need.toString());
+  if (wallet < Number(need.toString()) + 10000) {
+    console.log('INSUFFICIENT. fund uploader then re-run. uploader=', irys.address);
+    process.exit(2);
+  }
+  const bh = await conn.getLatestBlockhash('confirmed');
+  const tx = new Transaction({ blockhash: bh.blockhash, lastValidBlockHeight: bh.lastValidBlockHeight, feePayer: payer.publicKey });
+  tx.add(SystemProgram.transfer({ fromPubkey: payer.publicKey, toPubkey: DEPOSIT, lamports: Number(need.toString()) }));
+  tx.sign(payer);
+  const sig = await conn.sendRawTransaction(tx.serialize(), { skipPreflight: true, maxRetries: 5 });
+  console.log('fund_tx=', sig);
+  for (let i = 0; i < 40; i++) {
+    const st = await conn.getSignatureStatuses([sig]);
+    const s = st.value[0];
+    if (s && (s.confirmationStatus === 'confirmed' || s.confirmationStatus === 'finalized')) break;
+    await new Promise((r) => setTimeout(r, 3000));
+  }
+  for (let i = 0; i < 10; i++) {
+    balance = await irys.getLoadedBalance();
+    if (balance.gte(price)) break;
+    await new Promise((r) => setTimeout(r, 5000));
+  }
+  console.log('loaded_after_fund=', balance.toString());
+  if (balance.lt(price)) {
+    console.log('fund not credited yet; re-run shortly');
+    process.exit(2);
+  }
 }
 
 const receipt = await irys.upload(bytes, {
