@@ -38,18 +38,21 @@ export async function verifyNetwork(net: NetworkInfo): Promise<GuardResult> {
   }
 
   // 链上回读：config PDA 必须存在且 owner 是该程序（防止 RPC 指向假链/假账户）。
-  try {
-    const conn = new Connection(net.rpc, { commitment: 'confirmed', disableRetryOnRateLimit: true });
-    const info = await conn.getAccountInfo(new PublicKey(derived.config));
-    if (!info) {
-      return { state: 'tampered', detail: `链上不存在 config PDA / config PDA missing on-chain: ${derived.config}` };
+  for (let attempt = 0; attempt < 2; attempt++) {
+    try {
+      const conn = new Connection(net.rpc, { commitment: 'confirmed' });
+      const info = await conn.getAccountInfo(new PublicKey(derived.config));
+      if (!info) {
+        return { state: 'tampered', detail: `链上不存在 config PDA / config PDA missing on-chain: ${derived.config}` };
+      }
+      if (info.owner.toBase58() !== net.programId) {
+        return { state: 'tampered', detail: `config owner 不匹配 / owner mismatch: ${info.owner.toBase58()}` };
+      }
+      return { state: 'ok', detail: derived.config };
+    } catch {
+      if (attempt === 0) await new Promise((r) => setTimeout(r, 1500));
     }
-    if (info.owner.toBase58() !== net.programId) {
-      return { state: 'tampered', detail: `config owner 不匹配 / owner mismatch: ${info.owner.toBase58()}` };
-    }
-    return { state: 'ok', detail: derived.config };
-  } catch {
-    // RPC 暂时不可达：不是篡改证据，交易本身也会失败；不拦交互但提示。
-    return { state: 'unreachable', detail: 'RPC 暂不可达，地址校验未完成 / RPC unreachable, verification pending' };
   }
+  // RPC 暂时不可达：不是篡改证据，交易本身也会失败；不拦交互但提示。
+  return { state: 'unreachable', detail: 'RPC 暂不可达，地址校验未完成 / RPC unreachable, verification pending' };
 }

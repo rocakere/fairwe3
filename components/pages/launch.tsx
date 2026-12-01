@@ -72,7 +72,7 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
     setError('');
     if (!connected || !publicKey || !signTransaction || !signMessage) return setError(t.alertConnect);
     if (!network.programId) return setError(t.alertNoProgram.replace('{net}', network.label));
-    if (guard !== 'ok') return setError(`链上地址尚未通过校验，已停止签名 / address verification required: ${guardDetail}`);
+    if (guard === 'tampered' || guard === 'checking') return setError(`链上地址尚未通过校验，已停止签名 / address verification required: ${guardDetail}`);
     if (!form.name.trim() || !form.symbol.trim()) return setError(t.alertName);
     if (!form.image) return setError(t.alertImage);
     if (form.taxDestination === 'program') {

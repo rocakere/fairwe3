@@ -115,7 +115,7 @@ export default function TradePanel({ pool, mint, dbcConfig, name, symbol, lang, 
 
   const submit = async () => {
     setMsg('');
-    if (guard !== 'ok') return setMsg(`地址校验未完成，已停止签名 / address verification required: ${guardDetail}`);
+    if (guard === 'tampered' || guard === 'checking') return setMsg(`地址校验未完成，已停止签名 / address verification required: ${guardDetail}`);
     if (!connected || !publicKey || !signTransaction) return setMsg(zh ? '请先连接钱包' : 'Connect a wallet first');
     const v = Number(input);
     if (!Number.isFinite(v) || v <= 0) return setMsg(zh ? '请输入数量' : 'Enter an amount');
@@ -155,7 +155,7 @@ export default function TradePanel({ pool, mint, dbcConfig, name, symbol, lang, 
 
   // USDC→SOL 兑换层（决策 5，主网开关 NEXT_PUBLIC_ENABLE_USDC=1 时显示）
   const convertUsdc = async () => {
-    if (guard !== 'ok') return setMsg(`地址校验未完成，已停止签名 / address verification required: ${guardDetail}`);
+    if (guard === 'tampered' || guard === 'checking') return setMsg(`地址校验未完成，已停止签名 / address verification required: ${guardDetail}`);
     if (!connected || !publicKey || !signTransaction) return setMsg(zh ? '请先连接钱包' : 'Connect a wallet first');
     const v = Number(usdcInput);
     if (!Number.isFinite(v) || v <= 0) return setMsg(zh ? '请输入 USDC 数量' : 'Enter a USDC amount');

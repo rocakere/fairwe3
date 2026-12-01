@@ -37,7 +37,7 @@ export default function DividendClaim({ lang }: { lang: Lang }) {
   }, [load]);
 
   const claim = async (info: ClaimInfo) => {
-    if (guard !== 'ok') { setMsg(`链上地址尚未通过校验，已停止签名: ${guardDetail}`); return; }
+    if (guard === 'tampered' || guard === 'checking') { setMsg(`链上地址尚未通过校验，已停止签名: ${guardDetail}`); return; }
     if (!publicKey || !network.programId || info.claimed) return;
     setBusyRound(info.round); setMsg('');
     try {
@@ -90,7 +90,7 @@ export default function DividendClaim({ lang }: { lang: Lang }) {
           <span>Round {info.round} · {(info.amount / 1e9).toFixed(6)} SOL</span>
           <button
             onClick={() => claim(info)}
-            disabled={busyRound !== null || !publicKey || info.claimed || guard !== 'ok'}
+            disabled={busyRound !== null || !publicKey || info.claimed || guard === 'tampered' || guard === 'checking'}
             className="rounded border border-purple-300 bg-purple-50 px-3 py-1 text-[11px] text-purple-700 hover:bg-purple-100 disabled:opacity-40"
           >
             {busyRound === info.round ? '…' : info.claimed ? (lang === 'en' ? 'Claimed' : '已申领') : (lang === 'en' ? 'Claim' : '申领')}
