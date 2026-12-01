@@ -11,6 +11,7 @@ const HERE = path.dirname(fileURLToPath(import.meta.url));
 const args = process.argv.slice(2);
 const flag = (n, d) => { const i = args.indexOf(n); return i >= 0 ? args[i + 1] : d; };
 const TARGET = Number(flag('--target', 12));
+const INTERVAL = Number(flag('--interval', 60000));
 const WATCH = args.includes('--watch');
 const BIN = flag('--bin', process.env.GRINDER_BIN || path.join(HERE, 'mint-grinder', 'target', 'release', 'mint-grinder'));
 const AVAILABLE = 'fair:mint-pool:v1:available';
@@ -84,4 +85,4 @@ async function topUp() {
 }
 
 await topUp();
-if (WATCH) setInterval(() => topUp().catch((e) => console.error('topUp error', e.message)), 60000);
+if (WATCH) setInterval(() => topUp().catch((e) => console.error('topUp error', e.message)), INTERVAL);
