@@ -155,7 +155,7 @@ const zh = {
       },
       {
         q: 'FAIR 的销毁、分红、加池，是如何实现的？',
-        a: '销毁：合约在 DAMM 池按市价回购 FAIR、只销毁本次回购买到的数量，由 keeper 或任何人触发，链上实时看到实际流通量，官网实时显示总量与销毁数字。\n\n分红：分红金库到门槛后，由分红签名权对持币快照生成 Merkle 根上链、开启一轮（单轮设 20–200 SOL 上限）；持有人在官网页面自行申领，份额按快照占比计算，无需质押；未申领的份额留在金库滚入下一轮，不作废、也不能重复领取。\n\n加池：加池金库到门槛后，任何人可触发加池：一半 SOL 买 FAIR、一半留 SOL，配成 FAIR+SOL 交易对注入 DAMM，并调用永久锁仓把这笔流动性锁死（不可撤池）；锁仓产生的池费再领回加池金库循环使用。累计加池 FAIR 设 5 亿上限，到顶后该桶不再买币，SOL 转分红、FAIR 转运营。',
+        a: '销毁：合约在 DAMM 池按市价回购 FAIR、只销毁本次回购买到的数量，由 keeper 或任何人触发，链上实时看到实际流通量，官网实时显示总量与销毁数字。\n\n分红：分红金库到门槛后，由分红签名权对持币快照生成 Merkle 根上链、开启一轮（单轮设 20–200 SOL 上限）；持有人在官网页面自行申领，份额按快照占比计算，无需质押；未申领的份额留在金库滚入下一轮，不作废、也不能重复领取。\n\n加池：加池金库到门槛后，由 keeper 自动触发加池（合约仅接受分发签名权发起，普通钱包无法调用）：一半 SOL 买 FAIR、一半留 SOL，配成 FAIR+SOL 交易对注入 DAMM，并调用永久锁仓把这笔流动性锁死（不可撤池）；锁仓产生的池费再领回加池金库循环使用。累计加池 FAIR 设 5 亿上限，到顶后该桶不再买币，SOL 转分红、FAIR 转运营。',
       },
       {
         q: '合约权限是怎样的，合约安全吗，能放心买吗？',
@@ -349,7 +349,7 @@ const en: typeof zh = {
       },
       {
         q: 'How are FAIR&apos;s burn, dividends and liquidity top-up implemented?',
-        a: 'Burn: the contract buys FAIR back at market price in the DAMM pool and burns only the amount bought in that call, triggered by the keeper or anyone; circulating supply is visible on-chain in real time and the site shows total supply and burn figures live.\n\nDividends: once the dividend vault reaches its threshold, the dividend signing authority posts a Merkle root of the holdings snapshot on-chain to open a round (capped at 20–200 SOL per round); holders claim on the site themselves, shares computed by snapshot ratio, no staking required; unclaimed shares stay in the vault and roll into the next round — never voided, never claimable twice.\n\nLiquidity top-up: once the liquidity vault reaches its threshold, anyone can trigger a top-up: half the SOL buys FAIR, half stays SOL, forming a FAIR+SOL pair injected into DAMM, then permanent-lock is called so that liquidity can never be withdrawn; fees earned by the locked position are claimed back into the liquidity vault to recycle. Cumulative FAIR added is capped at 500M; once reached, the bucket stops buying and its SOL goes to dividends while its FAIR goes to operations.',
+        a: 'Burn: the contract buys FAIR back at market price in the DAMM pool and burns only the amount bought in that call, triggered by the keeper or anyone; circulating supply is visible on-chain in real time and the site shows total supply and burn figures live.\n\nDividends: once the dividend vault reaches its threshold, the dividend signing authority posts a Merkle root of the holdings snapshot on-chain to open a round (capped at 20–200 SOL per round); holders claim on the site themselves, shares computed by snapshot ratio, no staking required; unclaimed shares stay in the vault and roll into the next round — never voided, never claimable twice.\n\nLiquidity top-up: once the liquidity vault reaches its threshold, the keeper automatically triggers a top-up (the contract accepts only the distributor key; regular wallets cannot call it): half the SOL buys FAIR, half stays SOL, forming a FAIR+SOL pair injected into DAMM, then permanent-lock is called so that liquidity can never be withdrawn; fees earned by the locked position are claimed back into the liquidity vault to recycle. Cumulative FAIR added is capped at 500M; once reached, the bucket stops buying and its SOL goes to dividends while its FAIR goes to operations.',
       },
       {
         q: 'What are the contract permissions? Is it safe — can I buy with confidence?',
