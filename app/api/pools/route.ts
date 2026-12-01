@@ -272,10 +272,10 @@ export async function GET(req: Request) {
       const b = Buffer.from(configInfo.data);
       fairMint = new PublicKey(b.subarray(8, 40)).toBase58();
       platform.dividendRound = u64(b, 139);
-      platform.fairAddedToPools = u64(b, 147);
-      platform.totalDividends = u64(b, 155);
-      platform.totalBurned = u64(b, 163);
-      platform.fairCurveBound = !new PublicKey(b.subarray(267, 299)).equals(PublicKey.default);
+      platform.fairAddedToPools = 0; // 字段已从 Config 移除，UI 未使用
+      platform.totalDividends = u64(b, 147);
+      platform.totalBurned = u64(b, 155);
+      platform.fairCurveBound = !new PublicKey(b.subarray(259, 291)).equals(PublicKey.default);
       const divPda = PublicKey.findProgramAddressSync([Buffer.from('dividend_vault')], flpId)[0];
       const opsPda = PublicKey.findProgramAddressSync([Buffer.from('ops_vault')], flpId)[0];
       const liqPda = PublicKey.findProgramAddressSync([Buffer.from('liq_vault')], flpId)[0];
