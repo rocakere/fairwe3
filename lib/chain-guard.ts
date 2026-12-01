@@ -40,7 +40,8 @@ export async function verifyNetwork(net: NetworkInfo): Promise<GuardResult> {
   // 链上回读：config PDA 必须存在且 owner 是该程序（防止 RPC 指向假链/假账户）。
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const conn = new Connection(net.rpc, { commitment: 'confirmed' });
+      const rpcUrl = net.id === 'devnet' ? '/api/rpc' : net.rpc;
+      const conn = new Connection(rpcUrl, { commitment: 'confirmed' });
       const info = await conn.getAccountInfo(new PublicKey(derived.config));
       if (!info) {
         return { state: 'tampered', detail: `链上不存在 config PDA / config PDA missing on-chain: ${derived.config}` };

@@ -114,10 +114,11 @@ export function SolanaProvider({ children }: { children: ReactNode }) {
 
   return (
     <NetworkContext.Provider value={{ network, setNetwork, guard, guardDetail }}>
-      {/* key 让连接跟着网络整体重建，避免旧连接残留 */}
+      {/* key 让连接跟着网络整体重建，避免旧连接残留；
+          devnet 走同源 RPC 代理（/api/rpc → Helius），绕开浏览器端限流/网络问题 */}
       <ConnectionProvider
         key={network.id}
-        endpoint={network.rpc}
+        endpoint={network.id === 'devnet' ? '/api/rpc' : network.rpc}
         config={{ commitment: 'confirmed' }}
       >
         <WalletProvider wallets={wallets} autoConnect>
