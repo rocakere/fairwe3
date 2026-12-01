@@ -43,7 +43,7 @@ const zh = {
     note: '合约地址、价格、销毁量与分红额将在代币正式发射后接入链上实时读取，当前一律开放前状态，不做提前公示。',
     coreTitle: '核心优势',
     vaultTitle: '资金透明',
-    vaultDesc: '分红金库与运营金库地址公开，任何人可自行核对余额与流水。销毁、加池金库由合约自动管理、不对外展示；母币毕业时由合约在迁移那笔交易里原子注入初始流动性并立即永久锁定，链上没有可被狙击的加池余额。金库接收钱包（运营／分红分发）可由当前持有者签名轮换至多签，额度、比例与释放曲线永久不可改。',
+    vaultDesc: '分红金库与运营金库地址公开，任何人可自行核对余额与流水。销毁、加池金库由合约自动管理、不对外展示；母币毕业时由合约在迁移那笔交易里原子注入初始流动性并立即永久锁定，链上没有可被狙击的加池余额。运营收款地址由 2/3 多签（Squads v4）持有，支出须 3 个签名人中 2 人同意；金库余额任何人可代推至该地址，但去向钉死在链上配置里，调用者改不了。分红分发地址同样以多签／冷钱包持有，两者都只能由现任持有者自签轮换。额度、比例与释放曲线永久不可改；开发者 5% 的受益地址在初始化时一次写定、永久不可改。',
     vaultDividend: '分红金库',
     vaultOps: '运营金库',
     vaultHidden: '加池：无独立金库，毕业时原子注入并永久锁定',
@@ -55,7 +55,7 @@ const zh = {
       { t: '自动销毁', d: '按固定比例定时销毁，通缩节奏可控，全部链上可验证。' },
       { t: '持币分红', d: '按 FAIR 持仓占比生成申领表，持币者在官网自行申领 SOL。' },
       { t: 'LP 永久锁定', d: '首发建池与后续加池的 LP 一律永久锁定在合约 PDA 中，无撤回、改配或转移流动性的可能。' },
-      { t: '合约权限安全', d: '合约无增发，无冻结，无转账税。交易费率、分账比例、自动销毁、自动加池、LP 永久锁定、5% 预留与释放曲线均为编译期常量，链上无修改入口；唯一可变面是两个触发阈值与三个收款地址，只能由现任持有者签名调整（见审计页逐条权限）。' },
+      { t: '合约权限安全', d: '合约无增发，无冻结，无转账税。交易费率、分账比例、自动销毁、自动加池、LP 永久锁定、5% 预留与释放曲线均为编译期常量，链上无修改入口；唯一可变面是两个触发阈值与三个收款地址，只能由现任持有者签名调整（运营收款地址为 2/3 多签，支出须 2 人同意；见审计页逐条权限）。' },
     ],
   },
   launch: {
@@ -155,7 +155,7 @@ const zh = {
       },
       {
         q: '合约权限是怎样的，合约安全吗，能放心买吗？',
-        a: '合约无增发，无冻结，无转账税。交易费率、分账比例、自动销毁、自动加池、LP 永久锁仓、5% 预留与释放曲线均为编译期常量，链上无修改入口；唯一可变面是两个触发阈值（分红轮、加池）与三个收款地址（运营 / 记账 / 分红签名），只能由现任持有者签名调整。\n\n主网部署完成后，先做链上源码验证：以公开的源码和锁定的构建环境重新编译，确保完全一致后 Solscan 给合约打上绿色“已验证”标，不存在“开源一套、链上另一套”。绿标出现、且初始化与回归全部完成后，即放弃合约升级权限（将升级权限置空），这一步不可逆，从此任何人都无法再升级、修改或重新部署合约，链上逻辑永久冻结在已验证的那个版本，意味着代码可被任何人验证，验证之后永不再改。\n\n审计目前尚未进行，完成后会在此公开全文与审计机构名称。',
+        a: '合约无增发，无冻结，无转账税。交易费率、分账比例、自动销毁、自动加池、LP 永久锁仓、5% 预留与释放曲线均为编译期常量，链上无修改入口；唯一可变面是两个触发阈值（分红轮、加池）与三个收款地址（运营 / 记账 / 分红签名），只能由现任持有者签名调整。运营收款地址由 2/3 多签（Squads v4）持有，支出须 3 个签名人中 2 人同意；金库余额任何人都可代推至该地址，但去向钉死在链上配置里，调用者改不了。开发者 5% 的受益地址在初始化时一次写定，之后不可更改。\n\n主网部署完成后，先做链上源码验证：以公开的源码和锁定的构建环境重新编译，确保完全一致后 Solscan 给合约打上绿色“已验证”标，不存在“开源一套、链上另一套”。绿标出现、且初始化与回归全部完成后，即放弃合约升级权限（将升级权限置空），这一步不可逆，从此任何人都无法再升级、修改或重新部署合约，链上逻辑永久冻结在已验证的那个版本，意味着代码可被任何人验证，验证之后永不再改。\n\n审计目前尚未进行，完成后会在此公开全文与审计机构名称。',
       },
       {
         q: '怎么识别平台发的币？',
@@ -233,7 +233,7 @@ const en: typeof zh = {
     note: 'Contract address, price, burn and dividend figures will be read live from chain once the token launches. All values stay pre-launch for now and are not published in advance.',
     coreTitle: 'Core Advantages',
     vaultTitle: 'Treasury Transparency',
-    vaultDesc: 'The dividend vault and the operations vault are public — anyone can check balances and flows. The burn & liquidity vaults are managed automatically by the program and not displayed here; when the mother coin graduates, the program injects the initial liquidity atomically inside the migration transaction and locks it permanently, so there is no top-up balance to front-run. The receiving wallets (operations / dividend distributor) can be rotated to a multisig by the current holder signing; amounts, ratios and the vesting curve are permanently immutable.',
+    vaultDesc: 'The dividend vault and the operations vault are public — anyone can check balances and flows. The burn & liquidity vaults are managed automatically by the program and not displayed here; when the mother coin graduates, the program injects the initial liquidity atomically inside the migration transaction and locks it permanently, so there is no top-up balance to front-run. The operations receiving address is held by a 2-of-3 multisig (Squads v4): spending needs 2 of the 3 signers, while anyone may push the vault balance to that address — the destination is pinned in on-chain config and cannot be redirected by the caller. The dividend distributor is likewise a multisig / cold wallet, and both can only be rotated by the current holder signing. Amounts, ratios and the vesting curve are permanently immutable; the 5% developer allocation beneficiary is written once at initialization and can never change.',
     vaultDividend: 'Dividend Vault',
     vaultOps: 'Operations Vault',
     vaultHidden: 'Liquidity: added atomically at graduation and locked permanently — no separate vault',
@@ -245,7 +245,7 @@ const en: typeof zh = {
       { t: 'Auto Burn', d: 'Timed burns at a fixed ratio keep deflation controllable and fully verifiable on chain.' },
       { t: 'Holder Dividends', d: 'A Merkle claim table is built from FAIR holdings; holders claim their SOL on the site.' },
       { t: 'LP Locked Permanently', d: 'LP from the initial pool and every later top-up is permanently locked in a program PDA — liquidity can never be pulled, repriced or moved.' },
-      { t: 'Contract Permission Safety', d: 'No minting, no freeze, no transfer tax. Fee rates, split ratios, auto-burn, auto liquidity top-up, permanent LP lock, the 5% reserve and its vesting curve are compile-time constants with no on-chain modification entry; the only mutable surface is two trigger thresholds and three receiving addresses, adjustable only by the current holder signing (see the audit page).' },
+      { t: 'Contract Permission Safety', d: 'No minting, no freeze, no transfer tax. Fee rates, split ratios, auto-burn, auto liquidity top-up, permanent LP lock, the 5% reserve and its vesting curve are compile-time constants with no on-chain modification entry; the only mutable surface is two trigger thresholds and three receiving addresses, adjustable only by the current holder signing (the operations address is a 2-of-3 multisig, spending needs 2 signatures; see the audit page).' },
     ],
   },
   launch: {
@@ -345,7 +345,7 @@ const en: typeof zh = {
       },
       {
         q: 'What are the contract permissions? Is it safe — can I buy with confidence?',
-        a: 'No minting, no freeze, no transfer tax. Fee rates, split ratios, auto-burn, auto liquidity top-up, permanent LP lock, the 5% reserve and its vesting curve are compile-time constants with no on-chain modification entry; the only mutable surface is two trigger thresholds (dividend round, liquidity top-up) and three receiving addresses (operations / bookkeeper / dividend signer), adjustable only by the current holder signing.\n\nAfter mainnet deployment we first run on-chain source verification: recompiling from the published source in a pinned build environment and matching byte-for-byte, so Solscan shows the green "Verified" badge — there is no "one code open-sourced, another on-chain". Once the badge appears and initialization plus regression are complete, we renounce the upgrade authority (set it to empty). This is irreversible: from then on nobody — including the team — can upgrade, modify or redeploy the contract; the on-chain logic is frozen forever at the verified version, meaning anyone can verify the code and it can never change afterwards.\n\nNo audit has been completed yet; the full report and auditor name will be published here once it is.',
+        a: 'No minting, no freeze, no transfer tax. Fee rates, split ratios, auto-burn, auto liquidity top-up, permanent LP lock, the 5% reserve and its vesting curve are compile-time constants with no on-chain modification entry; the only mutable surface is two trigger thresholds (dividend round, liquidity top-up) and three receiving addresses (operations / bookkeeper / dividend signer), adjustable only by the current holder signing.\n\nThe operations receiving address is held by a 2-of-3 multisig (Squads v4): spending needs 2 of the 3 signers, while anyone may push the vault balance to that address — the destination is pinned in on-chain config, so the caller cannot redirect it. The 5% developer allocation beneficiary is written once at initialization and can never be changed.\n\nAfter mainnet deployment we first run on-chain source verification: recompiling from the published source in a pinned build environment and matching byte-for-byte, so Solscan shows the green "Verified" badge — there is no "one code open-sourced, another on-chain". Once the badge appears and initialization plus regression are complete, we renounce the upgrade authority (set it to empty). This is irreversible: from then on nobody — including the team — can upgrade, modify or redeploy the contract; the on-chain logic is frozen forever at the verified version, meaning anyone can verify the code and it can never change afterwards.\n\nNo audit has been completed yet; the full report and auditor name will be published here once it is.',
       },
       {
         q: 'How do I recognise a token launched by the platform?',

@@ -137,7 +137,7 @@ function ZhBody() {
       </p>
       <ul className="mt-3 space-y-2 text-sm leading-7 text-black/70">
         <li>• <span className="font-semibold">两个触发阈值</span>（分红门槛、加池门槛）：只能由 <span className="font-mono text-xs">distributor</span> 调用，且必须 &gt; 0。这是运营弹性，不是隐藏开关——比例与去向改不了。</li>
-        <li>• <span className="font-semibold">三个收款地址</span>（<span className="font-mono text-xs">ops_dest</span> / <span className="font-mono text-xs">distributor</span> / <span className="font-mono text-xs">dividend_auth</span>）：只能由<span className="font-semibold">现任持有者</span>签名轮换，用途就是换多签或冷钱包。</li>
+        <li>• <span className="font-semibold">三个收款地址</span>（<span className="font-mono text-xs">ops_dest</span> / <span className="font-mono text-xs">distributor</span> / <span className="font-mono text-xs">dividend_auth</span>）：只能由<span className="font-semibold">现任持有者</span>签名轮换。其中运营地址（<span className="font-mono text-xs">ops_dest</span>）由 <span className="font-semibold">2/3 多签</span>（Squads v4）持有，支出须 3 个签名人中 2 人同意；<span className="font-mono text-xs">distributor</span> 是 keeper 单签热钥（自动加池要它实时签名）；<span className="font-mono text-xs">dividend_auth</span> 可放冷钱包或多签。</li>
         <li>• <span className="font-semibold">每币一次性 pin</span>（曲线、迁移池、费路）：由 <span className="font-mono text-xs">distributor</span> 或该币 creator 写一次，二次调用直接失败。</li>
       </ul>
       <p className="mt-3 text-sm leading-7 text-black/70">
@@ -175,12 +175,12 @@ function ZhBody() {
       <h2 className="mt-12 text-xl font-bold text-black">五、已知限制（如实披露）</h2>
       <div className="mt-4 space-y-3 text-sm leading-7 text-black/70">
         <p><span className="font-semibold text-black">1. 无第三方审计。</span>内部审查不能替代外部审计；主网前若有预算应补，没有则如实标注。</p>
-        <p><span className="font-semibold text-black">2. distributor 与 ops 接收地址目前是单签。</span>三者（distributor / ops_dest / dividend_auth）可由当前持有者签名轮换至多签或冷钱包，主网前完成轮换。它们不能改比例、不能提走金库。</p>
+        <p><span className="font-semibold text-black">2. 运营地址是多签，distributor 是 keeper 热钥。</span>运营收款地址（<span className="font-mono text-xs">ops_dest</span>）由 2/3 多签（Squads v4）持有，支出需 3 个签名人中 2 人同意；任何人可把 <span className="font-mono text-xs">ops_vault</span> 余额推到该地址，去向由 <span className="font-mono text-xs">config</span> 钉死、调用者改不了。<span className="font-mono text-xs">distributor</span> 必须保持为 keeper 单签热钥——自动加池与到顶清算都要它实时签名，换成多签会让自动化停摆，其风险面见第 7 条。<span className="font-mono text-xs">dividend_auth</span> 为独立签名权，可放冷钱包或多签。三者都只能由现任持有者自签轮换，都不能改比例、不能提走金库。Devnet 测试环境三者目前仍是测试热钥，主网按上述设定写入。</p>
         <p><span className="font-semibold text-black">3. 分红是申领制，不是自动打款。</span>拆桶、回购销毁、加池是 permissionless 自动的；分红需要持有人自己提交 proof 领取。小额持有人领取可能因租金不划算，这是设计取舍，未设份额下限。</p>
         <p><span className="font-semibold text-black">4. 上线初期流动性薄。</span>开盘与迁移后一段时间深度有限，大额卖单会显著推动价格；这是任何新池的共性，不是合约缺陷。</p>
         <p><span className="font-semibold text-black">5. 开盘 MEV。</span>Jito bundle 只能降低迁移与建池环节的夹子风险，无法保证开盘前几秒不被抢跑。</p>
         <p><span className="font-semibold text-black">6. 团队匿名。</span>目前仅 Telegram 与公开署名，无法提供法律实体追责路径。</p>
-        <p><span className="font-semibold text-black">7. 两个触发阈值可调。</span>分红门槛与加池门槛由 distributor 调整（当前 20 SOL，代码只要求 &gt; 0）。意味着分红轮次的时间表可被推迟；比例、金库去向与总额度不受影响。主网会先把 distributor 交给多签，再定阈值。</p>
+        <p><span className="font-semibold text-black">7. 两个触发阈值可调。</span>分红门槛与加池门槛由 <span className="font-mono text-xs">distributor</span> 调整（当前 20 SOL，代码只要求 &gt; 0）。意味着分红轮次的时间表可被推迟；比例、金库去向与总额度不受影响。<span className="font-mono text-xs">distributor</span> 是 keeper 热钥（自动加池必须实时签名），因此这一条就是热钥风险面：热钥一旦泄露，攻击者只能调这两个阈值，不能改比例、不能提走金库。</p>
       </div>
 
       <h2 className="mt-12 text-xl font-bold text-black">六、如何自证</h2>
@@ -277,7 +277,7 @@ function EnBody() {
       </p>
       <ul className="mt-3 space-y-2 text-sm leading-7 text-black/70">
         <li>• <span className="font-semibold">Two trigger thresholds</span> (dividend round, liquidity top-up): callable only by <span className="font-mono text-xs">distributor</span>, must be &gt; 0. Operational flexibility, not a hidden switch — ratios and destinations cannot change.</li>
-        <li>• <span className="font-semibold">Three receiving addresses</span> (<span className="font-mono text-xs">ops_dest</span> / <span className="font-mono text-xs">distributor</span> / <span className="font-mono text-xs">dividend_auth</span>): rotatable only by the <span className="font-semibold">current holder</span>, precisely so they can move to a multisig or cold wallet.</li>
+        <li>• <span className="font-semibold">Three receiving addresses</span> (<span className="font-mono text-xs">ops_dest</span> / <span className="font-mono text-xs">distributor</span> / <span className="font-mono text-xs">dividend_auth</span>): rotatable only by the <span className="font-semibold">current holder</span>. The operations address (<span className="font-mono text-xs">ops_dest</span>) is held by a <span className="font-semibold">2-of-3 multisig</span> (Squads v4) — spending needs 2 of the 3 signers; <span className="font-mono text-xs">distributor</span> is the keeper&apos;s single-signer hot key (auto top-up needs it live); <span className="font-mono text-xs">dividend_auth</span> can be a cold wallet or multisig.</li>
         <li>• <span className="font-semibold">Per-token one-shot pins</span> (curve, migrated pool, fee route): written once by <span className="font-mono text-xs">distributor</span> or that token&apos;s creator; a second call fails.</li>
       </ul>
       <p className="mt-3 text-sm leading-7 text-black/70">
@@ -315,12 +315,12 @@ function EnBody() {
       <h2 className="mt-12 text-xl font-bold text-black">5. Known Limitations (disclosed)</h2>
       <div className="mt-4 space-y-3 text-sm leading-7 text-black/70">
         <p><span className="font-semibold text-black">1. No third-party audit.</span> An internal review is not a substitute; if budget allows it should be added before mainnet, otherwise label it honestly.</p>
-        <p><span className="font-semibold text-black">2. distributor and the ops receiving address are single-signer today.</span> All three (distributor / ops_dest / dividend_auth) can be rotated to a multisig or cold wallet by the current holder signing, and will be before mainnet. They cannot change ratios or withdraw vaults.</p>
+        <p><span className="font-semibold text-black">2. The operations address is a multisig; distributor is the keeper&apos;s hot key.</span> The operations receiving address (<span className="font-mono text-xs">ops_dest</span>) is held by a 2-of-3 multisig (Squads v4): spending needs 2 of the 3 signers, while anyone may push the <span className="font-mono text-xs">ops_vault</span> balance to it — the destination is pinned in <span className="font-mono text-xs">config</span> and cannot be redirected by the caller. <span className="font-mono text-xs">distributor</span> must stay a single-signer keeper hot key: auto liquidity top-up and the post-cap cleanup need it to sign live, so a multisig there would stall automation (its risk surface is item 7). <span className="font-mono text-xs">dividend_auth</span> is an independent signing authority and can be a cold wallet or multisig. All three rotate only by the current holder signing; none can change ratios or withdraw vaults. On Devnet all three are still test hot keys today; mainnet writes them per the above.</p>
         <p><span className="font-semibold text-black">3. Dividends are claim-based, not auto-pushed.</span> Splitting, buyback-burn and liquidity top-up are permissionless and automatic; dividends need the holder to submit a proof. Small holders may find claiming unprofitable due to rent — a deliberate trade-off, no minimum share is enforced.</p>
         <p><span className="font-semibold text-black">4. Thin liquidity at launch.</span> Depth is limited around launch and shortly after migration; large sells move price hard. Common to any new pool, not a contract defect.</p>
         <p><span className="font-semibold text-black">5. Opening MEV.</span> Jito bundles reduce sandwich risk at pool creation and migration but cannot protect the first seconds of trading.</p>
         <p><span className="font-semibold text-black">6. Anonymous team.</span> Only Telegram and a public handle; no legal entity to pursue.</p>
-        <p><span className="font-semibold text-black">7. Two thresholds are adjustable.</span> The dividend and top-up thresholds are set by the distributor (currently 20 SOL; code only requires &gt; 0). That means the dividend-round timetable can be delayed; ratios, vault destinations and aggregate caps are unaffected. On mainnet the distributor moves to a multisig first, then the thresholds are fixed.</p>
+        <p><span className="font-semibold text-black">7. Two thresholds are adjustable.</span> The dividend and top-up thresholds are set by the distributor (currently 20 SOL; code only requires &gt; 0). That means the dividend-round timetable can be delayed; ratios, vault destinations and aggregate caps are unaffected. Since the distributor is the keeper&apos;s hot key (auto top-up must sign live), this is exactly the hot-key risk surface: a leaked key could only move these two thresholds — it cannot change ratios or withdraw vaults.</p>
       </div>
 
       <h2 className="mt-12 text-xl font-bold text-black">6. Verify It Yourself</h2>
