@@ -158,6 +158,10 @@ const zh = {
         a: '合约无增发，无冻结，无转账税。交易费率、分账比例、自动销毁、自动加池、LP 永久锁仓、5% 预留与释放曲线均为编译期常量，链上无修改入口；唯一可变面是两个触发阈值（分红轮、加池）与三个收款地址（运营 / 记账 / 分红签名），只能由现任持有者签名调整。\n\n主网部署完成后，先做链上源码验证：以公开的源码和锁定的构建环境重新编译，确保完全一致后 Solscan 给合约打上绿色“已验证”标，不存在“开源一套、链上另一套”。绿标出现、且初始化与回归全部完成后，即放弃合约升级权限（将升级权限置空），这一步不可逆，从此任何人都无法再升级、修改或重新部署合约，链上逻辑永久冻结在已验证的那个版本，意味着代码可被任何人验证，验证之后永不再改。\n\n审计目前尚未进行，完成后会在此公开全文与审计机构名称。',
       },
       {
+        q: '怎么识别平台发的币？',
+        a: '平台发的所有子币，合约地址都自带 fair 后缀（以 …fair 结尾），这代表：总量固定 10 亿枚、不可增发；权限干净（发射即置空 mint 与冻结权限，无暂停、无提款后门）；费率锁死（编译期常量，链上无修改入口）；LP 永久锁死，没有撤池风险。\n\n看到 …fair 结尾的合约地址，再对照官网代币广场上列出的地址，就能确认是平台发射的币。',
+      },
+      {
         q: '代币什么时候上线？',
         a: '官网有上线倒计时页面，目前处于测试阶段，可进入 Devnet 察看测试情况，包括已发币情况、合约地址、价格、销毁与分红数据；正式发射后，首页会替换成主网真实数据。',
       },
@@ -342,6 +346,10 @@ const en: typeof zh = {
       {
         q: 'What are the contract permissions? Is it safe — can I buy with confidence?',
         a: 'No minting, no freeze, no transfer tax. Fee rates, split ratios, auto-burn, auto liquidity top-up, permanent LP lock, the 5% reserve and its vesting curve are compile-time constants with no on-chain modification entry; the only mutable surface is two trigger thresholds (dividend round, liquidity top-up) and three receiving addresses (operations / bookkeeper / dividend signer), adjustable only by the current holder signing.\n\nAfter mainnet deployment we first run on-chain source verification: recompiling from the published source in a pinned build environment and matching byte-for-byte, so Solscan shows the green "Verified" badge — there is no "one code open-sourced, another on-chain". Once the badge appears and initialization plus regression are complete, we renounce the upgrade authority (set it to empty). This is irreversible: from then on nobody — including the team — can upgrade, modify or redeploy the contract; the on-chain logic is frozen forever at the verified version, meaning anyone can verify the code and it can never change afterwards.\n\nNo audit has been completed yet; the full report and auditor name will be published here once it is.',
+      },
+      {
+        q: 'How do I recognise a token launched by the platform?',
+        a: 'Every child token launched by the platform carries the fair suffix in its contract address (it ends in …fair). That means: supply fixed at 1,000,000,000 with no minting; clean permissions (mint and freeze authority revoked at launch, no pause, no withdraw backdoor); fee rates locked as compile-time constants with no on-chain modification entry; and LP locked permanently, so the pool can never be pulled.\n\nSee a contract address ending in …fair and match it against the address listed in the site\u2019s Token Explorer, and you have confirmed a platform launch.',
       },
       {
         q: 'When does the token launch?',
