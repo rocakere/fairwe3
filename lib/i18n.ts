@@ -131,7 +131,7 @@ const zh = {
       },
       {
         q: '新币是怎么发的？要不要先买？',
-        a: '走链上曲线首发，发币方不需要先垫建池资金，不设预售、白名单、额度或内部价，没有提前购买通道，发行总量固定 10 亿枚、不可增发、不可调整。\n\nFAIR 为平台币，为覆盖审计、前端托管与初期开发，10 亿预留 5% 给开发者，前 180 天全部锁定，之后每 30 天释放总量 10%，共 10 期、第 16 个月释放完毕，剩余 9.5 亿按 75/25 进曲线与迁移（曲线 7.125 亿、迁移池 2.375 亿）。平台发的子币，10 亿总量，0 预留，按 75/25 进曲线与迁移（曲线 7.5 亿 / 迁移池 2.5 亿）。',
+        a: '走链上曲线首发，发币方不需要先垫建池资金，不设预售、白名单、额度或内部价，没有提前购买通道，发行总量固定 10 亿枚、不可增发、不可调整。\n\nFAIR 为平台币，为覆盖审计、前端托管与初期开发，10 亿预留 5% 给开发者，前 180 天全部锁定，之后每 30 天释放总量 10%，共 10 期、第 16 个月释放完毕，剩余 9.5 亿按 75/25 进曲线与迁移（曲线 7.125 亿、迁移池 2.375 亿）。平台发的子币，10 亿总量，0 预留，按 76.25%/23.75% 进曲线与迁移（曲线 7.625 亿 / 迁移池 2.375 亿）。',
       },
       {
         q: '成交费怎么收、怎么分配？',
@@ -147,7 +147,7 @@ const zh = {
       },
       {
         q: '子币成交费的 85/10/5 的去向是什么？',
-        a: '经协议发射的子币，成交费在 SOL 侧实时结算，按 85/10/5 三路拆分。85%（创作者份额）发币时三选一、选定后不可变更不可撤销：创作者钱包（默认）；FAIR 加池金库（公益项目）增厚 FAIR 整体流动性；程序持有账户（如自建分红/销毁合约）实现子币自身价值捕获——选此项平台仅核验目标为程序自有账户（owner 为程序、无私钥、由合约控制），普通钱包地址会被拒绝，资金进入后按该程序逻辑执行、平台不参与后续调度。10% 用于回购并销毁 FAIR 母币；5% 进 FAIR 加池金库增厚 FAIR 流动性。子币成交费不进入平台运营金库；10% 与 5% 的接收方为协议全局配置，所有子币统一执行、发币者不可更改。',
+        a: '经协议发射的子币，成交费在 SOL 侧实时结算，按 85/10/5 三路拆分。85%（创作者份额）发币时三选一、选定后不可变更不可撤销：创作者钱包（默认）；FAIR 加池金库（公益项目）增厚 FAIR 整体流动性；程序持有账户（如自建分红/销毁合约）实现子币自身价值捕获——选此项平台仅核验目标为非系统程序所有、含数据且不可执行的账户，普通钱包地址会被拒绝，资金进入后按该程序逻辑执行、平台不参与后续调度。10% 用于回购并销毁 FAIR 母币；5% 进 FAIR 加池金库增厚 FAIR 流动性。子币成交费不进入平台运营金库；10% 与 5% 的接收方为协议全局配置，所有子币统一执行、发币者不可更改。',
       },
       {
         q: 'FAIR 成交费的 4/3/2/1 的去向是什么？',
@@ -155,7 +155,7 @@ const zh = {
       },
       {
         q: 'FAIR 的销毁、分红、加池，是如何实现的？',
-        a: '销毁：合约在 DAMM 池按市价回购 FAIR、只销毁本次回购买到的数量，由 keeper 或任何人触发，链上实时看到实际流通量，官网实时显示总量与销毁数字。\n\n分红：分红金库到门槛后，由分红签名权对持币快照生成 Merkle 根上链、开启一轮（单轮设 20–200 SOL 上限）；持有人在官网页面自行申领，份额按快照占比计算，无需质押；未申领的份额留在金库滚入下一轮，不作废、也不能重复领取。\n\n加池：加池金库到门槛后，由 keeper 自动触发加池（合约仅接受分发签名权发起，普通钱包无法调用）：一半 SOL 买 FAIR、一半留 SOL，配成 FAIR+SOL 交易对注入 DAMM，并调用永久锁仓把这笔流动性锁死（不可撤池）；锁仓产生的池费再领回加池金库循环使用。累计加池 FAIR 设 5 亿上限，到顶后该桶不再买币，SOL 转分红、FAIR 转运营。',
+        a: '销毁：合约在 DAMM 池按市价回购 FAIR、只销毁本次回购买到的数量，由 keeper 或任何人触发，链上实时看到实际流通量，官网实时显示总量与销毁数字。\n\n分红：分红金库到门槛后，由分红签名权对持币快照生成 Merkle 根上链、开启一轮（单轮设 20–200 SOL 上限）；持有人在官网页面自行申领，份额按快照占比计算，无需质押；未申领的份额留在金库滚入下一轮，不作废、也不能重复领取。\n\n加池：加池金库到门槛后，由 keeper 自动触发加池（合约仅接受分发签名权发起，普通钱包无法调用）：一半 SOL 买 FAIR、一半留 SOL，配成 FAIR+SOL 交易对注入 DAMM，并调用永久锁仓把这笔流动性锁死（不可撤池）；锁仓产生的池费再领回加池金库循环使用。累计加池不设 FAIR 上限，也不存在到顶 sweep；达到阈值后持续按同一规则加池并永久锁仓。',
       },
       {
         q: '合约权限是怎样的，合约安全吗，能放心买吗？',
@@ -325,7 +325,7 @@ const en: typeof zh = {
       },
       {
         q: 'How is a new token launched? Do I need to buy first?',
-        a: 'Through an on-chain bonding curve first: the issuer never funds the pool upfront, and there is no presale, allowlist, cap or insider price, nor any early-buy channel. Total supply is fixed at 1,000,000,000 — no minting more, no adjustment.\n\nFAIR is the platform token. To cover audit, frontend hosting and early development, 5% of the 1B is reserved for the developer: fully locked for the first 180 days, then 10% of total released every 30 days across 10 periods, finishing in month 16. The remaining 950M splits 75/25 into curve and migration (712.5M curve, 237.5M migration pool). Child tokens launched by the platform also total 1B with zero reserve, splitting 75/25 (750M curve / 250M migration pool).',
+        a: 'Through an on-chain bonding curve first: the issuer never funds the pool upfront, and there is no presale, allowlist, cap or insider price, nor any early-buy channel. Total supply is fixed at 1,000,000,000 — no minting more, no adjustment.\n\nFAIR is the platform token. To cover audit, frontend hosting and early development, 5% of the 1B is reserved for the developer: fully locked for the first 180 days, then 10% of total released every 30 days across 10 periods, finishing in month 16. The remaining 950M splits 75/25 into curve and migration (712.5M curve, 237.5M migration pool). Child tokens launched by the platform also total 1B with zero reserve, splitting 76.25%/23.75% (762.5M curve / 237.5M migration pool).',
       },
       {
         q: 'How is the trading fee charged and allocated?',
@@ -349,7 +349,7 @@ const en: typeof zh = {
       },
       {
         q: 'How are FAIR&apos;s burn, dividends and liquidity top-up implemented?',
-        a: 'Burn: the contract buys FAIR back at market price in the DAMM pool and burns only the amount bought in that call, triggered by the keeper or anyone; circulating supply is visible on-chain in real time and the site shows total supply and burn figures live.\n\nDividends: once the dividend vault reaches its threshold, the dividend signing authority posts a Merkle root of the holdings snapshot on-chain to open a round (capped at 20–200 SOL per round); holders claim on the site themselves, shares computed by snapshot ratio, no staking required; unclaimed shares stay in the vault and roll into the next round — never voided, never claimable twice.\n\nLiquidity top-up: once the liquidity vault reaches its threshold, the keeper automatically triggers a top-up (the contract accepts only the distributor key; regular wallets cannot call it): half the SOL buys FAIR, half stays SOL, forming a FAIR+SOL pair injected into DAMM, then permanent-lock is called so that liquidity can never be withdrawn; fees earned by the locked position are claimed back into the liquidity vault to recycle. Cumulative FAIR added is capped at 500M; once reached, the bucket stops buying and its SOL goes to dividends while its FAIR goes to operations.',
+        a: 'Burn: the contract buys FAIR back at market price in the DAMM pool and burns only the amount bought in that call, triggered by the keeper or anyone; circulating supply is visible on-chain in real time and the site shows total supply and burn figures live.\n\nDividends: once the dividend vault reaches its threshold, the dividend signing authority posts a Merkle root of the holdings snapshot on-chain to open a round (capped at 20–200 SOL per round); holders claim on the site themselves, shares computed by snapshot ratio, no staking required; unclaimed shares stay in the vault and roll into the next round — never voided, never claimable twice.\n\nLiquidity top-up: once the liquidity vault reaches its threshold, the keeper automatically triggers a top-up (the contract accepts only the distributor key; regular wallets cannot call it): half the SOL buys FAIR, half stays SOL, forming a FAIR+SOL pair injected into DAMM, then permanent-lock is called so that liquidity can never be withdrawn; fees earned by the locked position are claimed back into the liquidity vault to recycle. There is no cumulative FAIR top-up cap and no post-cap sweep; qualifying top-ups continue under the same rules and are permanently locked.',
       },
       {
         q: 'What are the contract permissions? Is it safe — can I buy with confidence?',

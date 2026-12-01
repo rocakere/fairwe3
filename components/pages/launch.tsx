@@ -5,6 +5,7 @@ import { PublicKey } from '@solana/web3.js';
 import { dict, type Lang } from '@/lib/i18n';
 import { launchToken, type LaunchStep } from '@/lib/launch';
 import { useNetwork } from '@/components/solana-provider';
+import { reserveMintLease, finishMintLease, type MintLease } from '@/lib/mint-lease-client';
 
 type TaxDest = 'creator' | 'fair_vault' | 'program';
 type Stage = 'upload' | LaunchStep;
@@ -13,8 +14,10 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
   const t = dict[lang].launch;
   const { network, guard, guardDetail } = useNetwork();
   const { connection } = useConnection();
-  const { connected, publicKey, signTransaction } = useWallet();
+  const { connected, publicKey, signTransaction, signMessage } = useWallet();
   const fileRef = useRef<HTMLInputElement>(null);
+  const leaseRef = useRef<MintLease | null>(null);
+  const leaseOwnerRef = useRef<string>('');
   const [busy, setBusy] = useState(false);
   const [mint, setMint] = useState('');
   const [stage, setStage] = useState<Stage | null>(null);
@@ -67,9 +70,9 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
 
   const submit = async () => {
     setError('');
-    if (!connected || !publicKey || !signTransaction) return setError(t.alertConnect);
+    if (!connected || !publicKey || !signTransaction || !signMessage) return setError(t.alertConnect);
     if (!network.programId) return setError(t.alertNoProgram.replace('{net}', network.label));
-    if (guard === 'tampered') return setError(`地址校验失败，已停止签名 / address verification failed: ${guardDetail}`);
+    if (guard !== 'ok') return setError(`链上地址尚未通过校验，已停止签名 / address verification required: ${guardDetail}`);
     if (!form.name.trim() || !form.symbol.trim()) return setError(t.alertName);
     if (!form.image) return setError(t.alertImage);
     if (form.taxDestination === 'program') {
@@ -85,6 +88,7 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
     setMint('');
     setInfo({});
     setStage('upload');
+    let lease: MintLease | null = null;
     try {
       const blob = await (await fetch(form.image)).blob();
       const fd = new FormData();
@@ -102,11 +106,17 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
       }
       const { uri } = await res.json();
 
+      lease = leaseRef.current && leaseOwnerRef.current === publicKey.toBase58()
+        ? leaseRef.current
+        : await reserveMintLease(publicKey, signMessage);
+      leaseRef.current = lease;
+      leaseOwnerRef.current = publicKey.toBase58();
       const out = await launchToken(connection, publicKey, signTransaction, {
         name: form.name.trim(),
         symbol: form.symbol.trim(),
         uri,
-        taxDest: form.taxDestination === 'fair_vault' ? 1 : 0,
+        mintLease: lease,
+        taxDest: form.taxDestination === 'fair_vault' ? 1 : form.taxDestination === 'program' ? 2 : 0,
         feeRouteDest: form.taxDestination === 'program' ? form.feeRouteAddr.trim() : undefined,
         devBuySol: devBuy,
         programId: network.programId,
@@ -115,9 +125,15 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
       });
       setMint(out.mint);
       setInfo({ pool: out.pool, buySignature: out.buySignature, skipped: out.poolSkipped });
+      await finishMintLease(lease.leaseId, 'commit');
+      lease = null;
+      leaseRef.current = null;
+      leaseOwnerRef.current = '';
     } catch (e) {
+      // 发送结果可能未知时绝不把同一 mint 私钥重新入池；租约过期也不会重复使用。
+      if (lease) await finishMintLease(lease.leaseId, 'commit');
       const msg = (e as Error).message ?? String(e);
-      setError(`${t.alertFail}: ${msg}`);
+      setError(`${t.alertFail}: ${msg}${lease ? '（可在本页重试，将沿用同一 mint 续跑）' : ''}`);
     } finally {
       setStage(null);
       setBusy(false);

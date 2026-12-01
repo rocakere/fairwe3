@@ -33,21 +33,21 @@ export const NETWORKS: Record<NetworkId, NetworkInfo> = {
     // 公共 devnet RPC 限流饱和会让构建交易的读调用无限重试（页面卡"处理中"、不弹钱包）。
     // 兜底改用 Helius devnet（免费 key，仅 devnet 演练用）；主网仍走 env 专用 RPC。
     rpc: process.env.NEXT_PUBLIC_RPC_DEVNET || 'https://devnet.helius-rpc.com/?api-key=REDACTED',
-    // Devnet 已重置为全新程序 ID（2026-11-29），与 localnet 不再同套；写成兜底值，
+    // Devnet 已重置为全新程序 ID（2026-12-01，三号 CcCALrx），与 localnet 不再同套；写成兜底值，
     // 避免 Vercel 变量没生效时页面误判"该网络还没部署合约"而拦住发射。
     programId:
       process.env.NEXT_PUBLIC_PROGRAM_ID_DEVNET ||
-      'HC1tsAyxoFKbtP1J4zXqHFHyC6QZkLYw4MVPAqp7Nzy4',
+      'CcCALrx4pQTRBLAjssUXYrDV65qiyU7kZFLyJm7HGkdC',
     statsPda:
       process.env.NEXT_PUBLIC_STATS_DEVNET ||
-      'zbcddt9CA8kttu7ZDaRDaicTDh568ivGzRrJT3YYThh',
+      '3NH4AGNRYFFM2gXifrujSRU51Sm9NywPDMqwJCGRrLja',
     // Devnet 的曲线参数表是公开信息，写成兜底值可以避免"变量没配好就发不出曲线池"这个坑。
-    // 这是一套小额演练配置：毕业阈值 5 SOL，其余（150bps 曲线 / 23.75% 迁移 / 迁移后 50bps / 0 迁移费）
-    // 与主网口径一致，方便先跑通全链路再切主网。
+    // 小额演练配置：毕业阈值 2 SOL；该 config 即合约 launch_dbc_config，bind_token_curve 强制校验，
+    // 前端建池必须用它（base58 大小写敏感，末尾是小写 k）。
     dbcConfig:
       process.env.NEXT_PUBLIC_DBC_CONFIG_DEVNET ||
       process.env.NEXT_PUBLIC_DBC_CONFIG ||
-      'CW7myrfgRucA2q7hqyAR7q4RyMWDGKrHEEEpNQUsmnnq',
+      'DX6h7GhU6MZDALX34PgoAmPCnZeiqctEPk51Ca243Sjv',
   },
   mainnet: {
     id: 'mainnet',

@@ -6,7 +6,8 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "test:security": "node --experimental-strip-types --test scripts/security-self-test.ts"
   },
   "dependencies": {
     "@meteora-ag/cp-amm-sdk": "^1.5.1",
@@ -21,11 +22,13 @@
     "@solana/wallet-adapter-solflare": "^0.6.34",
     "@solana/wallet-standard-wallet-adapter-react": "^1.1.8",
     "@solana/web3.js": "^1.99.0",
+    "@upstash/redis": "^1.41.1",
     "@vercel/blob": "^2.9.0",
     "lightweight-charts": "^4.2.3",
     "next": "16.4.6",
     "react": "19.3.0",
-    "react-dom": "19.3.0"
+    "react-dom": "19.3.0",
+    "tweetnacl": "^1.0.3"
   },
   "devDependencies": {
     "@irys/sdk": "^0.2.11",

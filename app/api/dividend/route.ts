@@ -1,60 +1,69 @@
-import { NextRequest, NextResponse, connection } from 'next/server';
-import { list } from '@vercel/blob';
-import { Connection, PublicKey } from '@solana/web3.js';
-import { getNetwork, isNetworkId } from '@/lib/networks';
+import { NextRequest, NextResponse, connection } from "next/server";
+import { list } from "@vercel/blob";
+import { Connection, PublicKey } from "@solana/web3.js";
+import { getNetwork, isNetworkId } from "@/lib/networks";
 
-/**
- * 分红申领查询（决策 11 / Q3）：快照脚本把每轮 Merkle 树上传到 Vercel Blob
- * （dividend/latest.json），这里按钱包返回 { round, amount, proof, root, programId }。
- * 前端拿 proof 直接发 claim_dividend，无需重新部署网站。
- * 注：项目开了 cacheComponents，不能用 `export const dynamic`，改用 connection()
- * 把请求标记为动态，否则构建会直接失败、线上部署不更新。
- */
+type RoundFile = {
+  round: number;
+  root: string;
+  programId: string;
+  claims?: Record<string, { amount: number; proof: string[] }>;
+};
+
+async function roundUrls(): Promise<string[]> {
+  const urls: string[] = [];
+  let cursor: string | undefined;
+  do {
+    const page = await list({ prefix: "dividend/round-", limit: 1000, cursor });
+    urls.push(...page.blobs.map((b) => b.url));
+    cursor = page.hasMore ? page.cursor : undefined;
+  } while (cursor);
+  if (!urls.length) {
+    const legacy = await list({ prefix: "dividend/latest" });
+    if (legacy.blobs[0]) urls.push(legacy.blobs[0].url);
+  }
+  return urls;
+}
+
 export async function GET(req: NextRequest) {
   await connection();
-  const wallet = req.nextUrl.searchParams.get('wallet');
-  if (!wallet) {
-    return NextResponse.json({ ok: false, round: null, error: 'wallet required' }, { status: 400 });
-  }
+  const wallet = req.nextUrl.searchParams.get("wallet") ?? "";
+  const netParam = req.nextUrl.searchParams.get("net") ?? "devnet";
+  const netId = isNetworkId(netParam) ? netParam : "devnet";
+  const network = getNetwork(netId);
   try {
-    const { blobs } = await list({ prefix: 'dividend/latest' });
-    if (!blobs.length) {
-      return NextResponse.json({ ok: true, round: null, reason: 'no round yet' });
-    }
-    const res = await fetch(blobs[0].url, { cache: 'no-store' });
-    const meta = await res.json();
-    const entry = meta?.claims?.[wallet];
-    if (!entry) {
-      return NextResponse.json({ ok: true, round: meta.round ?? null, reason: 'not in this round' });
-    }
-    // 读链上 claim_record 判断是否已申领（零风险方案：不改合约，仅显示状态防重复点）
-    let claimed = false;
-    try {
-      const netId = req.nextUrl.searchParams.get('net') || 'devnet';
-      const rpc = getNetwork(isNetworkId(netId) ? netId : 'devnet').rpc;
-      const conn = new Connection(rpc, 'confirmed');
-      const prog = new PublicKey(meta.programId);
-      const rl = Buffer.alloc(8);
-      rl.writeBigUInt64LE(BigInt(meta.round));
-      const [cr] = PublicKey.findProgramAddressSync(
-        [Buffer.from('claim'), rl, new PublicKey(wallet).toBuffer()],
-        prog,
+    const owner = new PublicKey(wallet);
+    const programId = new PublicKey(network.programId);
+    const urls = await roundUrls();
+    const files = (await Promise.all(urls.map(async (url) => {
+      const response = await fetch(url, { cache: "no-store" });
+      if (!response.ok) throw new Error(`round download failed: ${response.status}`);
+      return (await response.json()) as RoundFile;
+    }))).sort((a, b) => b.round - a.round);
+    const claims: Array<{ round: number; amount: number; proof: string[]; root: string; claimed: boolean }> = [];
+    const claimRecords: PublicKey[] = [];
+    for (const meta of files) {
+      if (meta.programId !== network.programId) continue;
+      const entry = meta.claims?.[wallet];
+      if (!entry || !Number.isSafeInteger(entry.amount) || entry.amount <= 0) continue;
+      const roundLe = Buffer.alloc(8);
+      roundLe.writeBigUInt64LE(BigInt(meta.round));
+      const [record] = PublicKey.findProgramAddressSync(
+        [Buffer.from("claim"), roundLe, owner.toBuffer()],
+        programId,
       );
-      const acc = await conn.getAccountInfo(cr);
-      claimed = !!acc && Buffer.from(acc.data).readBigUInt64LE(48) > 0n;
-    } catch {
-      /* 读不到就按未申领显示，不挡查询 */
+      claimRecords.push(record);
+      claims.push({ round: meta.round, amount: entry.amount, proof: entry.proof, root: meta.root, claimed: false });
     }
-    return NextResponse.json({
-      ok: true,
-      round: meta.round,
-      amount: entry.amount,
-      proof: entry.proof,
-      root: meta.root,
-      programId: meta.programId,
-      claimed,
-    });
+    const conn = new Connection(network.rpc, "confirmed");
+    for (let offset = 0; offset < claimRecords.length; offset += 100) {
+      const accounts = await conn.getMultipleAccountsInfo(claimRecords.slice(offset, offset + 100), "confirmed");
+      accounts.forEach((account, index) => {
+        claims[offset + index].claimed = Boolean(account && account.data.length >= 56);
+      });
+    }
+    return NextResponse.json({ ok: true, claims }, { headers: { "cache-control": "no-store" } });
   } catch (e) {
-    return NextResponse.json({ ok: false, round: null, error: String(e) }, { status: 500 });
+    return NextResponse.json({ ok: false, claims: [], error: String(e) }, { status: 500 });
   }
 }

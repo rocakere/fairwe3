@@ -6,121 +6,98 @@ import { createHash } from 'crypto';
 import type { Lang } from '@/lib/i18n';
 import { useNetwork } from '@/components/solana-provider';
 
-type ClaimInfo = {
-  ok: boolean;
-  round: number | null;
-  amount?: number;
-  proof?: string[];
-  root?: string;
-  programId?: string;
-  claimed?: boolean;
-  reason?: string;
-  error?: string;
-};
+type ClaimInfo = { round: number; amount: number; proof: string[]; root: string; claimed: boolean };
+const u64le = (v: bigint) => { const b = new Uint8Array(8); new DataView(b.buffer).setBigUint64(0, v, true); return b; };
+const u32le = (n: number) => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, n, true); return b; };
+const disc = (name: string) => Buffer.from(createHash('sha256').update(`global:${name}`).digest().subarray(0, 8));
 
-const u64le = (v: bigint) => {
-  const b = new Uint8Array(8);
-  new DataView(b.buffer).setBigUint64(0, v, true);
-  return b;
-};
-const u32le = (n: number) => {
-  const b = new Uint8Array(4);
-  new DataView(b.buffer).setUint32(0, n, true);
-  return b;
-};
-const disc = (name: string) =>
-  Buffer.from(createHash('sha256').update(`global:${name}`).digest().subarray(0, 8));
-
-/** 分红申领入口（决策 11）：挂在首页分红金库卡片后。凭 Merkle proof 自领 SOL。 */
 export default function DividendClaim({ lang }: { lang: Lang }) {
   const { connection } = useConnection();
   const { publicKey, sendTransaction } = useWallet();
   const { network, guard, guardDetail } = useNetwork();
-  const [info, setInfo] = useState<ClaimInfo | null>(null);
-  const [busy, setBusy] = useState(false);
+  const [claims, setClaims] = useState<ClaimInfo[]>([]);
+  const [busyRound, setBusyRound] = useState<number | null>(null);
   const [msg, setMsg] = useState('');
 
   const load = useCallback(async () => {
-    if (!publicKey) { setInfo(null); return; }
+    if (!publicKey) { setClaims([]); return; }
     try {
-      const r = await fetch(`/api/dividend?wallet=${publicKey.toBase58()}&net=${network.id}`);
-      setInfo(await r.json());
-    } catch {
-      setInfo({ ok: false, round: null, error: 'fetch failed' });
+      const response = await fetch(`/api/dividend?wallet=${publicKey.toBase58()}&net=${network.id}`, { cache: 'no-store' });
+      const body = (await response.json()) as { claims?: ClaimInfo[]; error?: string };
+      if (!response.ok) throw new Error(body.error || 'fetch failed');
+      setClaims(body.claims ?? []);
+    } catch (e) {
+      setMsg((e as Error).message);
     }
   }, [publicKey, network.id]);
 
-  useEffect(() => { load(); }, [load]);
+  useEffect(() => {
+    const timer = setTimeout(() => { void load(); }, 0);
+    return () => clearTimeout(timer);
+  }, [load]);
 
-  const claim = async () => {
-    if (guard === 'tampered') { setMsg(`地址校验失败，已停止签名 / address verification failed: ${guardDetail}`); return; }
-    if (!publicKey || !info?.amount || !info.proof || info.round === null || !info.programId) return;
-    setBusy(true); setMsg('');
+  const claim = async (info: ClaimInfo) => {
+    if (guard !== 'ok') { setMsg(`链上地址尚未通过校验，已停止签名: ${guardDetail}`); return; }
+    if (!publicKey || !network.programId || info.claimed) return;
+    setBusyRound(info.round); setMsg('');
     try {
-      const programId = new PublicKey(info.programId);
-      const pda = (seeds: (Buffer | Uint8Array)[]) =>
-        PublicKey.findProgramAddressSync(seeds.map((s) => Buffer.from(s)), programId)[0];
+      const programId = new PublicKey(network.programId);
+      const pda = (seeds: (Buffer | Uint8Array)[]) => PublicKey.findProgramAddressSync(seeds.map((s) => Buffer.from(s)), programId)[0];
       const roundLe = u64le(BigInt(info.round));
-      const config = pda([Buffer.from('config')]);
-      const dividendVault = pda([Buffer.from('dividend_vault')]);
       const roundState = pda([Buffer.from('round'), roundLe]);
-      const claimRecord = pda([Buffer.from('claim'), roundLe, publicKey.toBuffer()]);
+      // Blob 只提供 proof；签名前必须以链上 RoundState 的 root / round / amount 为准。
+      const onchain = await connection.getAccountInfo(roundState, 'confirmed');
+      if (!onchain || !onchain.owner.equals(programId) || onchain.data.length < 56) throw new Error('链上分红轮次不存在');
+      const onchainRoot = Buffer.from(onchain.data.subarray(16, 48)).toString('hex');
+      if (onchainRoot !== info.root) throw new Error('链上 root 与 proof 文件不一致');
+      if (onchain.data.readBigUInt64LE(8) !== BigInt(info.round) || BigInt(info.amount) > onchain.data.readBigUInt64LE(48)) {
+        throw new Error('链上轮次或金额校验失败');
+      }
       const proofBufs = info.proof.map((h) => Buffer.from(h, 'hex'));
-      const data = Buffer.concat([
-        disc('claim_dividend'),
-        u64le(BigInt(info.amount)),
-        u32le(proofBufs.length),
-        ...proofBufs,
-      ]);
       const ix = new TransactionInstruction({
         programId,
         keys: [
-          { pubkey: config, isSigner: false, isWritable: true },
-          { pubkey: dividendVault, isSigner: false, isWritable: true },
+          { pubkey: pda([Buffer.from('config')]), isSigner: false, isWritable: true },
+          { pubkey: pda([Buffer.from('dividend_vault')]), isSigner: false, isWritable: true },
           { pubkey: roundState, isSigner: false, isWritable: true },
-          { pubkey: claimRecord, isSigner: false, isWritable: true },
+          { pubkey: pda([Buffer.from('claim'), roundLe, publicKey.toBuffer()]), isSigner: false, isWritable: true },
           { pubkey: publicKey, isSigner: true, isWritable: true },
           { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
         ],
-        data,
+        data: Buffer.concat([disc('claim_dividend'), u64le(BigInt(info.amount)), u32le(proofBufs.length), ...proofBufs]),
       });
-      const tx = new Transaction().add(ix);
-      const sig = await sendTransaction(tx, connection);
+      const sig = await sendTransaction(new Transaction().add(ix), connection);
       await connection.confirmTransaction(sig, 'confirmed');
-      setMsg(lang === 'en' ? `Claimed! ${sig.slice(0, 12)}…` : `已申领！${sig.slice(0, 12)}…`);
-      await load();
+      setClaims((all) => all.map((c) => c.round === info.round ? { ...c, claimed: true } : c));
+      setMsg(lang === 'en' ? `Claimed round ${info.round}` : `第 ${info.round} 轮已申领`);
     } catch (e) {
-      setMsg((e as Error).message?.slice(0, 160) || 'claim failed');
+      setMsg((e as Error).message?.slice(0, 180) || 'claim failed');
     } finally {
-      setBusy(false);
+      setBusyRound(null);
     }
   };
 
-  const label = lang === 'en' ? 'Claim dividend' : '分红申领';
   return (
-    <div className="flex flex-col gap-2 px-5 py-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="flex flex-col gap-3 px-5 py-4">
       <div className="text-sm font-semibold text-black">
-        {label}
+        {lang === 'en' ? 'Dividend claims' : '分红申领'}
         <span className="ml-2 text-xs font-normal text-black/45">
-          {!publicKey
-            ? (lang === 'en' ? 'connect wallet to check' : '连接钱包查询应得份额')
-            : info?.claimed
-              ? (lang === 'en' ? `claimed · round ${info.round}` : `已申领 · round ${info.round}`)
-              : info?.amount
-                ? `${(info.amount / 1e9).toFixed(6)} SOL · round ${info.round}`
-                : (lang === 'en' ? 'no claimable share this round' : '本轮无可申领份额')}
+          {!publicKey ? (lang === 'en' ? 'connect wallet to check all rounds' : '连接钱包查询全部历史轮次') : `${claims.length} ${lang === 'en' ? 'rounds' : '轮记录'}`}
         </span>
       </div>
-      <div className="flex items-center gap-2">
-        {msg && <span className="text-[11px] text-black/55 max-w-[220px] truncate" title={msg}>{msg}</span>}
-        <button
-          onClick={claim}
-          disabled={busy || !publicKey || !info?.amount || !!info?.claimed}
-          className="text-[11px] px-3 py-1 rounded border border-purple-300 bg-purple-50 text-purple-700 hover:bg-purple-100 disabled:opacity-40"
-        >
-          {busy ? (lang === 'en' ? 'Claiming…' : '申领中…') : info?.claimed ? (lang === 'en' ? 'Claimed' : '已申领') : (lang === 'en' ? 'Claim' : '申领')}
-        </button>
-      </div>
+      {claims.map((info) => (
+        <div key={info.round} className="flex items-center justify-between gap-3 text-xs">
+          <span>Round {info.round} · {(info.amount / 1e9).toFixed(6)} SOL</span>
+          <button
+            onClick={() => claim(info)}
+            disabled={busyRound !== null || !publicKey || info.claimed || guard !== 'ok'}
+            className="rounded border border-purple-300 bg-purple-50 px-3 py-1 text-[11px] text-purple-700 hover:bg-purple-100 disabled:opacity-40"
+          >
+            {busyRound === info.round ? '…' : info.claimed ? (lang === 'en' ? 'Claimed' : '已申领') : (lang === 'en' ? 'Claim' : '申领')}
+          </button>
+        </div>
+      ))}
+      {msg && <div className="max-w-full truncate text-[11px] text-black/55" title={msg}>{msg}</div>}
     </div>
   );
 }

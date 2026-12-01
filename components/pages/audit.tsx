@@ -16,7 +16,7 @@ const ZH_CHECKS: Row[] = [
   ['A10', 'dividend_vault 归程序', 'PASS'],
   ['A11', 'ops_vault 归程序', 'PASS'],
   ['A12', 'buyback_buffer 归 system', 'PASS'],
-  ['A13', '加池累计 ≤ 5 亿上限', 'PASS'],
+  ['A13', '子币唯一 DBC 模板已锁定', 'PASS'],
   ['A14', 'total_burned > 0（回购销毁实跑）', 'PASS'],
   ['A15', 'supply + burned = 初始总量（销毁真减供应）', 'PASS'],
   ['A16', 'mint / freeze 权限已放弃', 'PASS'],
@@ -41,7 +41,7 @@ const EN_CHECKS: Row[] = [
   ['A10', 'dividend_vault program-owned', 'PASS'],
   ['A11', 'ops_vault program-owned', 'PASS'],
   ['A12', 'buyback_buffer system-owned', 'PASS'],
-  ['A13', 'cumulative LP added ≤ 500M cap', 'PASS'],
+  ['A13', 'canonical launch DBC template pinned', 'PASS'],
   ['A14', 'total_burned > 0 (buyback+burn executed)', 'PASS'],
   ['A15', 'supply + burned = initial supply (real deflation)', 'PASS'],
   ['A16', 'mint / freeze authorities revoked', 'PASS'],
@@ -121,16 +121,16 @@ function ZhBody() {
 
       <h2 className="mt-12 text-xl font-bold text-black">一、审查范围与版本</h2>
       <div className="mt-4 space-y-2 rounded-xl border border-black/10 p-4 text-xs leading-6 text-black/70">
-        <div><span className="font-semibold text-black">程序</span>　flp-treasury（Anchor，27 条指令，无 pause / 迁移 / 增发）</div>
-        <div><span className="font-semibold text-black">Devnet Program</span>　<span className="font-mono">HC1tsAyxoFKbtP1J4zXqHFHyC6QZkLYw4MVPAqp7Nzy4</span></div>
+        <div><span className="font-semibold text-black">程序</span>　flp-treasury（Anchor，25 条指令，无 pause / 迁移 / 增发）</div>
+        <div><span className="font-semibold text-black">Devnet Program</span>　<span className="font-mono">CcCALrx4pQTRBLAjssUXYrDV65qiyU7kZFLyJm7HGkdC</span></div>
         <div><span className="font-semibold text-black">源码仓</span>　github.com/rocakere/flp-treasury-public（去密钥镜像）</div>
         <div><span className="font-semibold text-black">审查方式</span>　源码逐条权限核对 + 常量表核对 + Devnet 只读回归 + 主网前全流程实跑</div>
         <div><span className="font-semibold text-black">结论</span>　链上状态与源码设计一致；没有绕过签名门槛的资金出口，可变面仅限“两个阈值 + 三个收款地址轮换 + 一次性 pin”</div>
       </div>
 
-      <h2 className="mt-12 text-xl font-bold text-black">二、权限边界（27 条指令）</h2>
+      <h2 className="mt-12 text-xl font-bold text-black">二、权限边界（25 条指令）</h2>
       <p className="mt-3 text-sm leading-7 text-black/70">
-        <span className="font-semibold">不可变的是经济规则：</span>40/30/20/10 拆桶、子币 85/10/5、加池上限 5 亿 FAIR、dev 预留 180 天 cliff + 10×30 天线性释放、LP 永久锁、无增发 / 冻结 / 转账税——全部是编译期常量，链上没有任何入口能改。
+        <span className="font-semibold">不可变的是经济规则：</span>40/30/20/10 拆桶、子币 85/10/5、dev 预留 180 天 cliff + 10×30 天线性释放、LP 永久锁、无增发 / 冻结 / 转账税——全部是编译期常量，链上没有任何入口能改。
       </p>
       <p className="mt-3 text-sm leading-7 text-black/70">
         <span className="font-semibold">可变面只有三类，且都必须本人签名：</span>
@@ -141,7 +141,7 @@ function ZhBody() {
         <li>• <span className="font-semibold">每币／母币一次性 pin</span>（子币曲线、子币迁移池、母币曲线、费路）：由 <span className="font-mono text-xs">distributor</span> 或该币 creator 写一次，二次调用直接失败。其中曲线与迁移池另有两条无签名孪生 <span className="font-mono text-xs">bind_token_curve</span> / <span className="font-mono text-xs">bind_token_pool</span>，只在调用者没有 distributor 钥匙时，从 DBC／DAMM 账户本身重新推导同样的事实再写同一定位，写不了别的东西。</li>
       </ul>
       <p className="mt-3 text-sm leading-7 text-black/70">
-        其余指令是“替协议干活”，分两类。一类由 <span className="font-mono text-md">distributor</span> 签名：<span className="font-mono text-xs">record_launch</span>（发射计数）、<span className="font-mono text-xs">auto_add_liquidity</span>（加池）、<span className="font-mono text-xs">sweep_liquidity</span>（加池到顶后的清算）、<span className="font-mono text-xs">init_dividend_auth</span>（一次性写入分红签名权）。另一类 permissionless：拆桶、回购销毁、领曲线费／池费、分红申领、dev 分期释放、ops 提取。这些动作的收款地址、池地址、曲线地址全部由 <span className="font-mono text-xs">config</span> 与 <span className="font-mono text-xs">seeds</span> 钉死，调用者只能执行，不能改去向；分红只能凭 merkle proof 由持有人领，每轮每地址一次。分红开轮本身（<span className="font-mono text-xs">post_dividend_root</span>）须由 <span className="font-mono text-xs">dividend_auth</span> 签名，不是无门槛动作。
+        其余指令是“替协议干活”，分两类。一类由 <span className="font-mono text-md">distributor</span> 签名：<span className="font-mono text-xs">record_launch</span>（发射计数）、<span className="font-mono text-xs">auto_add_liquidity</span>（加池）。另一类 permissionless：拆桶、回购销毁、领曲线费／池费、分红申领、dev 分期释放、ops 提取。这些动作的收款地址、池地址、曲线地址全部由 <span className="font-mono text-xs">config</span> 与 <span className="font-mono text-xs">seeds</span> 钉死，调用者只能执行，不能改去向；分红只能凭 merkle proof 由持有人领，每轮每地址一次。分红开轮本身（<span className="font-mono text-xs">post_dividend_root</span>）须由 <span className="font-mono text-xs">dividend_auth</span> 签名，不是无门槛动作。
       </p>
 
       <h2 className="mt-12 text-xl font-bold text-black">三、Devnet 链上回归：22 / 22 通过</h2>
@@ -155,18 +155,19 @@ function ZhBody() {
         冻结算源后用 solana-verify 的确定性 Docker 镜像重建，再把重建产物升级上链，最后比对<strong>链上字节</strong>与<strong>构建产物</strong>的哈希——两者一致才算绿标。这一条专门用来排除“开源只是营销”的质疑：不是挂个仓库，而是字节级对上。
       </p>
       <div className="mt-4 space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs leading-6 text-emerald-900">
-        <div><span className="font-semibold">源码 commit</span>　<span className="font-mono">ea99a55</span>（lib.rs 与私有仓 <span className="font-mono">df5b5b9</span> 一致）</div>
+        <div><span className="font-semibold">源码 commit</span>　<span className="font-mono">90936ce</span>（lib.rs 与私有仓 <span className="font-mono">e9fd024</span> 一致）</div>
         <div><span className="font-semibold">构建镜像</span>　solanafoundation/solana-verifiable-build（Solana v4.2.0，与 program 一致）</div>
-        <div><span className="font-semibold">构建产物</span>　565,976 B · sha256 <span className="font-mono break-all">A7AF1578EAC27A89F797728266C85E3896DCC116EE18AFCAEEAB6DFADCC9448C</span></div>
-        <div><span className="font-semibold">链上 program hash</span>　<span className="font-mono break-all">0b7caaafdf757ea4699ac917d78191a9537b144a214b111116b6be0031368db5</span></div>
-        <div><span className="font-semibold">结论</span>　构建产物 hash = 链上 program hash → <span className="font-semibold">比对通过</span>；升级后 22 条回归断言重跑仍 22/22 通过</div>
-        <div><span className="font-semibold">升级交易</span>　<span className="font-mono text-[11px] break-all">brzGwpAu5X48oGJgaQSj1rRojdSuQBf2gNdoXAw43xYpYki9Mm5knaZQm75dzWhD3RPAuvE6ycmDVrNnFdguDZA</span>（slot 527973339）</div>
-        <div><span className="font-semibold">链上验证记录</span>　PDA <span className="font-mono break-all">9gFyXVXy4GdLPQWHA9KawFWgZJqhTxKCnUG8yF6dwBbc</span>（已写入 repo + commit + 部署 slot，任何人可读）</div>
+        <div><span className="font-semibold">构建产物</span>　567,600 B · sha256 <span className="font-mono break-all">6B07058E5E36980241273259C3D02B591B4B485F70D5C407AF8C8107FCD1390D</span></div>
+        <div><span className="font-semibold">链上 program hash</span>　<span className="font-mono break-all">2e8464e95329ff6460ec181d7d9db9e6c5d013f140b768183dac5e8b555461c7</span></div>
+        <div><span className="font-semibold">结论</span>　构建产物 hash = 链上 program hash → <span className="font-semibold">比对通过</span>；升级对齐后 22 条回归断言重跑仍 22/22 通过</div>
+        <div><span className="font-semibold">部署交易</span>　<span className="font-mono text-[11px] break-all">t9H6f8cDhZxuCkmmF9bsSA4Rbaf6YWcJz4EyusAirW7XQarmVjthFBhiVrAFQmxD7YdvUPKbgm7QvL57h8BV88J</span>（slot 528337045）</div>
+        <div><span className="font-semibold">升级交易</span>　<span className="font-mono text-[11px] break-all">4s1jerAtLv9KkU2LNikrpSaV9TUCJzuGit1a3VSbXkuMSqzMgypNg2TyPJUjkAdVuukVUcsoXDeKcXpeKUxw9BJD</span>（slot 528352493，对齐可验证构建）</div>
+        <div><span className="font-semibold">链上验证记录</span>　PDA <span className="font-mono break-all">1k1uxK5yG7cRFPCstJyxyX7oBJqVZ99Gb6SUpamujtD</span>（已写入 repo + commit + 部署 slot，任何人可读）</div>
       </div>
       <div className="mt-3 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
         <div className="font-mono break-all">solana-verify get-executable-hash target/deploy/flp_treasury.so</div>
-        <div className="font-mono break-all">solana-verify get-program-hash -u devnet HC1ts…Nzy4</div>
-        <div className="font-mono break-all">solana-verify verify-from-repo --commit-hash ea99a55 --library-name flp_treasury https://github.com/rocakere/flp-treasury-public</div>
+        <div className="font-mono break-all">solana-verify get-program-hash -u devnet CcCALrx…HGkdC</div>
+        <div className="font-mono break-all">solana-verify verify-from-repo --commit-hash 90936ce --library-name flp_treasury --program-id CcCALrx…HGkdC https://github.com/rocakere/flp-treasury-public</div>
       </div>
       <p className="mt-3 text-xs leading-6 text-black/50">
         说明：devnet 的 upgrade authority 仍是团队热钥，所以 devnet 证明的是“字节可复现”，不等于“权限已放弃”。solana-verify 的远程 worker 目前只接主网，devnet 因此走“本地确定性重建 + 链上字节比对 + 链上验证 PDA”三件套；主网会跑 remote job 并公布结果。主网顺序固定：同 ID 部署 → 跑绿标 → 烧 upgrade authority 为 none，届时再补 Solscan 截图。
@@ -175,7 +176,7 @@ function ZhBody() {
       <h2 className="mt-12 text-xl font-bold text-black">五、已知限制（如实披露）</h2>
       <div className="mt-4 space-y-3 text-sm leading-7 text-black/70">
         <p><span className="font-semibold text-black">1. 无第三方审计。</span>内部审查不能替代外部审计；主网前若有预算应补，没有则如实标注。</p>
-        <p><span className="font-semibold text-black">2. 运营地址是多签，distributor 是 keeper 热钥。</span>运营收款地址（<span className="font-mono text-xs">ops_dest</span>）由 2/3 多签（Squads v4）持有，支出需 3 个签名人中 2 人同意；任何人可把 <span className="font-mono text-xs">ops_vault</span> 余额推到该地址，去向由 <span className="font-mono text-xs">config</span> 钉死、调用者改不了。<span className="font-mono text-xs">distributor</span> 必须保持为 keeper 单签热钥——自动加池与到顶清算都要它实时签名，换成多签会让自动化停摆，其风险面见第 7 条。<span className="font-mono text-xs">dividend_auth</span> 为独立签名权，可放冷钱包或多签。三者都只能由现任持有者自签轮换，都不能改比例、不能提走金库。Devnet 测试环境三者目前仍是测试热钥，主网按上述设定写入。</p>
+        <p><span className="font-semibold text-black">2. 运营地址是多签，distributor 是 keeper 热钥。</span>运营收款地址（<span className="font-mono text-xs">ops_dest</span>）由 2/3 多签（Squads v4）持有，支出需 3 个签名人中 2 人同意；任何人可把 <span className="font-mono text-xs">ops_vault</span> 余额推到该地址，去向由 <span className="font-mono text-xs">config</span> 钉死、调用者改不了。<span className="font-mono text-xs">distributor</span> 必须保持为 keeper 单签热钥——自动加池与发币登记（record_launch）都要它实时签名，换成多签会让自动化停摆，其风险面见第 7 条。<span className="font-mono text-xs">dividend_auth</span> 为独立签名权，可放冷钱包或多签。三者都只能由现任持有者自签轮换，都不能改比例、不能提走金库。Devnet 测试环境三者目前仍是测试热钥，主网按上述设定写入。</p>
         <p><span className="font-semibold text-black">3. 分红是申领制，不是自动打款。</span>拆桶、回购销毁、加池是 permissionless 自动的；分红需要持有人自己提交 proof 领取。小额持有人领取可能因租金不划算，这是设计取舍，未设份额下限。</p>
         <p><span className="font-semibold text-black">4. 上线初期流动性薄。</span>开盘与迁移后一段时间深度有限，大额卖单会显著推动价格；这是任何新池的共性，不是合约缺陷。</p>
         <p><span className="font-semibold text-black">5. 开盘 MEV。</span>Jito bundle 只能降低迁移与建池环节的夹子风险，无法保证开盘前几秒不被抢跑。</p>
@@ -185,9 +186,9 @@ function ZhBody() {
 
       <h2 className="mt-12 text-xl font-bold text-black">六、如何自证</h2>
       <div className="mt-4 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
-        <div className="font-mono">solana program show HC1ts…Nzy4　# 主网烧权后应显示 Authority: none</div>
-        <div className="font-mono">solana-verify get-program-hash -u devnet HC1ts…Nzy4　# 应为 0b7caaaf…</div>
-        <div className="font-mono">grep -c &quot;    pub fn &quot; programs/flp-treasury/src/lib.rs　# 预期：27</div>
+        <div className="font-mono">solana program show CcCALrx…HGkdC　# 主网烧权后应显示 Authority: none</div>
+        <div className="font-mono">solana-verify get-program-hash -u devnet CcCALrx…HGkdC　# 应为 2e8464e9…</div>
+        <div className="font-mono">grep -c &quot;    pub fn &quot; programs/flp-treasury/src/lib.rs　# 预期：25</div>
         <div className="font-mono">grep -n &quot;require_keys_eq!(&quot; programs/flp-treasury/src/lib.rs　# 每个 set_* 都由 require_keys_eq! 卡签名</div>
       </div>
 
@@ -200,12 +201,12 @@ function ZhBody() {
         <div className="space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
           <div>
             永久地址：
-            <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/CsaxNDReYrAEVsnwHvv8yh1LV7BR5XNj3XE1RMNf6q3W" target="_blank" rel="noopener noreferrer">
-              https://arweave.net/CsaxNDReYrAEVsnwHvv8yh1LV7BR5XNj3XE1RMNf6q3W
+            <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/BEaD4XhPfiq8PLVKmrhNkCSejQj6s885gxitmcadQGHG" target="_blank" rel="noopener noreferrer">
+              https://arweave.net/BEaD4XhPfiq8PLVKmrhNkCSejQj6s885gxitmcadQGHG
             </a>
           </div>
-          <div>备用网关：<span className="break-all font-mono">https://gateway.irys.xyz/CsaxNDReYrAEVsnwHvv8yh1LV7BR5XNj3XE1RMNf6q3W</span></div>
-          <div>manifest sha256：<span className="break-all font-mono">35360900a58a9b3dd76a3fd05071bbd34a084fb8d656dbf8d0498b9438e9c2f9</span></div>
+          <div>备用网关：<span className="break-all font-mono">https://gateway.irys.xyz/BEaD4XhPfiq8PLVKmrhNkCSejQj6s885gxitmcadQGHG</span></div>
+          <div>manifest sha256：<span className="break-all font-mono">7c5283c2f8af6e2ca3d27ffaf6b5ea43afafd4d95d605f7d4e175d5c59717c15</span></div>
           <div>当前锚定网络：devnet（含 program / mint / config / stats / 构建哈希 / commit / verify PDA）。主网 manifest 在主网发射时以同一脚本重新发布，本页同步更新。</div>
         </div>
         <p>
@@ -261,16 +262,16 @@ function EnBody() {
 
       <h2 className="mt-12 text-xl font-bold text-black">1. Scope &amp; Version</h2>
       <div className="mt-4 space-y-2 rounded-xl border border-black/10 p-4 text-xs leading-6 text-black/70">
-        <div><span className="font-semibold text-black">Program</span>　flp-treasury (Anchor, 27 instructions, no pause / migrate / mint)</div>
-        <div><span className="font-semibold text-black">Devnet program</span>　<span className="font-mono">HC1tsAyxoFKbtP1J4zXqHFHyC6QZkLYw4MVPAqp7Nzy4</span></div>
+        <div><span className="font-semibold text-black">Program</span>　flp-treasury (Anchor, 25 instructions, no pause / migrate / mint)</div>
+        <div><span className="font-semibold text-black">Devnet program</span>　<span className="font-mono">CcCALrx4pQTRBLAjssUXYrDV65qiyU7kZFLyJm7HGkdC</span></div>
         <div><span className="font-semibold text-black">Source</span>　github.com/rocakere/flp-treasury-public (secret-free mirror)</div>
         <div><span className="font-semibold text-black">Method</span>　line-by-line permission review, constant-table review, read-only Devnet regression, full pre-mainnet dry runs</div>
         <div><span className="font-semibold text-black">Result</span>　on-chain state matches the source design; no fund exit bypasses a signature gate; the mutable surface is limited to two thresholds, address rotation and one-shot pins</div>
       </div>
 
-      <h2 className="mt-12 text-xl font-bold text-black">2. Permission Boundary (27 instructions)</h2>
+      <h2 className="mt-12 text-xl font-bold text-black">2. Permission Boundary (25 instructions)</h2>
       <p className="mt-3 text-sm leading-7 text-black/70">
-        <span className="font-semibold">What is immutable is the economics:</span> 40/30/20/10 split, sub-token 85/10/5, the 500M FAIR liquidity cap, the dev reserve (180-day cliff + 10×30-day tranches), permanent LP lock, no mint / freeze / transfer tax — all compile-time constants with no on-chain entry point to change them.
+        <span className="font-semibold">What is immutable is the economics:</span> 40/30/20/10 split, sub-token 85/10/5, the dev reserve (180-day cliff + 10×30-day tranches), permanent LP lock, no mint / freeze / transfer tax — all compile-time constants with no on-chain entry point to change them.
       </p>
       <p className="mt-3 text-sm leading-7 text-black/70">
         <span className="font-semibold">Only three mutable surfaces exist, each requiring the holder&apos;s own signature:</span>
@@ -281,7 +282,7 @@ function EnBody() {
         <li>• <span className="font-semibold">One-shot pins</span> (sub-token curve, sub-token migrated pool, mother-coin curve, fee route): written once by <span className="font-mono text-xs">distributor</span> or that token&apos;s creator; a second call fails. The curve and pool pins also have two signature-free twins, <span className="font-mono text-xs">bind_token_curve</span> / <span className="font-mono text-xs">bind_token_pool</span>, which only re-derive the same facts from the DBC / DAMM accounts when the caller holds no distributor key — they write the same single slot and nothing else.</li>
       </ul>
       <p className="mt-3 text-sm leading-7 text-black/70">
-        Everything else does the protocol&apos;s work, in two classes. Distributor-signed: <span className="font-mono text-xs">record_launch</span> (launch counter), <span className="font-mono text-xs">auto_add_liquidity</span> (top-up), <span className="font-mono text-xs">sweep_liquidity</span> (post-cap cleanup) and <span className="font-mono text-xs">init_dividend_auth</span> (one-shot write of the dividend signer). Permissionless: fee splitting, buyback-burn, curve/pool fee claims, dividend claims, dev tranche release, ops withdrawal. Every destination is pinned by <span className="font-mono text-xs">config</span> and <span className="font-mono text-xs">seeds</span> — a caller can execute, never redirect. Dividends are Merkle-proof claims, once per round per address, and opening a round (<span className="font-mono text-xs">post_dividend_root</span>) still requires <span className="font-mono text-xs">dividend_auth</span> to sign.
+        Everything else does the protocol&apos;s work, in two classes. Distributor-signed: <span className="font-mono text-xs">record_launch</span> (launch counter) and <span className="font-mono text-xs">auto_add_liquidity</span> (top-up). Dividend authority is initialised atomically with config. Permissionless: fee splitting, buyback-burn, curve/pool fee claims, dividend claims, dev tranche release, ops withdrawal. Every destination is pinned by <span className="font-mono text-xs">config</span> and <span className="font-mono text-xs">seeds</span> — a caller can execute, never redirect. Dividends are Merkle-proof claims, once per round per address, and opening a round (<span className="font-mono text-xs">post_dividend_root</span>) still requires <span className="font-mono text-xs">dividend_auth</span> to sign.
       </p>
 
       <h2 className="mt-12 text-xl font-bold text-black">3. Devnet On-Chain Regression: 22 / 22 Passed</h2>
@@ -295,18 +296,19 @@ function EnBody() {
         Freeze the source, rebuild it in solana-verify&apos;s deterministic Docker image, upgrade the chain program to <em>that</em> artifact, then compare the <strong>on-chain bytes</strong> with the <strong>build output</strong>. Only an exact byte match counts. This is the direct answer to &quot;open source as marketing&quot;: not a repo link, a byte-level match.
       </p>
       <div className="mt-4 space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs leading-6 text-emerald-900">
-        <div><span className="font-semibold">Source commit</span>　<span className="font-mono">ea99a55</span> (lib.rs identical to private repo <span className="font-mono">df5b5b9</span>)</div>
+        <div><span className="font-semibold">Source commit</span>　<span className="font-mono">90936ce</span> (lib.rs identical to private repo <span className="font-mono">e9fd024</span>)</div>
         <div><span className="font-semibold">Build image</span>　solanafoundation/solana-verifiable-build (Solana v4.2.0, matching the program)</div>
-        <div><span className="font-semibold">Build artifact</span>　565,976 B · sha256 <span className="font-mono break-all">A7AF1578EAC27A89F797728266C85E3896DCC116EE18AFCAEEAB6DFADCC9448C</span></div>
-        <div><span className="font-semibold">On-chain program hash</span>　<span className="font-mono break-all">0b7caaafdf757ea4699ac917d78191a9537b144a214b111116b6be0031368db5</span></div>
-        <div><span className="font-semibold">Result</span>　build hash = on-chain hash → <span className="font-semibold">match</span>; the 22-assertion regression still passes 22/22 after the upgrade</div>
-        <div><span className="font-semibold">Upgrade tx</span>　<span className="font-mono text-[11px] break-all">brzGwpAu5X48oGJgaQSj1rRojdSuQBf2gNdoXAw43xYpYki9Mm5knaZQm75dzWhD3RPAuvE6ycmDVrNnFdguDZA</span> (slot 527973339)</div>
-        <div><span className="font-semibold">On-chain record</span>　verify PDA <span className="font-mono break-all">9gFyXVXy4GdLPQWHA9KawFWgZJqhTxKCnUG8yF6dwBbc</span> (repo + commit + deployed slot, readable by anyone)</div>
+        <div><span className="font-semibold">Build artifact</span>　567,600 B · sha256 <span className="font-mono break-all">6B07058E5E36980241273259C3D02B591B4B485F70D5C407AF8C8107FCD1390D</span></div>
+        <div><span className="font-semibold">On-chain program hash</span>　<span className="font-mono break-all">2e8464e95329ff6460ec181d7d9db9e6c5d013f140b768183dac5e8b555461c7</span></div>
+        <div><span className="font-semibold">Result</span>　build hash = on-chain hash → <span className="font-semibold">match</span>; the 22-assertion regression still passes 22/22 after the alignment upgrade</div>
+        <div><span className="font-semibold">Deploy tx</span>　<span className="font-mono text-[11px] break-all">t9H6f8cDhZxuCkmmF9bsSA4Rbaf6YWcJz4EyusAirW7XQarmVjthFBhiVrAFQmxD7YdvUPKbgm7QvL57h8BV88J</span> (slot 528337045)</div>
+        <div><span className="font-semibold">Upgrade tx</span>　<span className="font-mono text-[11px] break-all">4s1jerAtLv9KkU2LNikrpSaV9TUCJzuGit1a3VSbXkuMSqzMgypNg2TyPJUjkAdVuukVUcsoXDeKcXpeKUxw9BJD</span> (slot 528352493, aligned to the verifiable build)</div>
+        <div><span className="font-semibold">On-chain record</span>　verify PDA <span className="font-mono break-all">1k1uxK5yG7cRFPCstJyxyX7oBJqVZ99Gb6SUpamujtD</span> (repo + commit + deployed slot, readable by anyone)</div>
       </div>
       <div className="mt-3 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
         <div className="font-mono break-all">solana-verify get-executable-hash target/deploy/flp_treasury.so</div>
-        <div className="font-mono break-all">solana-verify get-program-hash -u devnet HC1ts…Nzy4</div>
-        <div className="font-mono break-all">solana-verify verify-from-repo --commit-hash ea99a55 --library-name flp_treasury https://github.com/rocakere/flp-treasury-public</div>
+        <div className="font-mono break-all">solana-verify get-program-hash -u devnet CcCALrx…HGkdC</div>
+        <div className="font-mono break-all">solana-verify verify-from-repo --commit-hash 90936ce --library-name flp_treasury --program-id CcCALrx…HGkdC https://github.com/rocakere/flp-treasury-public</div>
       </div>
       <p className="mt-3 text-xs leading-6 text-black/50">
         Note: the Devnet upgrade authority is still a team hot key, so Devnet proves <em>byte reproducibility</em>, not <em>renounced authority</em>. solana-verify&apos;s remote worker currently accepts mainnet only, so Devnet uses three pieces: local deterministic rebuild + on-chain byte comparison + an on-chain verify PDA. Mainnet will run the remote job and publish the result. Mainnet order is fixed: deploy at the same ID → run the green check → burn the upgrade authority to <code>none</code>, with a Solscan screenshot attached here.
@@ -315,7 +317,7 @@ function EnBody() {
       <h2 className="mt-12 text-xl font-bold text-black">5. Known Limitations (disclosed)</h2>
       <div className="mt-4 space-y-3 text-sm leading-7 text-black/70">
         <p><span className="font-semibold text-black">1. No third-party audit.</span> An internal review is not a substitute; if budget allows it should be added before mainnet, otherwise label it honestly.</p>
-        <p><span className="font-semibold text-black">2. The operations address is a multisig; distributor is the keeper&apos;s hot key.</span> The operations receiving address (<span className="font-mono text-xs">ops_dest</span>) is held by a 2-of-3 multisig (Squads v4): spending needs 2 of the 3 signers, while anyone may push the <span className="font-mono text-xs">ops_vault</span> balance to it — the destination is pinned in <span className="font-mono text-xs">config</span> and cannot be redirected by the caller. <span className="font-mono text-xs">distributor</span> must stay a single-signer keeper hot key: auto liquidity top-up and the post-cap cleanup need it to sign live, so a multisig there would stall automation (its risk surface is item 7). <span className="font-mono text-xs">dividend_auth</span> is an independent signing authority and can be a cold wallet or multisig. All three rotate only by the current holder signing; none can change ratios or withdraw vaults. On Devnet all three are still test hot keys today; mainnet writes them per the above.</p>
+        <p><span className="font-semibold text-black">2. The operations address is a multisig; distributor is the keeper&apos;s hot key.</span> The operations receiving address (<span className="font-mono text-xs">ops_dest</span>) is held by a 2-of-3 multisig (Squads v4): spending needs 2 of the 3 signers, while anyone may push the <span className="font-mono text-xs">ops_vault</span> balance to it — the destination is pinned in <span className="font-mono text-xs">config</span> and cannot be redirected by the caller. <span className="font-mono text-xs">distributor</span> must stay a single-signer keeper hot key: auto liquidity top-up and launch recording (record_launch) need it to sign live, so a multisig there would stall automation (its risk surface is item 7). <span className="font-mono text-xs">dividend_auth</span> is an independent signing authority and can be a cold wallet or multisig. All three rotate only by the current holder signing; none can change ratios or withdraw vaults. On Devnet all three are still test hot keys today; mainnet writes them per the above.</p>
         <p><span className="font-semibold text-black">3. Dividends are claim-based, not auto-pushed.</span> Splitting, buyback-burn and liquidity top-up are permissionless and automatic; dividends need the holder to submit a proof. Small holders may find claiming unprofitable due to rent — a deliberate trade-off, no minimum share is enforced.</p>
         <p><span className="font-semibold text-black">4. Thin liquidity at launch.</span> Depth is limited around launch and shortly after migration; large sells move price hard. Common to any new pool, not a contract defect.</p>
         <p><span className="font-semibold text-black">5. Opening MEV.</span> Jito bundles reduce sandwich risk at pool creation and migration but cannot protect the first seconds of trading.</p>
@@ -325,9 +327,9 @@ function EnBody() {
 
       <h2 className="mt-12 text-xl font-bold text-black">6. Verify It Yourself</h2>
       <div className="mt-4 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
-        <div className="font-mono">solana program show HC1ts…Nzy4　# Authority: none after mainnet renounce</div>
-        <div className="font-mono">solana-verify get-program-hash -u devnet HC1ts…Nzy4　# expect 0b7caaaf…</div>
-        <div className="font-mono">grep -c &quot;    pub fn &quot; programs/flp-treasury/src/lib.rs　# expect 27</div>
+        <div className="font-mono">solana program show CcCALrx…HGkdC　# Authority: none after mainnet renounce</div>
+        <div className="font-mono">solana-verify get-program-hash -u devnet CcCALrx…HGkdC　# expect 2e8464e9…</div>
+        <div className="font-mono">grep -c &quot;    pub fn &quot; programs/flp-treasury/src/lib.rs　# expect 25</div>
         <div className="font-mono">grep -n &quot;require_keys_eq!(&quot; programs/flp-treasury/src/lib.rs　# every set_* is signature-gated</div>
       </div>
 
@@ -340,12 +342,12 @@ function EnBody() {
         <div className="space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
           <div>
             Permanent URL:{' '}
-            <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/CsaxNDReYrAEVsnwHvv8yh1LV7BR5XNj3XE1RMNf6q3W" target="_blank" rel="noopener noreferrer">
-              https://arweave.net/CsaxNDReYrAEVsnwHvv8yh1LV7BR5XNj3XE1RMNf6q3W
+            <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/BEaD4XhPfiq8PLVKmrhNkCSejQj6s885gxitmcadQGHG" target="_blank" rel="noopener noreferrer">
+              https://arweave.net/BEaD4XhPfiq8PLVKmrhNkCSejQj6s885gxitmcadQGHG
             </a>
           </div>
-          <div>Mirror gateway: <span className="break-all font-mono">https://gateway.irys.xyz/CsaxNDReYrAEVsnwHvv8yh1LV7BR5XNj3XE1RMNf6q3W</span></div>
-          <div>manifest sha256: <span className="break-all font-mono">35360900a58a9b3dd76a3fd05071bbd34a084fb8d656dbf8d0498b9438e9c2f9</span></div>
+          <div>Mirror gateway: <span className="break-all font-mono">https://gateway.irys.xyz/BEaD4XhPfiq8PLVKmrhNkCSejQj6s885gxitmcadQGHG</span></div>
+          <div>manifest sha256: <span className="break-all font-mono">7c5283c2f8af6e2ca3d27ffaf6b5ea43afafd4d95d605f7d4e175d5c59717c15</span></div>
           <div>Anchored network today: devnet (program / mint / config / stats / build hash / commit / verify PDA). The mainnet manifest is republished with the same script at mainnet launch; this page updates accordingly.</div>
         </div>
         <p>

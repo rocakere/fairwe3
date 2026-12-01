@@ -1,54 +1,65 @@
-import { NextResponse, connection } from 'next/server';
-import crypto from 'crypto';
-import { get, put } from '@vercel/blob';
+import { NextResponse } from "next/server";
+import { Keypair, PublicKey } from "@solana/web3.js";
+import nacl from "tweetnacl";
+import {
+  consumeMintChallenge,
+  finishMintLease,
+  issueMintChallenge,
+  mintPoolSize,
+  reserveMint,
+} from "@/lib/mint-pool";
 
-/**
- * Hands out ONE pre-ground vanity mint keypair (base58 pubkey ends with "fair") per launch.
- * Pool = Vercel Blob mint-pool.json, maintained by scripts/grind-mint-pool.mjs (Rust grinder
- * + refill service). devnet & mainnet share the same pool. The blob store is public-only,
- * so the pool is stored AES-256-GCM encrypted; key = sha256(BLOB_READ_WRITE_TOKEN), a secret
- * this route already holds. Empty pool => 503 so the UI never falls back to a random mint.
- */
-const PATHNAME = 'mint-pool.json';
 
-function key() {
-  return crypto.createHash('sha256').update(process.env.BLOB_READ_WRITE_TOKEN || '').digest();
-}
-function dec(text: string) {
-  const j = JSON.parse(text);
-  const d = crypto.createDecipheriv('aes-256-gcm', key(), Buffer.from(j.iv, 'base64'));
-  d.setAuthTag(Buffer.from(j.tag, 'base64'));
-  return JSON.parse(Buffer.concat([d.update(Buffer.from(j.ct, 'base64')), d.final()]).toString('utf8'));
-}
-function enc(obj: unknown) {
-  const iv = crypto.randomBytes(12);
-  const c = crypto.createCipheriv('aes-256-gcm', key(), iv);
-  const ct = Buffer.concat([c.update(JSON.stringify(obj), 'utf8'), c.final()]);
-  return JSON.stringify({ v: 1, iv: iv.toString('base64'), tag: c.getAuthTag().toString('base64'), ct: ct.toString('base64') });
+function ipOf(req: Request): string {
+  return req.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || "unknown";
 }
 
-export async function GET() {
-  await connection();
+export async function GET(req: Request) {
   try {
-    let keys: Array<{ secret: number[]; pub: string }> = [];
-    try {
-      const r = await get(PATHNAME, { access: 'public', useCache: false });
-      if (r) {
-        const j = dec(await new Response(r.stream).text());
-        keys = Array.isArray(j.keys) ? j.keys : [];
-      }
-    } catch {
-      keys = [];
-    }
-    if (!keys.length) {
-      return NextResponse.json({ ok: false, error: 'fair 地址池补充中，请稍后重试' }, { status: 503 });
-    }
-    const [first, ...rest] = keys;
-    await put(PATHNAME, enc({ keys: rest }), {
-      access: 'public', addRandomSuffix: false, allowOverwrite: true,
+    const wallet = new URL(req.url).searchParams.get("wallet") ?? "";
+    new PublicKey(wallet);
+    return NextResponse.json(await issueMintChallenge(wallet), {
+      headers: { "cache-control": "no-store" },
     });
-    return NextResponse.json({ ok: true, secret: first.secret, publicKey: first.pub, remaining: rest.length });
+  } catch {
+    return NextResponse.json({ error: "无效钱包地址" }, { status: 400 });
+  }
+}
+
+export async function POST(req: Request) {
+  try {
+    const body = (await req.json()) as {
+      action?: "reserve" | "commit" | "release";
+      wallet?: string;
+      nonce?: string;
+      signature?: string;
+      leaseId?: string;
+    };
+    if (body.action === "commit" || body.action === "release") {
+      if (!body.leaseId) return NextResponse.json({ error: "缺少 leaseId" }, { status: 400 });
+      await finishMintLease(body.leaseId, body.action);
+      return NextResponse.json({ ok: true });
+    }
+    if (!body.wallet || !body.nonce || !body.signature) {
+      return NextResponse.json({ error: "签名租约参数不完整" }, { status: 400 });
+    }
+    const wallet = new PublicKey(body.wallet);
+    const message = `FAIR mint key lease\nWallet: ${body.wallet}\nNonce: ${body.nonce}\nExpires in 5 minutes`;
+    const valid = nacl.sign.detached.verify(
+      new TextEncoder().encode(message),
+      Buffer.from(body.signature, "base64"),
+      wallet.toBytes(),
+    );
+    if (!valid || !(await consumeMintChallenge(body.wallet, body.nonce))) {
+      return NextResponse.json({ error: "签名无效或挑战已过期" }, { status: 401 });
+    }
+    const lease = await reserveMint(body.wallet, ipOf(req));
+    const mint = Keypair.fromSecretKey(Uint8Array.from(lease.secret)).publicKey.toBase58();
+    return NextResponse.json(
+      { publicKey: mint, ...lease, remaining: await mintPoolSize() },
+      { headers: { "cache-control": "no-store" } },
+    );
   } catch (e) {
-    return NextResponse.json({ ok: false, error: String(e) }, { status: 500 });
+    return NextResponse.json({ error: (e as Error).message }, { status: 503 });
   }
 }

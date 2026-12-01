@@ -1,9 +1,11 @@
 import { NextResponse } from 'next/server';
-import { Connection, PublicKey } from '@solana/web3.js';
+import { Connection, PublicKey, type FetchFn } from '@solana/web3.js';
 import { DynamicBondingCurveClient } from '@meteora-ag/dynamic-bonding-curve-sdk';
 import { CpAmm } from '@meteora-ag/cp-amm-sdk';
 import { DEFAULT_NETWORK, NETWORKS, isNetworkId, type NetworkId } from '@/lib/networks';
 import { getSolUsd } from '@/lib/sol-usd';
+import { fetchMetadata } from '@/lib/safe-metadata-fetch';
+
 
 export const maxDuration = 30;
 
@@ -152,9 +154,10 @@ async function makeConnection(rpc: string): Promise<Connection> {
   if (!proxy) return new Connection(rpc, 'confirmed');
   const { ProxyAgent, fetch } = await import('undici');
   const dispatcher = new ProxyAgent(proxy);
+  const undiciFetch = fetch as unknown as FetchFn;
   return new Connection(rpc, {
     commitment: 'confirmed',
-    fetch: ((input: any, init: any) => fetch(input, { ...init, dispatcher })) as any,
+    fetch: (input, init) => undiciFetch(input, Object.assign({}, init, { dispatcher })),
   });
 }
 
@@ -203,9 +206,7 @@ function metadataFromMint(data: Buffer): { name: string; symbol: string; uri: st
 async function readMeta(uri: string): Promise<{ name: string; symbol: string; image: string }> {
   if (!uri) return { name: '', symbol: '', image: '' };
   try {
-    const res = await fetch(uri, { signal: AbortSignal.timeout(6000), cache: 'no-store' });
-    if (!res.ok) return { name: '', symbol: '', image: '' };
-    const j = (await res.json()) as { name?: string; symbol?: string; image?: string };
+    const j = (await fetchMetadata(uri)) as { name?: string; symbol?: string; image?: string };
     return { name: String(j.name ?? ''), symbol: String(j.symbol ?? ''), image: String(j.image ?? '') };
   } catch {
     return { name: '', symbol: '', image: '' };

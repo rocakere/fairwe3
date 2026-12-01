@@ -3,6 +3,8 @@ import fs from 'fs/promises';
 import path from 'path';
 import crypto from 'crypto';
 import { put } from '@vercel/blob';
+import { Redis } from '@upstash/redis';
+
 
 const EXT: Record<string, string> = {
   'image/png': 'png',
@@ -48,7 +50,14 @@ function sniff(buf: Buffer): 'png' | 'jpg' | 'webp' | 'gif' | null {
   return null;
 }
 
-const clip = (v: FormDataEntryValue | null, max: number) => String(v ?? '').slice(0, max);
+const clip = (v: FormDataEntryValue | null, max: number) => String(v ?? '').trim().slice(0, max);
+const safeLink = (v: FormDataEntryValue | null) => {
+  const value = clip(v, 200);
+  if (!value) return '';
+  const url = new URL(value);
+  if (url.protocol !== 'https:') throw new Error('external links must use HTTPS');
+  return url.toString();
+};
 
 const MIME: Record<string, string> = {
   png: 'image/png',
@@ -104,6 +113,14 @@ export async function POST(req: Request) {
     );
   }
 
+  if (process.env.UPSTASH_REDIS_REST_URL && process.env.UPSTASH_REDIS_REST_TOKEN) {
+    const redis = Redis.fromEnv();
+    const key = `fair:upload:rate:${ip}`;
+    const count = await redis.incr(key);
+    if (count === 1) await redis.expire(key, 3600);
+    if (count > 20) return NextResponse.json({ error: 'too many uploads, try again later' }, { status: 429 });
+  }
+
   const declared = Number(req.headers.get('content-length') || 0);
   if (declared && declared > MAX_BODY_BYTES) {
     return NextResponse.json({ error: 'request too large (max 3MB)' }, { status: 413 });
@@ -144,9 +161,9 @@ export async function POST(req: Request) {
       symbol: clip(form.get('symbol'), 16),
       description: clip(form.get('description'), 600),
       image,
-      website: clip(form.get('website'), 200),
-      twitter: clip(form.get('x'), 200),
-      telegram: clip(form.get('telegram'), 200),
+      website: safeLink(form.get('website')),
+      twitter: safeLink(form.get('x')),
+      telegram: safeLink(form.get('telegram')),
     };
     uri = await store(
       Buffer.from(JSON.stringify(meta, null, 2), 'utf8'),
