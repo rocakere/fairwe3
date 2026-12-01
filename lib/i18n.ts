@@ -51,8 +51,8 @@ const zh = {
     view: '浏览器查看',
 
     cards: [
-      { t: '税收返还', d: '税金按比例自动拆分到流动性、市场与分红钱包。' },
-      { t: '自动销毁', d: '按固定比例定时销毁，通缩节奏可控，全部链上可验证。' },
+      { t: '税收返还', d: '税金按比例自动按 40/30/20/10 拆分到销毁、分红、加池与运营四档。' },
+      { t: '自动销毁', d: '按固定比例回购并销毁 FAIR，通缩节奏可控，全部链上可验证。' },
       { t: '持币分红', d: '按 FAIR 持仓占比生成申领表，持币者在官网自行申领 SOL。' },
       { t: 'LP 永久锁定', d: '首发建池与后续加池的 LP 一律永久锁定在合约 PDA 中，无撤回、改配或转移流动性的可能。' },
       { t: '合约权限安全', d: '合约无增发，无冻结，无转账税。交易费率、分账比例、自动销毁、自动加池、LP 永久锁定、5% 预留与释放曲线均为编译期常量，链上无修改入口；唯一可变面是两个触发阈值与三个收款地址，只能由现任持有者签名调整（运营收款地址为 2/3 多签，支出须 2 人同意；见审计页逐条权限）。' },
@@ -245,8 +245,8 @@ const en: typeof zh = {
     view: 'View on explorer',
 
     cards: [
-      { t: 'Fee Recycling', d: 'Collected tax is auto-split to liquidity, marketing and the dividend wallet.' },
-      { t: 'Auto Burn', d: 'Timed burns at a fixed ratio keep deflation controllable and fully verifiable on chain.' },
+      { t: 'Fee Recycling', d: 'Collected tax is auto-split 40/30/20/10 across burn, dividends, liquidity and operations.' },
+      { t: 'Auto Burn', d: 'Buyback-and-burn at a fixed ratio keeps deflation controllable and fully verifiable on chain.' },
       { t: 'Holder Dividends', d: 'A Merkle claim table is built from FAIR holdings; holders claim their SOL on the site.' },
       { t: 'LP Locked Permanently', d: 'LP from the initial pool and every later top-up is permanently locked in a program PDA — liquidity can never be pulled, repriced or moved.' },
       { t: 'Contract Permission Safety', d: 'No minting, no freeze, no transfer tax. Fee rates, split ratios, auto-burn, auto liquidity top-up, permanent LP lock, the 5% reserve and its vesting curve are compile-time constants with no on-chain modification entry; the only mutable surface is two trigger thresholds and three receiving addresses, adjustable only by the current holder signing (the operations address is a 2-of-3 multisig, spending needs 2 signatures; see the audit page).' },
