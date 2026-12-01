@@ -1,20 +1,24 @@
 'use client';
+import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { dict, langFromPath } from '@/lib/i18n';
 import { REPO_CONTRACT, REPO_SITE } from '@/lib/repo';
 
 export default function Footer() {
   const pathname = usePathname() || '/';
-  const t = dict[langFromPath(pathname)].footer;
+  const lang = langFromPath(pathname);
+  const t = dict[lang].footer;
+  const [showDiscord, setShowDiscord] = useState(false);
+  const docsHref = lang === 'zh' ? '/zh/whitepaper' : '/whitepaper';
 
   return (
     <footer className="mt-20 border-t border-black/10 py-10 text-sm text-black/50">
       <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-4 px-6 md:flex-row">
         <div>{t.tagline}</div>
-        <div className="flex gap-6">
+        <div className="flex flex-wrap items-center gap-6">
           <a href={REPO_CONTRACT} target="_blank" rel="noopener noreferrer" className="hover:text-purple-700">{t.contractRepo}</a>
           <a href={REPO_SITE} target="_blank" rel="noopener noreferrer" className="hover:text-purple-700">{t.siteRepo}</a>
-          <span className="cursor-not-allowed text-black/30">{t.docs}</span>
+          <a href={docsHref} className="hover:text-purple-700">{t.docs}</a>
           <a
             href="https://x.com/fairbackers"
             target="_blank"
@@ -26,10 +30,17 @@ export default function Footer() {
             </svg>
             {t.x}
           </a>
-          <span className="cursor-not-allowed text-black/30">{t.discord}</span>
+          <button type="button" onClick={() => setShowDiscord((v) => !v)} className="hover:text-purple-700">{t.discord}</button>
         </div>
         <div className="text-xs text-black/40">{t.risk}</div>
       </div>
+      {showDiscord && (
+        <div className="mx-auto mt-4 max-w-7xl px-6 text-center text-xs text-black/60">
+          {lang === 'zh'
+            ? 'Discord 社区正在筹备中，当前请通过 X @fairbackers 关注最新动态。'
+            : 'Discord community is coming soon. Follow us on X @fairbackers for updates.'}
+        </div>
+      )}
       <div className="mx-auto mt-6 flex max-w-7xl flex-col items-center gap-1 border-t border-black/10 pt-6 text-xs text-black/40 md:flex-row md:justify-center md:gap-6">
         <span>{t.dev}</span>
         <span>{t.contact}</span>
