@@ -191,6 +191,29 @@ function ZhBody() {
         <div className="font-mono">grep -n &quot;require_keys_eq!(&quot; programs/flp-treasury/src/lib.rs　# 每个 set_* 都由 require_keys_eq! 卡签名</div>
       </div>
 
+      <h2 className="mt-12 text-xl font-bold text-black">七、带外锚（Arweave 永久 manifest）</h2>
+      <div className="mt-4 space-y-3 text-sm leading-7 text-black/70">
+        <p>
+          官网与 DNS 都可能被劫持，但 Arweave 上的这份 manifest 永久、不可改。签名前请把钱包弹窗里的程序 ID 与 manifest 中的
+          <span className="font-mono"> program_id </span>核对；不一致就停止签名。
+        </p>
+        <div className="space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
+          <div>
+            永久地址：
+            <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/CsaxNDReYrAEVsnwHvv8yh1LV7BR5XNj3XE1RMNf6q3W" target="_blank" rel="noopener noreferrer">
+              https://arweave.net/CsaxNDReYrAEVsnwHvv8yh1LV7BR5XNj3XE1RMNf6q3W
+            </a>
+          </div>
+          <div>备用网关：<span className="break-all font-mono">https://gateway.irys.xyz/CsaxNDReYrAEVsnwHvv8yh1LV7BR5XNj3XE1RMNf6q3W</span></div>
+          <div>manifest sha256：<span className="break-all font-mono">35360900a58a9b3dd76a3fd05071bbd34a084fb8d656dbf8d0498b9438e9c2f9</span></div>
+          <div>当前锚定网络：devnet（含 program / mint / config / stats / 构建哈希 / commit / verify PDA）。主网 manifest 在主网发射时以同一脚本重新发布，本页同步更新。</div>
+        </div>
+        <p>
+          另有代码层防线：页面每次加载都由 PROGRAM_ID 现场推导 config/stats PDA，与配置值及链上 owner 比对；任何不一致会全站红条并停止一切签名交互。
+          该防线能自曝单个地址被篡改；PROGRAM_ID 被整体替换的情形由本带外锚兜底。
+        </p>
+      </div>
+
       <p className="mt-10 text-xs leading-6 text-black/40">
         安全问题请通过 @rocake118（Telegram）提交；核实后按严重等级给付赏金。本页内容随每次代码与链上状态变化更新，以本页与 GitHub 仓库的 commit 为准。
       </p>
@@ -306,6 +329,29 @@ function EnBody() {
         <div className="font-mono">solana-verify get-program-hash -u devnet HC1ts…Nzy4　# expect 0b7caaaf…</div>
         <div className="font-mono">grep -c &quot;    pub fn &quot; programs/flp-treasury/src/lib.rs　# expect 27</div>
         <div className="font-mono">grep -n &quot;require_keys_eq!(&quot; programs/flp-treasury/src/lib.rs　# every set_* is signature-gated</div>
+      </div>
+
+      <h2 className="mt-12 text-xl font-bold text-black">7. Out-of-Band Anchor (permanent Arweave manifest)</h2>
+      <div className="mt-4 space-y-3 text-sm leading-7 text-black/70">
+        <p>
+          The website and DNS can both be hijacked; this manifest on Arweave cannot be changed or removed. Before signing, compare the program ID in your wallet popup with
+          <span className="font-mono"> program_id </span>in the manifest; stop if they differ.
+        </p>
+        <div className="space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
+          <div>
+            Permanent URL:{' '}
+            <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/CsaxNDReYrAEVsnwHvv8yh1LV7BR5XNj3XE1RMNf6q3W" target="_blank" rel="noopener noreferrer">
+              https://arweave.net/CsaxNDReYrAEVsnwHvv8yh1LV7BR5XNj3XE1RMNf6q3W
+            </a>
+          </div>
+          <div>Mirror gateway: <span className="break-all font-mono">https://gateway.irys.xyz/CsaxNDReYrAEVsnwHvv8yh1LV7BR5XNj3XE1RMNf6q3W</span></div>
+          <div>manifest sha256: <span className="break-all font-mono">35360900a58a9b3dd76a3fd05071bbd34a084fb8d656dbf8d0498b9438e9c2f9</span></div>
+          <div>Anchored network today: devnet (program / mint / config / stats / build hash / commit / verify PDA). The mainnet manifest is republished with the same script at mainnet launch; this page updates accordingly.</div>
+        </div>
+        <p>
+          A code-layer guard runs on every page load: config/stats PDAs are derived on the fly from PROGRAM_ID and compared against the configured values and the on-chain owner; any mismatch shows a site-wide red banner and disables all signing.
+          It self-exposes single-address tampering; wholesale PROGRAM_ID replacement is covered by this out-of-band anchor.
+        </p>
       </div>
 
       <p className="mt-10 text-xs leading-6 text-black/40">

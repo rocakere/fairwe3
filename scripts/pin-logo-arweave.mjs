@@ -38,7 +38,9 @@ if (balance.lt(price)) {
   const { Connection, PublicKey, Keypair, SystemProgram, Transaction } = await import('@solana/web3.js');
   const conn = new Connection('https://api.mainnet-beta.solana.com', 'confirmed');
   const payer = Keypair.fromSecretKey(secret);
-  const DEPOSIT = new PublicKey('DHyDV2ZjN3rB6qNGXS48dP5onfbZd3fAEz6C5HJwSqRD');
+  // deposit address must come from the node's /info (it rotates; hardcoding loses funds)
+  const info = await (await fetch('https://uploader.irys.xyz/info')).json();
+  const DEPOSIT = new PublicKey(info.addresses.solana);
   const wallet = await conn.getBalance(payer.publicKey);
   const need = price.minus(balance);
   console.log('wallet_lamports=', wallet, 'need_atomic=', need.toString());

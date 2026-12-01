@@ -35,7 +35,7 @@ const disc = (name: string) =>
 export default function DividendClaim({ lang }: { lang: Lang }) {
   const { connection } = useConnection();
   const { publicKey, sendTransaction } = useWallet();
-  const { network } = useNetwork();
+  const { network, guard, guardDetail } = useNetwork();
   const [info, setInfo] = useState<ClaimInfo | null>(null);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
@@ -53,6 +53,7 @@ export default function DividendClaim({ lang }: { lang: Lang }) {
   useEffect(() => { load(); }, [load]);
 
   const claim = async () => {
+    if (guard === 'tampered') { setMsg(`地址校验失败，已停止签名 / address verification failed: ${guardDetail}`); return; }
     if (!publicKey || !info?.amount || !info.proof || info.round === null || !info.programId) return;
     setBusy(true); setMsg('');
     try {

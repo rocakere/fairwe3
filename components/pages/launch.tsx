@@ -11,7 +11,7 @@ type Stage = 'upload' | LaunchStep;
 
 export default function LaunchContent({ lang }: { lang: Lang }) {
   const t = dict[lang].launch;
-  const { network } = useNetwork();
+  const { network, guard, guardDetail } = useNetwork();
   const { connection } = useConnection();
   const { connected, publicKey, signTransaction } = useWallet();
   const fileRef = useRef<HTMLInputElement>(null);
@@ -69,6 +69,7 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
     setError('');
     if (!connected || !publicKey || !signTransaction) return setError(t.alertConnect);
     if (!network.programId) return setError(t.alertNoProgram.replace('{net}', network.label));
+    if (guard === 'tampered') return setError(`地址校验失败，已停止签名 / address verification failed: ${guardDetail}`);
     if (!form.name.trim() || !form.symbol.trim()) return setError(t.alertName);
     if (!form.image) return setError(t.alertImage);
     if (form.taxDestination === 'program') {

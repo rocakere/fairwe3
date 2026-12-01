@@ -1,0 +1,20 @@
+{
+  "schema": "fair-out-of-band-anchor/v1",
+  "project": "FAIR (flp-treasury) fair-launch protocol",
+  "domain": "https://fairbackers.com",
+  "network": "devnet",
+  "program_id": "HC1tsAyxoFKbtP1J4zXqHFHyC6QZkLYw4MVPAqp7Nzy4",
+  "mother_mint": "GNoQQpRDRstoAtRehm5FTCpoKpyEZoFGP4o11VXRxAon",
+  "config_pda": "DMcjNhuWQMcZPyoymhwTuPH2xmhjVNC1qvgKApky5bke",
+  "stats_pda": "zbcddt9CA8kttu7ZDaRDaicTDh568ivGzRrJT3YYThh",
+  "executable_hash": "0b7caaafdf757ea4699ac917d78191a9537b144a214b111116b6be0031368db5",
+  "build_sha256": "A7AF1578EAC27A89F797728266C85E3896DCC116EE18AFCAEEAB6DFADCC9448C",
+  "source_commit": "ea99a55",
+  "verify_pda": "9gFyXVXy4GdLPQWHA9KawFWgZJqhTxKCnUG8yF6dwBbc",
+  "upgrade_tx": "brzGwpAu5X48oGJgaQSj1rRojdSuQBf2gNdoXAw43xYpYki9Mm5knaZQm75dzWhD3RPAuvE6ycmDVrNnFdguDZA",
+  "logo_arweave": "https://arweave.net/2fE6AzPyhF7j4MHZ8QSNhcVNzpVHMLp5NwJatEbsUPQt",
+  "source_repo": "https://github.com/rocakere/flp-treasury-public",
+  "site_repo": "https://github.com/rocakere/flp-backers",
+  "published_at": "2026-12-01T01:42:40.970Z",
+  "usage": "Before signing, compare the program ID shown in your wallet popup with program_id in this manifest. This document is permanent and immutable on Arweave; if the website or DNS is ever compromised, this anchor remains the source of truth."
+}

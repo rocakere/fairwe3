@@ -8,12 +8,16 @@ import { SolflareWalletAdapter } from '@solana/wallet-adapter-solflare';
 import { useStandardWalletAdapters } from '@solana/wallet-standard-wallet-adapter-react';
 import '@solana/wallet-adapter-react-ui/styles.css';
 import { DEFAULT_NETWORK, getNetwork, isNetworkId, type NetworkId, type NetworkInfo } from '@/lib/networks';
+import { verifyNetwork, type GuardState } from '@/lib/chain-guard';
 
 const STORAGE_KEY = 'flp.network';
 
 type NetworkContextValue = {
   network: NetworkInfo;
   setNetwork: (id: NetworkId) => void;
+  /** 地址自校验（第 2 层）：tampered 时签名入口必须停交互 */
+  guard: GuardState;
+  guardDetail: string;
 };
 
 const NetworkContext = createContext<NetworkContextValue | null>(null);
@@ -44,6 +48,23 @@ export function SolanaProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const network = useMemo(() => getNetwork(netId), [netId]);
+
+  // 第 2 层：每次切网都现场推导 PDA 并回链比对；tampered = 红条 + 停交互
+  const [guard, setGuard] = useState<GuardState>('checking');
+  const [guardDetail, setGuardDetail] = useState('');
+  useEffect(() => {
+    let cancelled = false;
+    setGuard('checking');
+    setGuardDetail('');
+    verifyNetwork(network).then((r) => {
+      if (cancelled) return;
+      setGuard(r.state);
+      setGuardDetail(r.detail);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [network]);
 
   // 只保留真正装了插件的旧版适配器，未安装的不列出来，避免点击后抛 WalletNotReadyError
   const legacyWallets = useMemo(() => {
@@ -92,7 +113,7 @@ export function SolanaProvider({ children }: { children: ReactNode }) {
   );
 
   return (
-    <NetworkContext.Provider value={{ network, setNetwork }}>
+    <NetworkContext.Provider value={{ network, setNetwork, guard, guardDetail }}>
       {/* key 让连接跟着网络整体重建，避免旧连接残留；
           disableRetryOnRateLimit：公共 RPC 429 时快速报错而不是无限重试卡"处理中" */}
       <ConnectionProvider
@@ -101,7 +122,18 @@ export function SolanaProvider({ children }: { children: ReactNode }) {
         config={{ commitment: 'confirmed', disableRetryOnRateLimit: true }}
       >
         <WalletProvider wallets={wallets} autoConnect>
-          <WalletModalProvider>{children}</WalletModalProvider>
+          <WalletModalProvider>
+            {guard === 'tampered' && (
+              <div className="sticky top-0 z-[100] border-b-2 border-red-600 bg-red-600 px-4 py-3 text-center text-sm font-bold leading-6 text-white">
+                ⚠ 地址校验失败：页面合约地址与链上推导不一致，已停止一切签名交互。请勿签名，并到审计页核对 Arweave 带外锚。
+                <div className="mt-1 break-all font-mono text-xs font-normal text-red-100">{guardDetail}</div>
+                <div className="mt-1 text-xs font-normal text-red-100">
+                  Address verification failed: on-chain derivation does not match this page. All signing is disabled. Check the out-of-band anchor on the Audit page.
+                </div>
+              </div>
+            )}
+            {children}
+          </WalletModalProvider>
         </WalletProvider>
       </ConnectionProvider>
     </NetworkContext.Provider>
