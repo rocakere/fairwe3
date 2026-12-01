@@ -1,5 +1,46 @@
 import { dict, type Lang } from '@/lib/i18n';
 
+function renderTable(block: string, key: number) {
+  const rows = block
+    .trim()
+    .split('\n')
+    .map((line) => line.trim())
+    .filter(Boolean)
+    .map((line) => line.replace(/^\||\|$/g, '').split('|').map((c) => c.trim()))
+    .filter((cells) => !cells.every((c) => /^:?-{2,}:?$/.test(c)));
+
+  const [head, ...body] = rows;
+  if (!head) return null;
+
+  return (
+    <div key={key} className="overflow-x-auto py-2">
+      <table className="w-full border-collapse text-left text-xs sm:text-sm">
+        <thead>
+          <tr>
+            {head.map((c, i) => (
+              <th key={i} className="border-b border-black/15 px-2 py-2 font-semibold text-black/80">
+                {c}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {body.map((r, ri) => (
+            <tr key={ri}>
+              {r.map((c, ci) => (
+                <td key={ci} className="border-b border-black/5 px-2 py-1.5">
+                  {c}
+                </td>
+              ))}
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
+}
+
+
 export default function HelpPage({ lang }: { lang: Lang }) {
   const t = dict[lang].help;
 
@@ -15,9 +56,7 @@ export default function HelpPage({ lang }: { lang: Lang }) {
               {i + 1}. {f.q}
             </h2>
             <div className="mt-2 space-y-2 text-sm leading-6 text-black/60">
-              {f.a.split('\n\n').map((para, j) => (
-                <p key={j}>{para}</p>
-              ))}
+              {f.a.split('\n\n').map((para, j) => (para.trimStart().startsWith('|') ? renderTable(para, j) : <p key={j}>{para}</p>))}
             </div>
           </div>
         ))}

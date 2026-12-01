@@ -138,6 +138,10 @@ const zh = {
         a: '两段费率均在成交时于 SOL 一侧结算，钱包互转免费（无转账税）。\n\n子币：曲线阶段费率 1.5%，其中 20%（0.3%）由 Meteora/DBC 收取，80%（1.2%）作为协议收入按 85/10/5 分配；迁移到 DAMM 池后费率 0.5%，其中 20%（0.1%）归 Meteora，80%（0.4%）作为协议收入同样按 85/10/5 分配。\n\nFAIR：曲线阶段费率 1.5%，其中 20%（0.3%）由 Meteora/DBC 收取，80%（1.2%）作为协议收入按 4:3:2:1 分配；迁移到 DAMM 池后费率 0.5%，其中 20%（0.1%）归 Meteora，80%（0.4%）作为协议收入同样按 4/3/2/1 分配。\n\n即曲线阶段单程 1.5%、往返 3%，迁移后单程 0.5%、往返 1%，另加正常滑点。',
       },
       {
+        q: '在平台发币是怎样收费的？创建者能拿到什么？',
+        a: '发币环节 0 手续费：合约里没有任何 launch fee 指令，DBC 建池也不收平台费。链上实际支付的只是账户租金——mint 账户约 0.001385 SOL、DBC 池账户约 0.001421 SOL、两个代币账户约 0.000754 与 0.000767 SOL、注册用 token_config 约 0.000896 SOL，加交易费 0.00001 SOL，合计约 0.0052 SOL；这笔钱锁在账户里，不是平台收走。钱包里 0.01 SOL 就够发一个币，如果发射时顺手做了首笔买入，再按买入金额另算。\n\n创建者的收入如下表（单位 SOL，按默认通道，85% 结算给创作者钱包）。\n\n| 阶段 | 成交量 | 手续费合计 | Meteora | 协议金库 | 创作者收益 | 累计 |\n| --- | --- | --- | --- | --- | --- | --- |\n| 曲线（到迁移） | 394 | 5.91 | 1.18 | 4.73 | 4.02 | 4.02 |\n| 迁移后 | 1,000 | 5.00 | 1.00 | 4.00 | 3.40 | 7.42 |\n| 迁移后 | 5,000 | 25.00 | 5.00 | 20.00 | 17.00 | 24.42 |\n| 迁移后 | 10,000 | 50.00 | 10.00 | 40.00 | 34.00 | 58.42 |\n| 迁移后 | 50,000 | 250.00 | 50.00 | 200.00 | 170.00 | 228.42 |',
+      },
+      {
         q: '费用什么时候会被卖出？',
         a: '费用从来不需要卖出。成交费在成交那一刻就在 SOL 一侧结算，进金库的本身就是 SOL；分红与运营为纯 SOL 转账，销毁与加池则用 SOL 在池内买入 FAIR（只买不卖），协议从不把任何代币卖成 SOL。因此不存在可被狙击的砸盘时点，也没有 TWAP 拆单这一步。',
       },
@@ -326,6 +330,10 @@ const en: typeof zh = {
       {
         q: 'How is the trading fee charged and allocated?',
         a: 'Both fee regimes settle on the SOL side at the moment of the trade; wallet-to-wallet transfers are free (no transfer tax).\n\nChild tokens: curve stage 1.5%, of which 20% (0.3%) goes to Meteora/DBC and 80% (1.2%) is protocol revenue split 85/10/5. After migration to the DAMM pool: 0.5%, of which 20% (0.1%) goes to Meteora and 80% (0.4%) is protocol revenue, again split 85/10/5.\n\nFAIR: curve stage 1.5%, of which 20% (0.3%) goes to Meteora/DBC and 80% (1.2%) is protocol revenue split 4:3:2:1. After migration: 0.5%, of which 20% (0.1%) goes to Meteora and 80% (0.4%) is protocol revenue, again split 4/3/2/1.\n\nThat is 1.5% one-way (3% round trip) on the curve and 0.5% one-way (1% round trip) after migration, plus normal slippage.',
+      },
+      {
+        q: 'How much does it cost to launch a token, and what does the creator earn?',
+        a: 'Launching costs nothing: the contract has no launch-fee instruction and DBC charges no platform fee for creating the pool. What you actually pay on-chain is account rent — about 0.001385 SOL for the mint, 0.001421 SOL for the DBC pool, 0.000754 and 0.000767 SOL for the two token accounts, 0.000896 SOL for the token_config registration, plus 0.00001 SOL in transaction fees, roughly 0.0052 SOL in total. That SOL stays locked in your accounts and is not taken by the platform. 0.01 SOL in the wallet is enough to launch; an optional first buy at launch is charged on top at whatever amount you choose.\n\nCreator earnings are below (in SOL, default channel, 85% settled to the creator wallet).\n\n| Stage | Volume | Fees | Meteora | Protocol | Creator | Cumulative |\n| --- | --- | --- | --- | --- | --- | --- |\n| Curve (to migration) | 394 | 5.91 | 1.18 | 4.73 | 4.02 | 4.02 |\n| After migration | 1,000 | 5.00 | 1.00 | 4.00 | 3.40 | 7.42 |\n| After migration | 5,000 | 25.00 | 5.00 | 20.00 | 17.00 | 24.42 |\n| After migration | 10,000 | 50.00 | 10.00 | 40.00 | 34.00 | 58.42 |\n| After migration | 50,000 | 250.00 | 50.00 | 200.00 | 170.00 | 228.42 |',
       },
       {
         q: 'When does the fee get sold?',
