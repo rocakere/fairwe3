@@ -27,7 +27,7 @@ export function middleware(req: NextRequest) {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob: https:",
     "font-src 'self' data:",
-    `connect-src 'self' https://api.devnet.solana.com https://api.mainnet-beta.solana.com https://lite-api.jup.ag https://quote-api.jup.ag https://arweave.net https://*.public.blob.vercel-storage.com wss://api.devnet.solana.com wss://api.mainnet-beta.solana.com ${rpcOrigin}`.trim(),
+    `connect-src 'self' https://api.devnet.solana.com https://api.mainnet-beta.solana.com https://devnet.helius-rpc.com https://*.helius-rpc.com https://lite-api.jup.ag https://quote-api.jup.ag https://arweave.net https://*.public.blob.vercel-storage.com wss://api.devnet.solana.com wss://api.mainnet-beta.solana.com wss://devnet.helius-rpc.com wss://*.helius-rpc.com ${rpcOrigin}`.trim(),
     "object-src 'none'",
     "base-uri 'self'",
     "form-action 'self'",
