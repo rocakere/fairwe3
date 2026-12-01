@@ -114,12 +114,11 @@ export function SolanaProvider({ children }: { children: ReactNode }) {
 
   return (
     <NetworkContext.Provider value={{ network, setNetwork, guard, guardDetail }}>
-      {/* key 让连接跟着网络整体重建，避免旧连接残留；
-          disableRetryOnRateLimit：公共 RPC 429 时快速报错而不是无限重试卡"处理中" */}
+      {/* key 让连接跟着网络整体重建，避免旧连接残留 */}
       <ConnectionProvider
         key={network.id}
         endpoint={network.rpc}
-        config={{ commitment: 'confirmed', disableRetryOnRateLimit: true }}
+        config={{ commitment: 'confirmed' }}
       >
         <WalletProvider wallets={wallets} autoConnect>
           <WalletModalProvider>
