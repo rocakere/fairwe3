@@ -15,17 +15,12 @@ import {
   createAssociatedTokenAccountInstruction,
   getAssociatedTokenAddressSync,
 } from '@solana/spl-token';
-import { createInitializeInstruction } from '@solana/spl-token-metadata';
 import { createHash } from 'crypto';
 
-const ASSOC = new PublicKey('ATokenGPvbdGVxr1b2hvZbsiqW5xWH25efTNsLJA8knL');
 const WSOL_MINT = new PublicKey('So11111111111111111111111111111111111111112');
 
-/** 元数据存在 mint 自己的 Token-2022 Metadata 扩展里（旧版 Metaplex 不支持 Token-2022 mint）。 */
-const META_BUFFER_LAMPORTS = 10_000_000; // 0.01 SOL，给 metadata 扩展 realloc 留租金
-
-/** Fixed launch parameters: 9 decimals, supply 1,000,000,000. */
-export const LAUNCH_DECIMALS = 9;
+/** Default for local no-DBC mode. Real launches read decimals from the DBC config. */
+export const LAUNCH_DECIMALS = 6;
 export const LAUNCH_SUPPLY = 1_000_000_000;
 /**
  * The 0.5% is a **trading fee**, not a transfer fee: it is taken by the DBC curve and by the
@@ -35,24 +30,6 @@ export const LAUNCH_SUPPLY = 1_000_000_000;
  */
 export const LAUNCH_FEE_BPS = 0;
 
-// 浏览器里的 Buffer 是旧版 polyfill，没有 writeBigUInt64LE / writeUInt16LE 这类实例方法
-// （Node 有，所以本地 harness 能跑通、一站到页面上就报 "b.writeBigUInt64LE is not a function"）。
-// 这里统一改用 Uint8Array + DataView 写小端整数，不依赖 Buffer 的写方法。
-const u32le = (n: number) => {
-  const b = new Uint8Array(4);
-  new DataView(b.buffer, b.byteOffset, b.byteLength).setUint32(0, n, true);
-  return b;
-};
-const u16le = (n: number) => {
-  const b = new Uint8Array(2);
-  new DataView(b.buffer, b.byteOffset, b.byteLength).setUint16(0, n, true);
-  return b;
-};
-const u64le = (v: bigint) => {
-  const b = new Uint8Array(8);
-  new DataView(b.buffer, b.byteOffset, b.byteLength).setBigUint64(0, v, true);
-  return b;
-};
 const ixDisc = (name: string) =>
   Buffer.from(createHash('sha256').update(`global:${name}`).digest().subarray(0, 8));
 
@@ -60,7 +37,9 @@ export type LaunchParams = {
   name: string;
   symbol: string;
   uri: string;
-  taxDest: 0 | 1;
+  taxDest: 0 | 1 | 2;
+  /** Reserved through a wallet-signature challenge and an atomic Upstash lease. */
+  mintLease: { secret: number[]; leaseId: string };
   /** 第三出口（决策 2）：85% 定向到创作者程序持有账户；发射后一次性 set_token_fee_route，不可逆。空 = 不绑。 */
   feeRouteDest?: string;
   /** 首次买入（SOL）。0 = 不买；与建池在同一笔交易内原子执行。 */
@@ -94,13 +73,7 @@ export async function launchToken(
   params: LaunchParams,
 ): Promise<LaunchResult> {
   const programId = new PublicKey(params.programId);
-  // Vanity mint: every platform-launched token's mint address ends with "fair".
-  // The keypair comes from the pre-ground pool (server-side grinder refills it);
-  // no contract change — the mint address is chosen off-chain here.
-  const mkRes = await fetch('/api/mint-keypair', { cache: 'no-store' });
-  if (!mkRes.ok) throw new Error('fair 地址池补充中，请稍后重试');
-  const mk = (await mkRes.json()) as { secret: number[]; publicKey: string };
-  const mintKp = Keypair.fromSecretKey(Uint8Array.from(mk.secret));
+  const mintKp = Keypair.fromSecretKey(Uint8Array.from(params.mintLease.secret));
   if (!mintKp.publicKey.toBase58().endsWith('fair')) throw new Error('mint 后缀校验失败');
   const [tokenConfig] = PublicKey.findProgramAddressSync(
     [Buffer.from('token_cfg'), mintKp.publicKey.toBuffer()],
@@ -133,18 +106,20 @@ export async function launchToken(
       keys: [
         { pubkey: payer, isSigner: true, isWritable: true },
         { pubkey: mintKp.publicKey, isSigner: false, isWritable: false },
-        { pubkey: payer, isSigner: false, isWritable: false },
+        { pubkey: payer, isSigner: true, isWritable: false },
         { pubkey: tokenConfig, isSigner: false, isWritable: true },
         { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
       ],
-      data: Buffer.concat([
-        ixDisc('init_token_config'),
-        new Uint8Array([params.taxDest]),
-        u16le(LAUNCH_FEE_BPS),
-        u64le(0n),
-      ]),
+      data: Buffer.concat([ixDisc('init_token_config'), new Uint8Array([params.taxDest])]),
     });
-  let registeredInline = false;
+  const existingConfig = await connection.getAccountInfo(tokenConfig, 'confirmed');
+  if (existingConfig) {
+    if (!existingConfig.owner.equals(programId) || existingConfig.data.length < 73 || !payer.toBuffer().equals(existingConfig.data.subarray(40, 72))) {
+      throw new Error('该 mint 的 token_config 已被其他 creator 登记，已停止以保护费用归属');
+    }
+    if (existingConfig.data[72] !== params.taxDest) throw new Error('该 mint 已登记不同的 85% 出口，请恢复原选项后续跑');
+  }
+  let registered = existingConfig !== null;
   let signature = '';
   let pool: string | undefined;
   let buySignature: string | undefined;
@@ -165,43 +140,87 @@ export async function launchToken(
     // 建池与首买同一笔成交，池价还是开盘价，没有可被抢跑的窗口
     // `as unknown as` 只用来桥接 BN 在 anchor 的 CommonJS 导出与 SDK 的 .d.ts 类型，
     // 运行时就是同一个 BN。
-    const tx = await dbc.creator.createPoolWithFirstBuy({
-      createPoolParam: {
-        name: params.name,
-        symbol: params.symbol,
-        uri: params.uri,
-        payer,
-        poolCreator: payer,
-        config: dbcConfig,
-        baseMint: mintKp.publicKey,
-      },
-      firstBuyParam: devBuyLamports > 0
-        ? ({
-            buyer: payer,
-            receiver: payer,
-            buyAmount: new BN(devBuyLamports),
-            minimumAmountOut: new BN(0),
-            referralTokenAccount: null,
-          } as unknown as Parameters<typeof dbc.creator.createPoolWithFirstBuy>[0]['firstBuyParam'])
-        : undefined,
-    });
-    await prepareTransaction(connection, tx, payer);
-    // 原子化：DBC 的 CPI 先创建 mint，同一笔里随后的 init_token_config 读到的就是它。
-    // 交易逼近 1232 字节上限时退回分开发送（功能优先），返回结果里 registeredInline=false。
-    const probeLen = Buffer.from(tx.serializeMessage()).length;
-    if (probeLen + 110 <= 1232) {
-      tx.add(initTokenConfigIx);
-      registeredInline = true;
-    }
-    // DBC 建池指令把 baseMint 列为 signer（createAccount 需要新账户签名），
-    // mint 私钥只在本地，必须在这笔交易里补签名，否则 serialize 报 Missing signature。
-    tx.partialSign(mintKp);
-    const signed = await signTransaction(tx);
-    const sig = await connection.sendRawTransaction(signed.serialize(), { maxRetries: 3 });
-    await confirmByPolling(connection, sig);
-    signature = sig;
-    buySignature = sig;
     pool = dbcSdk.deriveDbcPoolAddress(WSOL_MINT, mintKp.publicKey, dbcConfig).toBase58();
+    const poolAlreadyExists = await connection.getAccountInfo(new PublicKey(pool), 'confirmed');
+    if (poolAlreadyExists) {
+      if (!registered) {
+        params.onStep?.('register');
+        const registerTx = new Transaction().add(initTokenConfigIx);
+        await prepareTransaction(connection, registerTx, payer);
+        const signedRegister = await signTransaction(registerTx);
+        const registerSig = await connection.sendRawTransaction(signedRegister.serialize(), { maxRetries: 3 });
+        await confirmByPolling(connection, registerSig);
+        registered = true;
+      }
+    } else {
+      let tx = await dbc.creator.createPoolWithFirstBuy({
+        createPoolParam: {
+          name: params.name,
+          symbol: params.symbol,
+          uri: params.uri,
+          payer,
+          poolCreator: payer,
+          config: dbcConfig,
+          baseMint: mintKp.publicKey,
+        },
+        firstBuyParam: devBuyLamports > 0
+          ? ({
+              buyer: payer,
+              receiver: payer,
+              buyAmount: new BN(devBuyLamports),
+              minimumAmountOut: new BN(0),
+              referralTokenAccount: null,
+            } as unknown as Parameters<typeof dbc.creator.createPoolWithFirstBuy>[0]['firstBuyParam'])
+          : undefined,
+      });
+      await prepareTransaction(connection, tx, payer);
+      // 方案②：交易超限时把首买拆出去单独发，保证「建池 + 登记」永远原子内联。
+      // 登记指令要求 mint 已存在（InterfaceAccount<Mint>），绝不能在建池之前单独发登记。
+      let splitBuy = false;
+      if (Buffer.from(tx.serializeMessage()).length + (registered ? 0 : 90) > 1232 && devBuyLamports > 0) {
+        tx = await dbc.creator.createPoolWithFirstBuy({
+          createPoolParam: {
+            name: params.name,
+            symbol: params.symbol,
+            uri: params.uri,
+            payer,
+            poolCreator: payer,
+            config: dbcConfig,
+            baseMint: mintKp.publicKey,
+          },
+          firstBuyParam: undefined,
+        });
+        await prepareTransaction(connection, tx, payer);
+        splitBuy = true;
+      }
+      if (!registered) {
+        if (Buffer.from(tx.serializeMessage()).length + 90 > 1232) throw new Error('建池交易超限，无法原子登记，请重试');
+        tx.add(initTokenConfigIx);
+        registered = true;
+      }
+      tx.partialSign(mintKp);
+      const signed = await signTransaction(tx);
+      const sig = await connection.sendRawTransaction(signed.serialize(), { maxRetries: 3 });
+      await confirmByPolling(connection, sig);
+      signature = sig;
+      buySignature = splitBuy ? undefined : sig;
+      if (splitBuy) {
+        // 池已确认存在，单独补首买（swapBaseForQuote=false = 用 SOL 买币）
+        const buyTx = await dbc.pool.swap({
+          owner: payer,
+          pool: new PublicKey(pool),
+          amountIn: new BN(devBuyLamports),
+          minimumAmountOut: new BN(0),
+          swapBaseForQuote: false,
+          referralTokenAccount: null,
+        } as unknown as Parameters<typeof dbc.pool.swap>[0]);
+        await prepareTransaction(connection, buyTx, payer);
+        const signedBuy = await signTransaction(buyTx);
+        const sigBuy = await connection.sendRawTransaction(signedBuy.serialize(), { maxRetries: 3 });
+        await confirmByPolling(connection, sigBuy);
+        buySignature = sigBuy;
+      }
+    }
 
     // ---- 把曲线 creator 转给 token_config PDA ----
     // 迁移前后所有 creator 交易费都只能由这个 PDA 自签领取（claim_token_curve_fee /
@@ -210,81 +229,101 @@ export async function launchToken(
     // set_token_curve（把曲线 pin 进 token_config）只有 distributor 能调，由后台 keeper 补，
     // 不在用户这笔里。
     try {
-      const transferTx = await dbc.creator.transferPoolCreator({
-        pool: new PublicKey(pool),
-        creator: payer,
-        newCreator: tokenConfig,
-      });
-      await prepareTransaction(connection, transferTx, payer);
-      const signedTc = await signTransaction(transferTx);
-      const sigTc = await connection.sendRawTransaction(signedTc.serialize(), { maxRetries: 3 });
-      await confirmByPolling(connection, sigTc);
+      const poolData = await connection.getAccountInfo(new PublicKey(pool), 'confirmed');
+      if (!poolData || poolData.data.length < 136) throw new Error('DBC pool 数据不可读');
+      const currentCreator = new PublicKey(poolData.data.subarray(104, 136));
+      if (!currentCreator.equals(tokenConfig)) {
+        if (!currentCreator.equals(payer)) throw new Error('pool creator 已属于其他地址，无法续跑');
+        const transferTx = await dbc.creator.transferPoolCreator({
+          pool: new PublicKey(pool),
+          creator: payer,
+          newCreator: tokenConfig,
+        });
+        await prepareTransaction(connection, transferTx, payer);
+        const signedTc = await signTransaction(transferTx);
+        const sigTc = await connection.sendRawTransaction(signedTc.serialize(), { maxRetries: 3 });
+        await confirmByPolling(connection, sigTc);
+      }
 
-      // ---- 把曲线 pin 进 token_config（bind_token_curve，permissionless）----
-      // creator 已转给 token_config PDA，此时绑定四项校验全过。不绑的话每枚新币的
-      // claim_token_curve_fee 第一句就 BadConfig，85/10/5 一分钱领不出（决策 13）。
-      const bindIx = new TransactionInstruction({
-        programId,
-        keys: [
-          { pubkey: mintKp.publicKey, isSigner: false, isWritable: false },
-          { pubkey: tokenConfig, isSigner: false, isWritable: true },
-          { pubkey: dbcConfig, isSigner: false, isWritable: false },
-          { pubkey: new PublicKey(pool), isSigner: false, isWritable: false },
-        ],
-        data: ixDisc('bind_token_curve'),
-      });
-      const bindTx = new Transaction().add(bindIx);
-      await prepareTransaction(connection, bindTx, payer);
-      const signedBind = await signTransaction(bindTx);
-      const sigBind = await connection.sendRawTransaction(signedBind.serialize(), { maxRetries: 3 });
-      await confirmByPolling(connection, sigBind);
+      const latestConfig = await connection.getAccountInfo(tokenConfig, 'confirmed');
+      const alreadyBound = Boolean(
+        latestConfig && latestConfig.data.length >= 169 &&
+        new PublicKey(pool).toBuffer().equals(latestConfig.data.subarray(137, 169)),
+      );
+      if (!alreadyBound) {
+        const bindIx = new TransactionInstruction({
+          programId,
+          keys: [
+            { pubkey: config, isSigner: false, isWritable: false },
+            { pubkey: mintKp.publicKey, isSigner: false, isWritable: false },
+            { pubkey: tokenConfig, isSigner: false, isWritable: true },
+            { pubkey: dbcConfig, isSigner: false, isWritable: false },
+            { pubkey: new PublicKey(pool), isSigner: false, isWritable: false },
+          ],
+          data: ixDisc('bind_token_curve'),
+        });
+        const bindTx = new Transaction().add(bindIx);
+        await prepareTransaction(connection, bindTx, payer);
+        const signedBind = await signTransaction(bindTx);
+        const sigBind = await connection.sendRawTransaction(signedBind.serialize(), { maxRetries: 3 });
+        await confirmByPolling(connection, sigBind);
+      }
     } catch (e) {
-      // 不吞掉：creator 没转走，这条曲线的费用就永远锁在用户钱包手里，
-      // 平台 0.5% 直接失效，必须让调用方看到。
-      throw new Error(`transferPoolCreator failed: ${(e as Error).message}`);
+      throw new Error(`creator 转移或曲线绑定失败，可用同一 mint 租约续跑: ${(e as Error).message}`);
     }
   } else {
-    // ---- 无 DBC config（本地无池模式）：自己建 mint，不带 TransferFeeConfig ----
-  const mintSpace = getMintLen([]);
-  const mintRent = await connection.getMinimumBalanceForRentExemption(mintSpace);
-  const creatorAta = getAssociatedTokenAddressSync(mintKp.publicKey, payer, true, TOKEN_2022_PROGRAM_ID);
-
-  const tx1 = new Transaction().add(
-    SystemProgram.createAccount({
-      fromPubkey: payer,
-      newAccountPubkey: mintKp.publicKey,
-      space: mintSpace,
-      lamports: mintRent,
-      programId: TOKEN_2022_PROGRAM_ID,
-    }),
-    createInitializeMintInstruction(mintKp.publicKey, LAUNCH_DECIMALS, payer, null, TOKEN_2022_PROGRAM_ID),
-    createAssociatedTokenAccountInstruction(payer, creatorAta, payer, mintKp.publicKey, TOKEN_2022_PROGRAM_ID),
-    createMintToInstruction(
-      mintKp.publicKey,
-      creatorAta,
-      payer,
-      BigInt(LAUNCH_SUPPLY) * BigInt(10) ** BigInt(LAUNCH_DECIMALS),
-      [],
-      TOKEN_2022_PROGRAM_ID,
-    ),
-  );
-  // 同一个理由：mint 在这笔里刚被创建，登记紧跟着发出，中间没有窗口。
-  tx1.add(initTokenConfigIx);
-  registeredInline = true;
-  params.onStep?.('mint');
-  await prepareTransaction(connection, tx1, payer);
-  tx1.partialSign(mintKp);
-  const signed1 = await signTransaction(tx1);
-  signature = await connection.sendRawTransaction(signed1.serialize(), { maxRetries: 3 });
-  await confirmByPolling(connection, signature);
-  // 用户填了首买但没有池可建：把这一笔降级为"只发币"
-  if (lamports(params.devBuySol ?? 0) > 0) poolSkipped = true;
+    // ---- 无 DBC config（本地无池模式）：支持 mint 已存在后的补登记续跑 ----
+    const mintInfo = await connection.getAccountInfo(mintKp.publicKey, 'confirmed');
+    if (mintInfo) {
+      if (!mintInfo.owner.equals(TOKEN_2022_PROGRAM_ID)) throw new Error('mint 已存在但不属于 Token-2022');
+      if (!registered) {
+        params.onStep?.('register');
+        const resumeTx = new Transaction().add(initTokenConfigIx);
+        await prepareTransaction(connection, resumeTx, payer);
+        const signedResume = await signTransaction(resumeTx);
+        signature = await connection.sendRawTransaction(signedResume.serialize(), { maxRetries: 3 });
+        await confirmByPolling(connection, signature);
+        registered = true;
+      }
+    } else {
+      const mintSpace = getMintLen([]);
+      const mintRent = await connection.getMinimumBalanceForRentExemption(mintSpace);
+      const creatorAta = getAssociatedTokenAddressSync(mintKp.publicKey, payer, true, TOKEN_2022_PROGRAM_ID);
+      const tx1 = new Transaction().add(
+        SystemProgram.createAccount({
+          fromPubkey: payer,
+          newAccountPubkey: mintKp.publicKey,
+          space: mintSpace,
+          lamports: mintRent,
+          programId: TOKEN_2022_PROGRAM_ID,
+        }),
+        createInitializeMintInstruction(mintKp.publicKey, LAUNCH_DECIMALS, payer, null, TOKEN_2022_PROGRAM_ID),
+        createAssociatedTokenAccountInstruction(payer, creatorAta, payer, mintKp.publicKey, TOKEN_2022_PROGRAM_ID),
+        createMintToInstruction(
+          mintKp.publicKey,
+          creatorAta,
+          payer,
+          BigInt(LAUNCH_SUPPLY) * BigInt(10) ** BigInt(LAUNCH_DECIMALS),
+          [],
+          TOKEN_2022_PROGRAM_ID,
+        ),
+      );
+      if (!registered) tx1.add(initTokenConfigIx);
+      params.onStep?.('mint');
+      await prepareTransaction(connection, tx1, payer);
+      tx1.partialSign(mintKp);
+      const signed1 = await signTransaction(tx1);
+      signature = await connection.sendRawTransaction(signed1.serialize(), { maxRetries: 3 });
+      await confirmByPolling(connection, signature);
+      registered = true;
+    }
+    if (lamports(params.devBuySol ?? 0) > 0) poolSkipped = true;
   }
 
   // ---- 兜底：只有原子化没做成（交易体积超 1232 字节）时才单独发登记 ----
   // record_launch 只允许 config.distributor 调用，普通发币人必然 Unauthorized，
   // 所以用户这笔只发 init_token_config；发币统计由 distributor/keeper 另行记账。
-  if (!registeredInline) {
+  if (!registered) {
     params.onStep?.('register');
     const tx2 = new Transaction().add(initTokenConfigIx);
     await prepareTransaction(connection, tx2, payer);
