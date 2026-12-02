@@ -90,7 +90,11 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
     setStage('upload');
     let lease: MintLease | null = null;
     try {
-      const blob = await (await fetch(form.image)).blob();
+      // data URL → Blob（不走 fetch，避免 CSP connect-src 拦 data:）
+      const [hdr, b64] = form.image.split(',');
+      const mime = hdr.match(/data:([^;]+)/)?.[1] ?? 'image/png';
+      const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
+      const blob = new Blob([bytes], { type: mime });
       const fd = new FormData();
       fd.append('file', blob, 'token.png');
       fd.append('name', form.name);
