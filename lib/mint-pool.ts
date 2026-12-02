@@ -88,7 +88,10 @@ export async function reserveMint(wallet: string, ip: string): Promise<{ leaseId
     [String(now), String(now), leaseId, String(now + LEASE_SECONDS)],
   );
   if (!payload) throw new Error("fair 地址池补充中，请稍后重试");
-  return { leaseId, secret: Array.from(decryptMintSecret(String(payload))) };
+  // Upstash 会把 JSON 串自动反序列化成对象；String(对象) 会得到 "[object Object]"，
+  // 故对象需先 stringify 回 JSON 再解密。
+  const raw = typeof payload === "string" ? payload : JSON.stringify(payload);
+  return { leaseId, secret: Array.from(decryptMintSecret(raw)) };
 }
 
 export async function finishMintLease(leaseId: string, action: "commit" | "release"): Promise<void> {
