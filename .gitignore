@@ -56,3 +56,6 @@ next-env.d.ts
 /scripts/bench.mjs
 
 dev.log
+
+scripts/mint-pool.local.encrypted.json
+scripts/mint-pool.local.json
