@@ -1,14 +1,15 @@
 'use client';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import type { Lang } from '@/lib/i18n';
 import { fmtUsdAmount } from '@/lib/usd';
 
-export type Candle = { time: number; open: number; high: number; low: number; close: number; volumeUsd: number; volume?: number };
+export type Candle = { time: number; open: number; high: number; low: number; close: number; volumeUsd: number; volume?: number; volumeTok?: number; volumeSol?: number };
 
 const UP = '#0ecb81', DOWN = '#f6465d';
 const MA_COLORS = ['#f0b90b', '#e040fb', '#2962ff'];
 const fmtPrice = (p: number) => (p >= 1 ? p.toFixed(4) : p.toPrecision(6));
 const num = (v: number | null | undefined, d = 2) => (v == null || !Number.isFinite(v) ? '—' : v.toFixed(d));
+const fmtVol = (v: number) => (v >= 1e9 ? (v / 1e9).toFixed(2) + 'B' : v >= 1e6 ? (v / 1e6).toFixed(2) + 'M' : v >= 1e3 ? (v / 1e3).toFixed(2) + 'K' : v.toFixed(2));
+const fmtTime = (t: number) => { const d = new Date(t * 1000); const p = (n: number) => String(n).padStart(2, '0'); return `${p(d.getMonth() + 1)}/${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
 
 // ---- 指标 ----
 function ema(vals: number[], n: number): (number | null)[] {
@@ -69,7 +70,7 @@ function kdj(cs: Candle[]) {
 
 const PANE_H = [320, 70, 70, 70];
 
-export default function PriceChart({ candles, interval, logScale, lang }: { candles: Candle[]; interval: string; logScale: boolean; lang: Lang }) {
+export default function PriceChart({ candles, interval, logScale }: { candles: Candle[]; interval: string; logScale: boolean }) {
   const wrapRef = useRef<HTMLDivElement>(null);
   const chartRef = useRef<HTMLDivElement>(null);
   const [idx, setIdx] = useState<number | null>(null);
@@ -99,6 +100,7 @@ export default function PriceChart({ candles, interval, logScale, lang }: { cand
         layout: {
           background: { type: lc.ColorType.Solid, color: 'transparent' },
           textColor: '#666',
+          attributionLogo: false,
           panes: { separatorColor: 'rgba(0,0,0,0.08)', enableResize: false },
         },
         grid: { vertLines: { color: 'rgba(0,0,0,0.04)' }, horzLines: { color: 'rgba(0,0,0,0.04)' } },
@@ -132,7 +134,7 @@ export default function PriceChart({ candles, interval, logScale, lang }: { cand
       });
       // pane1 成交量
       const vol = c.addSeries(lc.HistogramSeries, { priceFormat: { type: 'volume' }, priceLineVisible: false, lastValueVisible: false }, 1);
-      vol.setData(candles.map((k) => ({ time: T(k.time), value: k.volume ?? k.volumeUsd, color: k.close >= k.open ? 'rgba(14,203,129,0.55)' : 'rgba(246,70,93,0.55)' })));
+      vol.setData(candles.map((k) => ({ time: T(k.time), value: k.volumeTok ?? k.volume ?? k.volumeUsd, color: k.close >= k.open ? 'rgba(14,203,129,0.55)' : 'rgba(246,70,93,0.55)' })));
       c.priceScale('right', 1).applyOptions({ scaleMargins: { top: 0.15, bottom: 0 } });
       // pane2 MACD
       const stick = c.addSeries(lc.HistogramSeries, { priceLineVisible: false, lastValueVisible: false, priceFormat: { type: 'custom', formatter: (v: number) => num(v, 2), minMove: 1e-9 } }, 2);
@@ -170,9 +172,6 @@ export default function PriceChart({ candles, interval, logScale, lang }: { cand
   const i = idx ?? candles.length - 1;
   const k = candles[i];
   const chg = k && k.open > 0 ? ((k.close - k.open) / k.open) * 100 : null;
-  const L = lang === 'en'
-    ? { vol: 'VOL', o: 'O', h: 'H', l: 'L', c: 'C', chg: 'Chg' }
-    : { vol: '成交量', o: '开', h: '高', l: '低', c: '收', chg: '涨跌幅' };
   const legend = 'pointer-events-none absolute left-2 z-10 flex flex-wrap gap-x-2 text-[10px] leading-4';
 
   return (
@@ -184,14 +183,19 @@ export default function PriceChart({ candles, interval, logScale, lang }: { cand
             {ind.ma.map((arr, n) => (
               <span key={n} style={{ color: MA_COLORS[n] }}>MA{[5, 10, 20][n]}: {num(arr[i], 6)}</span>
             ))}
-            <span className="text-black/55">{L.o} <b className="text-black/80">{fmtPrice(k.open)}</b></span>
-            <span className="text-black/55">{L.h} <b className="text-black/80">{fmtPrice(k.high)}</b></span>
-            <span className="text-black/55">{L.l} <b className="text-black/80">{fmtPrice(k.low)}</b></span>
-            <span className="text-black/55">{L.c} <b className="text-black/80">{fmtPrice(k.close)}</b></span>
-            {chg != null && <span style={{ color: chg >= 0 ? UP : DOWN }}>{L.chg} {chg >= 0 ? '+' : ''}{chg.toFixed(2)}%</span>}
+          </div>
+          <div className={legend} style={{ top: offsets[0] + 18 }}>
+            <span className="text-black/55">Time <b className="text-black/80">{fmtTime(k.time)}</b></span>
+            <span className="text-black/55">Turnover <b className="text-black/80">{fmtUsdAmount(k.volumeUsd)}</b></span>
+            <span className="text-black/55">Vol <b className="text-black/80">{fmtVol(k.volumeTok ?? 0)}</b></span>
+            <span className="text-black/55">Price <b className="text-black/80">{fmtPrice(k.close)}</b></span>
+            <span className="text-black/55">High <b className="text-black/80">{fmtPrice(k.high)}</b></span>
+            <span className="text-black/55">Low <b className="text-black/80">{fmtPrice(k.low)}</b></span>
+            {chg != null && <span style={{ color: chg >= 0 ? UP : DOWN }}>Chg {chg >= 0 ? '+' : ''}{chg.toFixed(2)}%</span>}
           </div>
           <div className={legend} style={{ top: offsets[1] + 2 }}>
-            <span className="text-black/55">{L.vol}: <b style={{ color: k.close >= k.open ? UP : DOWN }}>{fmtUsdAmount(k.volume ?? k.volumeUsd)}</b></span>
+            <span className="text-black/55">Vol <b style={{ color: k.close >= k.open ? UP : DOWN }}>{fmtVol(k.volumeTok ?? 0)}</b></span>
+            <span className="text-black/45">({fmtUsdAmount(k.volumeUsd)})</span>
           </div>
           <div className={legend} style={{ top: offsets[2] + 2 }}>
             <span className="text-black/45">MACD(12,26,9)</span>

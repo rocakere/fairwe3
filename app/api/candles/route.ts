@@ -19,8 +19,8 @@ const VAULT_OWNERS = new Set<string>([
   PublicKey.findProgramAddressSync([Buffer.from('vault_authority')], DBC)[0].toBase58(),
 ]);
 
-type Candle = { time: number; open: number; high: number; low: number; close: number; volumeUsd: number };
-type Point = { t: number; priceUsd: number; volUsd: number };
+type Candle = { time: number; open: number; high: number; low: number; close: number; volumeUsd: number; volumeTok: number; volumeSol: number };
+type Point = { t: number; priceUsd: number; volUsd: number; volTok: number; volSol: number };
 const candleCache = new Map<string, { at: number; candles: Candle[]; lastPriceUsd: number | null }>();
 // 成交点按池缓存（与周期无关），切周期不再重复扫链；RPC 抖动时回退 stale，避免整图变空。
 const pointsCache = new Map<string, { at: number; points: Point[]; solUsd: number | null }>();
@@ -53,7 +53,7 @@ async function fetchPoints(conn: Connection, pool: string, mint: string, solUsd:
     if (dSol === 0 || dTok === 0 || dSol * dTok > 0) continue;
     const priceSol = Math.abs(dSol) / Math.abs(dTok);
     const priceUsd = solUsd != null ? priceSol * solUsd : priceSol;
-    points.push({ t: tx.blockTime, priceUsd, volUsd: Math.abs(dSol) * (solUsd ?? 1) });
+    points.push({ t: tx.blockTime, priceUsd, volUsd: Math.abs(dSol) * (solUsd ?? 1), volTok: Math.abs(dTok), volSol: Math.abs(dSol) });
   }
   points.sort((a, b) => a.t - b.t);
   return points;
@@ -67,8 +67,8 @@ function bucketize(points: Point[], step: number): Candle[] {
     const c = buckets.get(bt);
     if (!c) {
       const open = prevClose ?? p.priceUsd;
-      buckets.set(bt, { time: bt, open, high: Math.max(open, p.priceUsd), low: Math.min(open, p.priceUsd), close: p.priceUsd, volumeUsd: p.volUsd });
-    } else { c.high = Math.max(c.high, p.priceUsd); c.low = Math.min(c.low, p.priceUsd); c.close = p.priceUsd; c.volumeUsd += p.volUsd; }
+      buckets.set(bt, { time: bt, open, high: Math.max(open, p.priceUsd), low: Math.min(open, p.priceUsd), close: p.priceUsd, volumeUsd: p.volUsd, volumeTok: p.volTok, volumeSol: p.volSol });
+    } else { c.high = Math.max(c.high, p.priceUsd); c.low = Math.min(c.low, p.priceUsd); c.close = p.priceUsd; c.volumeUsd += p.volUsd; c.volumeTok += p.volTok; c.volumeSol += p.volSol; }
     prevClose = p.priceUsd;
   }
   const sorted = [...buckets.values()].sort((a, b) => a.time - b.time);
@@ -80,7 +80,7 @@ function bucketize(points: Point[], step: number): Candle[] {
       for (let t = sorted[0].time; t <= sorted[sorted.length - 1].time; t += step) {
         const hit = buckets.get(t);
         if (hit) { filled.push(hit); prev = hit; }
-        else filled.push({ time: t, open: prev.close, high: prev.close, low: prev.close, close: prev.close, volumeUsd: 0 });
+        else filled.push({ time: t, open: prev.close, high: prev.close, low: prev.close, close: prev.close, volumeUsd: 0, volumeTok: 0, volumeSol: 0 });
       }
       return filled;
     }

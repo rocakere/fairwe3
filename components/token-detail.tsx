@@ -142,7 +142,7 @@ export default function TokenDetail({ mint, lang }: { mint: string; lang: Lang }
             </div>
           </div>
           <div className="mt-3">
-            <PriceChart candles={candles} interval={interval} logScale={logScale} lang={lang} />
+            <PriceChart candles={candles} interval={interval} logScale={logScale} />
           </div>
           {candles.length === 0 && <div className="mt-2 text-xs text-black/45">{L.noData}</div>}
         </div>
