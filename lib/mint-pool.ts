@@ -1,10 +1,12 @@
 import { createCipheriv, createDecipheriv, createHash, randomBytes, randomUUID } from "crypto";
+import { Keypair } from "@solana/web3.js";
 import { Redis } from "@upstash/redis";
 
 const PREFIX = "fair:mint-pool:v1";
 const AVAILABLE = `${PREFIX}:available`;
 const LEASES = `${PREFIX}:leases`;
 const EXPIRY = `${PREFIX}:expiry`;
+const ISSUED = `${PREFIX}:issued`;
 const LEASE_SECONDS = 15 * 60;
 
 function redis(): Redis {
@@ -91,7 +93,10 @@ export async function reserveMint(wallet: string, ip: string): Promise<{ leaseId
   // Upstash 会把 JSON 串自动反序列化成对象；String(对象) 会得到 "[object Object]"，
   // 故对象需先 stringify 回 JSON 再解密。
   const raw = typeof payload === "string" ? payload : JSON.stringify(payload);
-  return { leaseId, secret: Array.from(decryptMintSecret(raw)) };
+  const secret = Array.from(decryptMintSecret(raw));
+  // 已下发台账：灾难恢复（restore 脚本）据此跳过已用号，绝不重发同一 mint。
+  await r.sadd(ISSUED, Keypair.fromSecretKey(Uint8Array.from(secret)).publicKey.toBase58());
+  return { leaseId, secret };
 }
 
 export async function finishMintLease(leaseId: string, action: "commit" | "release"): Promise<void> {
