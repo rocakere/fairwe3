@@ -70,15 +70,28 @@ export const isNetworkId = (v: string): v is NetworkId => NETWORK_ORDER.includes
 export const getNetwork = (id: NetworkId): NetworkInfo => NETWORKS[id];
 
 /**
+ * 服务端 RPC 解析：优先 Helius key env（HELIUS_DEVNET_KEY / HELIUS_MAINNET_KEY / HELIUS_API_KEY），
+ * 自动拼成对应集群 URL；无 key 时回退 SOLANA_RPC_<NET> / SOLANA_RPC（公共）。
+ */
+export function serverRpcFor(id: NetworkId): string {
+  const net = id.toUpperCase();
+  if (net === 'DEVNET' || net === 'MAINNET') {
+    const key = process.env[`HELIUS_${net}_KEY`] || process.env.HELIUS_API_KEY || '';
+    if (key) return `https://${net === 'MAINNET' ? 'mainnet' : 'devnet'}.helius-rpc.com/?api-key=${key}`;
+  }
+  return process.env[`SOLANA_RPC_${net}`] || process.env.SOLANA_RPC || '';
+}
+
+/**
  * 统一 RPC 入口：
  * - 浏览器：同源代理 /api/rpc?net=<id>（服务端运行时读 env，改 env 免重部署）
- * - 服务端（SSR / API 路由）：直接读 SOLANA_RPC_<NET>，缺失即报错逼配置
+ * - 服务端（SSR / API 路由）：serverRpcFor（Helius key 优先，公共兜底）
  */
 export function rpcEndpointFor(net: NetworkInfo): string {
   if (typeof window !== 'undefined') {
     return `${window.location.origin}/api/rpc?net=${net.id}`;
   }
-  const url = process.env[`SOLANA_RPC_${net.id.toUpperCase()}`] || process.env.SOLANA_RPC || net.rpc;
+  const url = serverRpcFor(net.id) || net.rpc;
   // 预渲染（SSG）阶段 env 可能未注入，而 web3 Connection 构造器要求合法 URL，
   // 故给一个仅占位的 localnet 地址（不会真正发请求）；运行时客户端走代理、服务端 API 显式校验 env。
   return url || 'http://127.0.0.1:8899';

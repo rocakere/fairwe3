@@ -1,19 +1,20 @@
 import { NextRequest, NextResponse } from 'next/server';
+import { serverRpcFor, type NetworkId } from '@/lib/networks';
 
-// 全 env 驱动：SOLANA_RPC_DEVNET / SOLANA_RPC_MAINNET / SOLANA_RPC_LOCALNET（或 SOLANA_RPC 通用）。
+// 全 env 驱动：Helius key（HELIUS_*_KEY）优先，否则 SOLANA_RPC_<NET> / SOLANA_RPC 公共。
 // 可选 SOLANA_RPC_<NET>_FALLBACKS（逗号分隔）作限流兜底节点；不配则单节点重试。
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function POST(req: NextRequest) {
-  const net = (new URL(req.url).searchParams.get('net') || 'devnet').toUpperCase();
-  const primary = process.env[`SOLANA_RPC_${net}`] || process.env.SOLANA_RPC || '';
+  const net = (new URL(req.url).searchParams.get('net') || 'devnet') as NetworkId;
+  const primary = serverRpcFor(net);
   if (!primary) {
     return NextResponse.json(
-      { jsonrpc: '2.0', id: null, error: { code: -32000, message: `missing env SOLANA_RPC_${net}` } },
+      { jsonrpc: '2.0', id: null, error: { code: -32000, message: `missing env SOLANA_RPC_${net.toUpperCase()} or HELIUS_${net.toUpperCase()}_KEY` } },
       { status: 500 },
     );
   }
-  const fallbacks = (process.env[`SOLANA_RPC_${net}_FALLBACKS`] || '')
+  const fallbacks = (process.env[`SOLANA_RPC_${net.toUpperCase()}_FALLBACKS`] || '')
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);

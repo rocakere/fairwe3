@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server';
 import { Connection, PublicKey, type FetchFn } from '@solana/web3.js';
 import { DynamicBondingCurveClient } from '@meteora-ag/dynamic-bonding-curve-sdk';
 import { CpAmm } from '@meteora-ag/cp-amm-sdk';
-import { DEFAULT_NETWORK, NETWORKS, isNetworkId, type NetworkId } from '@/lib/networks';
+import { DEFAULT_NETWORK, NETWORKS, isNetworkId, serverRpcFor, type NetworkId } from '@/lib/networks';
 import { getSolUsd } from '@/lib/sol-usd';
 import { fetchMetadata } from '@/lib/safe-metadata-fetch';
 
@@ -248,8 +248,8 @@ export async function GET(req: Request) {
     return NextResponse.json(cache.data);
   }
 
-  const rpc = process.env[`SOLANA_RPC_${net.toUpperCase()}`] || process.env.SOLANA_RPC || cfg.rpc;
-  if (!rpc) throw new Error(`missing env SOLANA_RPC_${net.toUpperCase()}`);
+  const rpc = serverRpcFor(net as NetworkId) || cfg.rpc;
+  if (!rpc) throw new Error(`missing env SOLANA_RPC_${net.toUpperCase()} or HELIUS key`);
   try {
     const conn = await makeConnection(rpc);
     const client = new DynamicBondingCurveClient(conn, 'confirmed');

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { Connection, PublicKey } from '@solana/web3.js';
-import { DEFAULT_NETWORK, NETWORKS, isNetworkId } from '@/lib/networks';
+import { DEFAULT_NETWORK, NETWORKS, isNetworkId, serverRpcFor } from '@/lib/networks';
 
 /**
  * 读 PlatformStats：?net=localnet|devnet|mainnet 决定连哪条链、读哪个 PDA。
@@ -13,8 +13,8 @@ export async function GET(req: Request) {
   const cfg = NETWORKS[net];
   if (!cfg.statsPda) return NextResponse.json({ launched: null, raisedSol: null, net });
 
-  const rpc = process.env[`SOLANA_RPC_${net.toUpperCase()}`] || process.env.SOLANA_RPC || cfg.rpc;
-  if (!rpc) throw new Error(`missing env SOLANA_RPC_${net.toUpperCase()}`);
+  const rpc = serverRpcFor(net) || cfg.rpc;
+  if (!rpc) throw new Error(`missing env SOLANA_RPC_${net.toUpperCase()} or HELIUS key`);
   try {
     const conn = new Connection(rpc, 'confirmed');
     const info = await conn.getAccountInfo(new PublicKey(cfg.statsPda));
