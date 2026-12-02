@@ -371,6 +371,28 @@ export async function launchToken(
 export const lamports = (sol: number) => Math.round(sol * LAMPORTS_PER_SOL);
 
 /**
+ * 报错后核对链上：mint / DBC 池是否已存在。
+ * 用于 UI 区分「真失败」与「链上已成功但界面误报」，避免用户重发浪费限流额度。
+ */
+export async function probeLaunch(
+  connection: Connection,
+  mintLease: { secret: number[] },
+  dbcConfig?: string,
+): Promise<{ mint: string; mintExists: boolean; pool?: string; poolExists: boolean }> {
+  const mintKp = Keypair.fromSecretKey(Uint8Array.from(mintLease.secret));
+  const mint = mintKp.publicKey.toBase58();
+  const mintExists = !!(await connection.getAccountInfo(mintKp.publicKey, 'confirmed'));
+  let pool: string | undefined;
+  let poolExists = false;
+  if (dbcConfig) {
+    const dbcSdk = await import('@meteora-ag/dynamic-bonding-curve-sdk');
+    pool = dbcSdk.deriveDbcPoolAddress(WSOL_MINT, mintKp.publicKey, new PublicKey(dbcConfig)).toBase58();
+    poolExists = !!(await connection.getAccountInfo(new PublicKey(pool), 'confirmed'));
+  }
+  return { mint, mintExists, pool, poolExists };
+}
+
+/**
  * 轮询确认交易。
  * 本地 / 部分 RPC 的 websocket 订阅不可用，connection.confirmTransaction 会一直等到超时
  * （交易其实已经 finalized）。这里统一用 getSignatureStatuses 轮询。

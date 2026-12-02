@@ -3,7 +3,7 @@ import { useRef, useState } from 'react';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { PublicKey } from '@solana/web3.js';
 import { dict, type Lang } from '@/lib/i18n';
-import { launchToken, type LaunchStep } from '@/lib/launch';
+import { launchToken, probeLaunch, type LaunchStep } from '@/lib/launch';
 import { useNetwork } from '@/components/solana-provider';
 import { reserveMintLease, finishMintLease, type MintLease } from '@/lib/mint-lease-client';
 
@@ -22,6 +22,7 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
   const [mint, setMint] = useState('');
   const [stage, setStage] = useState<Stage | null>(null);
   const [error, setError] = useState('');
+  const [reconciled, setReconciled] = useState(false);
   const [info, setInfo] = useState<{ pool?: string; buySignature?: string; skipped?: boolean }>({});
   const [form, setForm] = useState({
     name: '',
@@ -87,6 +88,7 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
     setBusy(true);
     setMint('');
     setInfo({});
+    setReconciled(false);
     setStage('upload');
     let lease: MintLease | null = null;
     try {
@@ -137,6 +139,22 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
       // 发送结果可能未知时绝不把同一 mint 私钥重新入池；租约过期也不会重复使用。
       if (lease) await finishMintLease(lease.leaseId, 'commit');
       const msg = (e as Error).message ?? String(e);
+      // 报错后核对链上：mint/池已存在 → 提示已上链，避免重发浪费限流额度
+      if (lease) {
+        const probe = await probeLaunch(connection, lease, network.dbcConfig).catch(() => null);
+        if (probe?.mintExists && probe.poolExists) {
+          setMint(probe.mint);
+          setInfo({ pool: probe.pool });
+          setReconciled(true);
+          setError('');
+          return;
+        }
+        if (probe?.mintExists) {
+          setMint(probe.mint);
+          setError(`mint 已上链、池未建成：${msg}（重试沿用同一 mint 续跑，不会重复发）`);
+          return;
+        }
+      }
       setError(`${t.alertFail}: ${msg}${lease ? '（可在本页重试，将沿用同一 mint 续跑）' : ''}`);
     } finally {
       setStage(null);
@@ -320,6 +338,11 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
               </div>
             )}
             {info.skipped && <div className="mt-2 text-amber-700">{t.poolSkipped}</div>}
+            {reconciled && (
+              <div className="mt-2 text-amber-700">
+                链上已存在该 mint 与池：本次报错未造成重复发射，无需重发。
+              </div>
+            )}
           </div>
         )}
 
