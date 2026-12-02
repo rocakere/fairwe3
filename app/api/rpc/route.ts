@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 
 const UPSTREAM =
   process.env.DEVNET_RPC_UPSTREAM ||
-  'https://devnet.helius-rpc.com/?api-key=REDACTED';
+  'https://api.devnet.solana.com';
 
 export async function POST(req: NextRequest) {
   const body = await req.text();

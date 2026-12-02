@@ -32,7 +32,7 @@ export const NETWORKS: Record<NetworkId, NetworkInfo> = {
     label: 'Devnet',
     // 公共 devnet RPC 限流饱和会让构建交易的读调用无限重试（页面卡"处理中"、不弹钱包）。
     // 兜底改用 Helius devnet（免费 key，仅 devnet 演练用）；主网仍走 env 专用 RPC。
-    rpc: process.env.NEXT_PUBLIC_RPC_DEVNET || 'https://devnet.helius-rpc.com/?api-key=REDACTED',
+    rpc: process.env.NEXT_PUBLIC_RPC_DEVNET || 'https://api.devnet.solana.com',
     // Devnet 已重置为全新程序 ID（2026-12-01，三号 CcCALrx），与 localnet 不再同套；写成兜底值，
     // 避免 Vercel 变量没生效时页面误判"该网络还没部署合约"而拦住发射。
     programId:
