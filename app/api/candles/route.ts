@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { Connection, PublicKey } from '@solana/web3.js';
-import { DEFAULT_NETWORK, NETWORKS, isNetworkId } from '@/lib/networks';
+import { DEFAULT_NETWORK, NETWORKS, isNetworkId, rpcEndpointFor } from '@/lib/networks';
 import { getSolUsd, WSOL_MINT } from '@/lib/sol-usd';
 
 export const maxDuration = 60;
@@ -109,7 +109,7 @@ export async function GET(req: Request) {
   let solUsd: number | null = pc?.solUsd ?? null;
   if (!points) {
     try {
-      const conn = new Connection(NETWORKS[net].rpc, { commitment: 'confirmed', disableRetryOnRateLimit: true });
+      const conn = new Connection(rpcEndpointFor(NETWORKS[net]), { commitment: 'confirmed', disableRetryOnRateLimit: true });
       solUsd = await getSolUsd();
       points = await fetchPoints(conn, pool, mint, solUsd);
       // 全 429 会扫出 0 点：有 stale 就用 stale，别把有成交的池缓存成空。

@@ -1,6 +1,6 @@
 import { Connection, Keypair, PublicKey, Transaction } from '@solana/web3.js';
 import fs from 'fs';
-const RPC = 'https://api.devnet.solana.com';
+const RPC = process.env.SOLANA_RPC_DEVNET || process.env.RPC || '';
 const conn = new Connection(RPC, 'confirmed');
 const dbcSdk = await import('@meteora-ag/dynamic-bonding-curve-sdk');
 const anchor = await import('@coral-xyz/anchor');

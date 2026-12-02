@@ -14,6 +14,7 @@ export async function GET(req: Request) {
   if (!cfg.statsPda) return NextResponse.json({ launched: null, raisedSol: null, net });
 
   const rpc = process.env[`SOLANA_RPC_${net.toUpperCase()}`] || process.env.SOLANA_RPC || cfg.rpc;
+  if (!rpc) throw new Error(`missing env SOLANA_RPC_${net.toUpperCase()}`);
   try {
     const conn = new Connection(rpc, 'confirmed');
     const info = await conn.getAccountInfo(new PublicKey(cfg.statsPda));

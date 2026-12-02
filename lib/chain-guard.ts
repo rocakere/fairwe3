@@ -4,7 +4,7 @@
 // 任何一环不一致 = tampered：全局红条 + 签名入口停交互。
 // 注意：PROGRAM_ID 本身被整体替换仍需带外锚（Arweave manifest）兜底。
 import { Connection, PublicKey } from '@solana/web3.js';
-import type { NetworkInfo } from '@/lib/networks';
+import { rpcEndpointFor, type NetworkInfo } from '@/lib/networks';
 
 export type GuardState = 'checking' | 'ok' | 'tampered' | 'unreachable' | 'undeployed';
 
@@ -40,7 +40,7 @@ export async function verifyNetwork(net: NetworkInfo): Promise<GuardResult> {
   // 链上回读：config PDA 必须存在且 owner 是该程序（防止 RPC 指向假链/假账户）。
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
-      const rpcUrl = net.id === 'devnet' && typeof window !== 'undefined' ? `${window.location.origin}/api/rpc` : net.rpc;
+      const rpcUrl = rpcEndpointFor(net);
       const conn = new Connection(rpcUrl, { commitment: 'confirmed' });
       const info = await conn.getAccountInfo(new PublicKey(derived.config));
       if (!info) {

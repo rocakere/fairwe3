@@ -7,7 +7,7 @@ import { PhantomWalletAdapter } from '@solana/wallet-adapter-phantom';
 import { SolflareWalletAdapter } from '@solana/wallet-adapter-solflare';
 import { useStandardWalletAdapters } from '@solana/wallet-standard-wallet-adapter-react';
 import '@solana/wallet-adapter-react-ui/styles.css';
-import { DEFAULT_NETWORK, getNetwork, isNetworkId, type NetworkId, type NetworkInfo } from '@/lib/networks';
+import { DEFAULT_NETWORK, getNetwork, isNetworkId, rpcEndpointFor, type NetworkId, type NetworkInfo } from '@/lib/networks';
 import { verifyNetwork, type GuardState } from '@/lib/chain-guard';
 
 const STORAGE_KEY = 'flp.network';
@@ -119,7 +119,7 @@ export function SolanaProvider({ children }: { children: ReactNode }) {
           SSR 预渲染时 window 不存在，回退 Helius 直连（绝对 URL） */}
       <ConnectionProvider
         key={network.id}
-        endpoint={network.id === 'devnet' && typeof window !== 'undefined' ? `${window.location.origin}/api/rpc` : network.rpc}
+        endpoint={rpcEndpointFor(network)}
         config={{ commitment: 'confirmed' }}
       >
         <WalletProvider wallets={wallets} autoConnect>

@@ -249,6 +249,7 @@ export async function GET(req: Request) {
   }
 
   const rpc = process.env[`SOLANA_RPC_${net.toUpperCase()}`] || process.env.SOLANA_RPC || cfg.rpc;
+  if (!rpc) throw new Error(`missing env SOLANA_RPC_${net.toUpperCase()}`);
   try {
     const conn = await makeConnection(rpc);
     const client = new DynamicBondingCurveClient(conn, 'confirmed');

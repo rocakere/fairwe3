@@ -70,7 +70,7 @@ const irys = new NodeIrys({
   url: 'https://uploader.irys.xyz',
   token: 'solana',
   key: secret,
-  config: { providerUrl: 'https://api.mainnet-beta.solana.com' },
+  config: { providerUrl: (process.env.SOLANA_RPC_MAINNET || process.env.RPC || '') },
 });
 
 const price = await irys.getPrice(bytes.length);
@@ -79,7 +79,7 @@ console.log('bytes=', bytes.length, 'sha256=', sha);
 console.log('price_atomic=', price.toString(), 'loaded_atomic=', balance.toString());
 if (balance.lt(price)) {
   const { Connection, PublicKey: PK, Keypair, SystemProgram, Transaction } = await import('@solana/web3.js');
-  const conn = new Connection('https://api.mainnet-beta.solana.com', 'confirmed');
+  const conn = new Connection((process.env.SOLANA_RPC_MAINNET || process.env.RPC || ''), 'confirmed');
   const payer = Keypair.fromSecretKey(secret);
   // deposit address must come from the node's /info (it rotates; hardcoding loses funds)
   const info = await (await fetch('https://uploader.irys.xyz/info')).json();

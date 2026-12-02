@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse, connection } from "next/server";
 import { list } from "@vercel/blob";
 import { Connection, PublicKey } from "@solana/web3.js";
-import { getNetwork, isNetworkId } from "@/lib/networks";
+import { getNetwork, isNetworkId, rpcEndpointFor } from "@/lib/networks";
 
 type RoundFile = {
   round: number;
@@ -55,7 +55,7 @@ export async function GET(req: NextRequest) {
       claimRecords.push(record);
       claims.push({ round: meta.round, amount: entry.amount, proof: entry.proof, root: meta.root, claimed: false });
     }
-    const conn = new Connection(network.rpc, "confirmed");
+    const conn = new Connection(rpcEndpointFor(network), "confirmed");
     for (let offset = 0; offset < claimRecords.length; offset += 100) {
       const accounts = await conn.getMultipleAccountsInfo(claimRecords.slice(offset, offset + 100), "confirmed");
       accounts.forEach((account, index) => {

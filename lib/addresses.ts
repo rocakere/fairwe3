@@ -12,7 +12,7 @@ export const STATS_PDA =
   process.env.NEXT_PUBLIC_STATS_PDA || '3NH4AGNRYFFM2gXifrujSRU51Sm9NywPDMqwJCGRrLja';
 
 // 前端连的 RPC。生产换成自己的 Helius 端点。
-export const RPC_ENDPOINT = process.env.NEXT_PUBLIC_RPC_ENDPOINT || 'https://api.devnet.solana.com';
+export const RPC_ENDPOINT = process.env.SOLANA_RPC_DEVNET || '';
 
 // DBC（Meteora 动态曲线）的 partner config：建池与首次买入都由它派生。
 // 留空则发币只建 mint、跳过建池与首次买入（本地集群就是这样跑 UI 的）。

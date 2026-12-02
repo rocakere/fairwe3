@@ -1,19 +1,27 @@
 import { NextRequest, NextResponse } from 'next/server';
 
-// 全公共 devnet 节点（无 key）。公共端点限流重，按序重试 + 多节点兜底。
-const NODES = [
-  process.env.DEVNET_RPC_UPSTREAM || 'https://api.devnet.solana.com',
-  'https://rpc.ankr.com/solana_devnet',
-  'https://solana-devnet.g.alchemy.com/v2/demo',
-];
-
+// 全 env 驱动：SOLANA_RPC_DEVNET / SOLANA_RPC_MAINNET / SOLANA_RPC_LOCALNET（或 SOLANA_RPC 通用）。
+// 可选 SOLANA_RPC_<NET>_FALLBACKS（逗号分隔）作限流兜底节点；不配则单节点重试。
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function POST(req: NextRequest) {
+  const net = (new URL(req.url).searchParams.get('net') || 'devnet').toUpperCase();
+  const primary = process.env[`SOLANA_RPC_${net}`] || process.env.SOLANA_RPC || '';
+  if (!primary) {
+    return NextResponse.json(
+      { jsonrpc: '2.0', id: null, error: { code: -32000, message: `missing env SOLANA_RPC_${net}` } },
+      { status: 500 },
+    );
+  }
+  const fallbacks = (process.env[`SOLANA_RPC_${net}_FALLBACKS`] || '')
+    .split(',')
+    .map((s) => s.trim())
+    .filter(Boolean);
+  const nodes = [primary, ...fallbacks];
   const body = await req.text();
   let lastText = '';
   let lastStatus = 502;
-  for (const node of NODES) {
+  for (const node of nodes) {
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
         const up = await fetch(node, {
@@ -24,21 +32,17 @@ export async function POST(req: NextRequest) {
         const text = await up.text();
         lastText = text;
         lastStatus = up.status;
-        // 只接受真正的 JSON-RPC 响应；限流/额度耗尽的纯文本或错误页跳过
         if (up.ok && text.trimStart().startsWith('{') && text.includes('"jsonrpc"')) {
-          return new NextResponse(text, {
-            status: up.status,
-            headers: { 'Content-Type': 'application/json' },
-          });
+          return new NextResponse(text, { status: up.status, headers: { 'Content-Type': 'application/json' } });
         }
       } catch {
-        /* 网络错误，换节点/重试 */
+        /* 网络错误，重试/换节点 */
       }
       await sleep(250 * (attempt + 1));
     }
   }
-  return new NextResponse(lastText || '{"jsonrpc":"2.0","id":null,"error":{"code":-32000,"message":"all public devnet nodes unavailable"}}', {
-    status: lastStatus,
-    headers: { 'Content-Type': 'application/json' },
-  });
+  return new NextResponse(
+    lastText || '{"jsonrpc":"2.0","id":null,"error":{"code":-32000,"message":"rpc nodes unavailable"}}',
+    { status: lastStatus, headers: { 'Content-Type': 'application/json' } },
+  );
 }

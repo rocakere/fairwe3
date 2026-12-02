@@ -1,7 +1,7 @@
 // 网络表：RPC 与合约地址必须成套切换，单换 RPC 会打到错程序上。
-// 注意：这里必须用 process.env.NEXT_PUBLIC_XXX 的静态字面量写法。
-// Next 只在构建时内联静态成员访问；写成 process.env[k] 动态索引，浏览器端会拿到空值，
-// 导致 client 组件（navbar / launch）里的 rpc、programId、dbcConfig 全部退化到兜底值。
+// RPC 统一读服务端 env：SOLANA_RPC_DEVNET / SOLANA_RPC_MAINNET / SOLANA_RPC_LOCALNET。
+// 浏览器端不直连 RPC，一律走同源 /api/rpc?net= 代理（服务端运行时读 env，改值免重部署），
+// 见 rpcEndpointFor()。故 rpc 字段仅供服务端路由使用，客户端 bundle 里为空属正常。
 export type NetworkId = 'localnet' | 'devnet' | 'mainnet';
 
 export type NetworkInfo = {
@@ -19,7 +19,7 @@ export const NETWORKS: Record<NetworkId, NetworkInfo> = {
   localnet: {
     id: 'localnet',
     label: 'Localhost',
-    rpc: process.env.NEXT_PUBLIC_RPC_LOCALNET || 'http://127.0.0.1:8899',
+    rpc: process.env.SOLANA_RPC_LOCALNET || '',
     programId:
       process.env.NEXT_PUBLIC_PROGRAM_ID_LOCALNET ||
       process.env.NEXT_PUBLIC_PROGRAM_ID ||
@@ -30,9 +30,7 @@ export const NETWORKS: Record<NetworkId, NetworkInfo> = {
   devnet: {
     id: 'devnet',
     label: 'Devnet',
-    // 公共 devnet RPC 限流饱和会让构建交易的读调用无限重试（页面卡"处理中"、不弹钱包）。
-    // 兜底改用 Helius devnet（免费 key，仅 devnet 演练用）；主网仍走 env 专用 RPC。
-    rpc: process.env.NEXT_PUBLIC_RPC_DEVNET || 'https://api.devnet.solana.com',
+    rpc: process.env.SOLANA_RPC_DEVNET || '',
     // Devnet 已重置为全新程序 ID（2026-12-01，三号 CcCALrx），与 localnet 不再同套；写成兜底值，
     // 避免 Vercel 变量没生效时页面误判"该网络还没部署合约"而拦住发射。
     programId:
@@ -52,7 +50,7 @@ export const NETWORKS: Record<NetworkId, NetworkInfo> = {
   mainnet: {
     id: 'mainnet',
     label: 'Mainnet',
-    rpc: process.env.NEXT_PUBLIC_RPC_MAINNET || 'https://api.mainnet-beta.solana.com',
+    rpc: process.env.SOLANA_RPC_MAINNET || '',
     programId: process.env.NEXT_PUBLIC_PROGRAM_ID_MAINNET || '',
     statsPda: process.env.NEXT_PUBLIC_STATS_MAINNET || '',
     dbcConfig: process.env.NEXT_PUBLIC_DBC_CONFIG_MAINNET || '',
@@ -70,3 +68,18 @@ export const DEFAULT_NETWORK: NetworkId = (() => {
 export const isNetworkId = (v: string): v is NetworkId => NETWORK_ORDER.includes(v as NetworkId);
 
 export const getNetwork = (id: NetworkId): NetworkInfo => NETWORKS[id];
+
+/**
+ * 统一 RPC 入口：
+ * - 浏览器：同源代理 /api/rpc?net=<id>（服务端运行时读 env，改 env 免重部署）
+ * - 服务端（SSR / API 路由）：直接读 SOLANA_RPC_<NET>，缺失即报错逼配置
+ */
+export function rpcEndpointFor(net: NetworkInfo): string {
+  if (typeof window !== 'undefined') {
+    return `${window.location.origin}/api/rpc?net=${net.id}`;
+  }
+  const url = process.env[`SOLANA_RPC_${net.id.toUpperCase()}`] || process.env.SOLANA_RPC || net.rpc;
+  // 预渲染（SSG）阶段 env 可能未注入，而 web3 Connection 构造器要求合法 URL，
+  // 故给一个仅占位的 localnet 地址（不会真正发请求）；运行时客户端走代理、服务端 API 显式校验 env。
+  return url || 'http://127.0.0.1:8899';
+}
