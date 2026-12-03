@@ -29,7 +29,16 @@ function parts(ms: number) {
   return [d, h, m, s] as const;
 }
 
-export default function LaunchCountdown({ lang }: { lang: Lang }) {
+const pad = (i: number, v: number) => (i === 0 ? String(v) : String(v).padStart(2, '0'));
+
+export default function LaunchCountdown({
+  lang,
+  variant = 'default',
+}: {
+  lang: Lang;
+  /** 'default' = 旧版居中排版；'card' = 首页状态卡里的四格数字 */
+  variant?: 'default' | 'card';
+}) {
   const t = COPY[lang] ?? COPY.zh;
   // null = 尚未在客户端计时（避免 SSR 与服务端时间不一致造成闪跳）
   const [left, setLeft] = useState<number | null>(null);
@@ -50,21 +59,40 @@ export default function LaunchCountdown({ lang }: { lang: Lang }) {
   const done = left !== null && left <= 0;
   const values = left === null ? null : parts(left);
 
+  if (variant === 'card') {
+    if (done) {
+      return <div className="py-3 text-lg font-semibold text-[#14F195]">{t.done}</div>;
+    }
+    return (
+      <div className="flex gap-2">
+        {(values ?? ([null, null, null, null] as unknown as readonly number[])).map((v, i) => (
+          <div
+            key={t.units[i]}
+            className="flex-1 rounded-[11px] border border-white/10 bg-white/[0.025] px-1 pb-[9px] pt-[11px] text-center"
+          >
+            <div className="text-[27px] font-bold leading-none tracking-[-0.03em] tabular-nums text-white">
+              {v === null ? '--' : pad(i, v)}
+            </div>
+            <div className="mt-[7px] text-[10px] uppercase tracking-[0.12em] text-white/40">{t.units[i]}</div>
+          </div>
+        ))}
+      </div>
+    );
+  }
+
   return (
     <div className="mt-10 flex flex-col items-center">
-      <div className="text-xs tracking-[0.2em] text-purple-700 font-semibold uppercase">{t.label}</div>
+      <div className="text-xs font-semibold uppercase tracking-[0.2em] text-purple-700">{t.label}</div>
       {done ? (
         <div className="mt-3 text-2xl font-bold text-purple-700">{t.done}</div>
       ) : (
         <div className="mt-3 flex items-end gap-3 font-mono">
           {values === null ? (
-            <div className="text-4xl font-bold text-black/20 tabular-nums">--</div>
+            <div className="text-4xl font-bold tabular-nums text-black/20">--</div>
           ) : (
             values.map((v, i) => (
               <div key={t.units[i]} className="text-center">
-                <div className="text-4xl md:text-5xl font-bold text-black tabular-nums">
-                  {i === 0 ? v : String(v).padStart(2, '0')}
-                </div>
+                <div className="text-4xl font-bold tabular-nums text-black md:text-5xl">{pad(i, v)}</div>
                 <div className="mt-1 text-[11px] text-black/40">{t.units[i]}</div>
               </div>
             ))

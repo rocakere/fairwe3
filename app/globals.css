@@ -166,3 +166,148 @@ body {
     border: 1px solid #e5e7eb !important;
   }
 }
+
+/* ============================================================
+   首页深色主题：全部作用域在 .flp-dark 内。
+   不动 body 的浅色底（白皮书/审计页导出 PDF 依赖它）。
+   ============================================================ */
+body:has(.flp-dark) {
+  background: #08080c;
+}
+
+.flp-dark {
+  --line: rgba(255, 255, 255, 0.08);
+  --line2: rgba(255, 255, 255, 0.14);
+  background: #08080c;
+  color: #f5f5f7;
+  font-feature-settings: "tnum" 1;
+}
+.flp-dark ::selection {
+  background: rgba(153, 69, 255, 0.35);
+  color: #fff;
+}
+
+/* 背景网格（径向遮罩，只在首屏中心可见） */
+.flp-grid {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.55;
+  background-image: linear-gradient(rgba(255, 255, 255, 0.045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(255, 255, 255, 0.045) 1px, transparent 1px);
+  background-size: 56px 56px;
+  -webkit-mask-image: radial-gradient(ellipse 80% 60% at 50% 18%, #000 30%, transparent 78%);
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 18%, #000 30%, transparent 78%);
+}
+
+/* 首屏双光源：紫（主）+ 绿（右） */
+.flp-glow {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  overflow: hidden;
+}
+.flp-glow::before {
+  content: "";
+  position: absolute;
+  left: 50%;
+  top: -320px;
+  width: 1200px;
+  height: 820px;
+  transform: translateX(-50%);
+  background: radial-gradient(closest-side, rgba(153, 69, 255, 0.28), transparent 70%);
+  filter: blur(8px);
+}
+.flp-glow::after {
+  content: "";
+  position: absolute;
+  right: -180px;
+  top: 120px;
+  width: 620px;
+  height: 620px;
+  background: radial-gradient(closest-side, rgba(20, 241, 149, 0.14), transparent 70%);
+}
+
+.flp-grad {
+  background: linear-gradient(92deg, #9945ff 0%, #7c5cff 38%, #14f195 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+
+/* 卡片：1px 描边 + 顶部渐变高光 */
+.flp-card {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 15px;
+  background: linear-gradient(170deg, rgba(20, 20, 30, 0.9), rgba(13, 13, 20, 0.9));
+}
+.flp-card::before {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 0;
+  height: 1px;
+  border-radius: 15px 15px 0 0;
+  background: linear-gradient(90deg, rgba(153, 69, 255, 0.7), transparent 70%);
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.flp-btn-primary {
+  background: linear-gradient(96deg, #9945ff, #7c5cff 50%, #14f195);
+  color: #08080c;
+  box-shadow: 0 6px 24px rgba(153, 69, 255, 0.28);
+}
+.flp-btn-primary:hover {
+  filter: brightness(1.06);
+}
+
+.flp-hide-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+.flp-hide-scrollbar {
+  scrollbar-width: none;
+}
+
+/* 打印（首页被打印/导出时回到白底，避免整页墨黑） */
+@media print {
+  .flp-dark {
+    background: #fff !important;
+    color: #111 !important;
+  }
+  .flp-grid,
+  .flp-glow {
+    display: none !important;
+  }
+  .flp-card {
+    border: 1px solid #e5e7eb !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+  .flp-dark .flp-grad {
+    background: none !important;
+    color: #111 !important;
+    -webkit-text-fill-color: #111 !important;
+  }
+  .flp-dark .flp-btn-primary {
+    background: #111 !important;
+    color: #fff !important;
+    box-shadow: none !important;
+  }
+}
+
+/* 深色导航里的钱包按钮降级为次要按钮：一屏只留一个主 CTA */
+.nav-dark .wallet-adapter-button-trigger {
+  background: rgba(255, 255, 255, 0.06) !important;
+  color: #ffffff !important;
+  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: none !important;
+  transform: none !important;
+}
+.nav-dark .wallet-adapter-button-trigger:hover {
+  background: rgba(255, 255, 255, 0.12) !important;
+  box-shadow: none !important;
+  transform: none !important;
+}

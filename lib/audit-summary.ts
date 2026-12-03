@@ -1,0 +1,15 @@
+// 首页安全区块引用的数字，全部来自 /audit 页已公开的事实。
+// 注意：/audit 页（components/pages/audit.tsx）里的数字是本文件的镜像，
+// 任何一次重新回归 / 重新构建后，两边必须一起改，否则首页会与审计页不一致。
+export const AUDIT = {
+  /** Devnet 只读回归断言：22 条全通过 */
+  assertions: 22,
+  /** 程序指令数（grep -c "pub fn"） */
+  instructions: 25,
+  /** 可验证构建产物的 sha256（program .so 的 on-chain hash） */
+  programHash: '2e8464e95329ff6460ec181d7d9db9e6c5d013f140b768183dac5e8b555461c7',
+  /** 与上面哈希对应的源码 commit（site 页脚也展示这个值） */
+  sourceCommit: '90936ce',
+  /** Arweave 链外锚点清单 */
+  manifest: 'https://arweave.net/BEaD4XhPfiq8PLVKmrhNkCSeQjQ6s885gxitmcadQGHG',
+} as const;

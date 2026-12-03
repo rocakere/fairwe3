@@ -11,7 +11,7 @@ const u64le = (v: bigint) => { const b = new Uint8Array(8); new DataView(b.buffe
 const u32le = (n: number) => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, n, true); return b; };
 const disc = (name: string) => Buffer.from(createHash('sha256').update(`global:${name}`).digest().subarray(0, 8));
 
-export default function DividendClaim({ lang }: { lang: Lang }) {
+export default function DividendClaim({ lang, dark = false }: { lang: Lang; dark?: boolean }) {
   const { connection } = useConnection();
   const { publicKey, sendTransaction } = useWallet();
   const { network, guard, guardDetail } = useNetwork();
@@ -90,27 +90,35 @@ export default function DividendClaim({ lang }: { lang: Lang }) {
   };
 
   return (
-    <div className="flex flex-col gap-3 px-5 py-4">
-      <div className="text-sm font-semibold text-black">
+    <div className="flex flex-col gap-3">
+      <div className={`text-sm font-semibold ${dark ? 'text-white' : 'text-black'}`}>
         {lang === 'en' ? 'Dividend claims' : '分红申领'}
-        <span className="ml-2 text-xs font-normal text-black/45">
+        <span className={`ml-2 text-xs font-normal ${dark ? 'text-white/45' : 'text-black/45'}`}>
           {!publicKey ? (lang === 'en' ? 'connect wallet to check all rounds' : '连接钱包查询全部历史轮次') : `${claims.length} ${lang === 'en' ? 'rounds' : '轮记录'}`}
         </span>
       </div>
       {claims.map((info) => (
-        <div key={info.round} className="flex items-center justify-between gap-3 text-xs">
+        <div key={info.round} className={`flex items-center justify-between gap-3 text-xs ${dark ? 'text-white/70' : ''}`}>
           <span>Round {info.round} · {(info.amount / 1e9).toFixed(6)} SOL</span>
           <button
             onClick={() => claim(info)}
             disabled={busyRound !== null || !publicKey || info.claimed || guard === 'tampered' || guard === 'checking'}
             title={info.claimed ? (lang === 'en' ? 'Already claimed on-chain — do not resubmit' : '链上已申领到账，请勿重复提交') : undefined}
-            className="rounded border border-purple-300 bg-purple-50 px-3 py-1 text-[11px] text-purple-700 hover:bg-purple-100 disabled:opacity-40"
+            className={
+              dark
+                ? 'rounded border border-[#9945FF]/40 bg-[#9945FF]/15 px-3 py-1 text-[11px] text-[#D9C8FF] hover:bg-[#9945FF]/25 disabled:opacity-40'
+                : 'rounded border border-purple-300 bg-purple-50 px-3 py-1 text-[11px] text-purple-700 hover:bg-purple-100 disabled:opacity-40'
+            }
           >
             {busyRound === info.round ? '…' : info.claimed ? (lang === 'en' ? 'Claimed' : '已申领') : (lang === 'en' ? 'Claim' : '申领')}
           </button>
         </div>
       ))}
-      {msg && <div className="max-w-full truncate text-[11px] text-black/55" title={msg}>{msg}</div>}
+      {msg && (
+        <div className={`max-w-full truncate text-[11px] ${dark ? 'text-white/55' : 'text-black/55'}`} title={msg}>
+          {msg}
+        </div>
+      )}
     </div>
   );
 }
