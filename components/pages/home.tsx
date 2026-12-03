@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { dict, pathFor, type Lang } from '@/lib/i18n';
-import { VAULTS } from '@/lib/addresses';
+import { VAULTS, FAIR_MINT } from '@/lib/addresses';
 import { fmtUsd } from '@/lib/usd';
 import { useNetwork } from '@/components/solana-provider';
 import LaunchCountdown from '@/components/launch-countdown';
@@ -61,6 +61,36 @@ function Row({ k, children }: { k: string; children: React.ReactNode }) {
   );
 }
 
+/** 代币经济环图（母币 / 子币共用） */
+function Donut({
+  gradient,
+  center,
+  centerSub,
+  size = 168,
+}: {
+  gradient: string;
+  center: string;
+  centerSub: string;
+  size?: number;
+}) {
+  return (
+    <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <div
+        className="absolute inset-0 rounded-full"
+        style={{
+          background: gradient,
+          WebkitMaskImage: 'radial-gradient(circle, transparent 60%, #000 60.5%)',
+          maskImage: 'radial-gradient(circle, transparent 60%, #000 60.5%)',
+        }}
+      />
+      <div className="absolute inset-0 flex flex-col items-center justify-center px-3 text-center">
+        <div className="text-[22px] font-bold leading-none tracking-[-0.03em] text-white">{center}</div>
+        <div className="mt-1.5 text-[10px] uppercase tracking-[0.08em] text-white/40">{centerSub}</div>
+      </div>
+    </div>
+  );
+}
+
 export default function HomeContent({ lang }: { lang: Lang }) {
   const t = dict[lang].home;
   const { network } = useNetwork();
@@ -79,6 +109,8 @@ export default function HomeContent({ lang }: { lang: Lang }) {
   const live = network.id === 'mainnet' && !!p && (p.pools?.length ?? 0) > 0;
   const cluster = network.id === 'mainnet' ? '' : '?cluster=devnet';
   const programId = network.programId || '';
+  // 母币 mint：优先实时数据，其次常量；都没有就留空显示占位。
+  const fairMint = p?.fairMint || mother?.mint || FAIR_MINT || '';
   const progress = Math.max(0, Math.min(100, Math.round((mother?.progress ?? 0) * 100)));
 
   const topPools = useMemo(
@@ -215,6 +247,30 @@ export default function HomeContent({ lang }: { lang: Lang }) {
                 )}
               </Row>
 
+              <Row k={t.stFairMint}>
+                {fairMint ? (
+                  <>
+                    <a
+                      href={`https://solscan.io/token/${fairMint}${cluster}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="font-mono text-[12px] text-[#C9B0FF] hover:text-white"
+                    >
+                      {short(fairMint)}
+                    </a>
+                    <button
+                      type="button"
+                      onClick={() => copy(fairMint)}
+                      className="rounded border border-white/15 px-1.5 py-0.5 text-[10px] text-white/50 hover:text-white"
+                    >
+                      {copied === fairMint ? '✓' : t.copy}
+                    </button>
+                  </>
+                ) : (
+                  <span className="text-white/40">—</span>
+                )}
+              </Row>
+
               <Row k={t.stProgress}>
                 <span className="tabular-nums">{mother ? `${progress}%` : '—'}</span>
               </Row>
@@ -327,39 +383,87 @@ export default function HomeContent({ lang }: { lang: Lang }) {
             </h2>
           </div>
 
-          <div className="mt-10 grid items-center gap-10 lg:grid-cols-[0.9fr_1.1fr] lg:gap-16">
-            <div className="relative mx-auto flex h-[240px] w-[240px] items-center justify-center sm:h-[290px] sm:w-[290px]">
-              <div
-                className="absolute inset-0 rounded-full"
-                style={{
-                  background: 'conic-gradient(#9945FF 0 40%, #14F195 40% 70%, #00C2FF 70% 90%, #FFB020 90% 100%)',
-                  WebkitMaskImage: 'radial-gradient(circle, transparent 54%, #000 54.5%)',
-                  maskImage: 'radial-gradient(circle, transparent 54%, #000 54.5%)',
-                }}
-              />
-              <div className="relative text-center">
-                <div className="text-[32px] font-bold leading-none tracking-[-0.03em] text-white">{t.tokCenter}</div>
-                <div className="mt-2 text-[11px] uppercase tracking-[0.1em] text-white/40">{t.tokCenterSub}</div>
+          <div className="mt-10 grid grid-cols-1 gap-4 lg:grid-cols-2">
+            {/* ---------- 母币 4 / 3 / 2 / 1 ---------- */}
+            <div className="flp-card flex flex-col rounded-[15px] p-6">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#B79BFF]">
+                  {t.tokMotherTag}
+                </span>
+                <span className="text-[11px] tabular-nums text-white/30">
+                  40 / 30 / 20 / 10
+                </span>
               </div>
+
+              <div className="mt-6 flex flex-1 flex-col items-center gap-6 sm:flex-row sm:gap-7">
+                <Donut
+                  gradient="conic-gradient(#9945FF 0 40%, #14F195 40% 70%, #00C2FF 70% 90%, #FFB020 90% 100%)"
+                  center={t.tokCenter}
+                  centerSub={t.tokCenterSub}
+                />
+
+                <div className="w-full min-w-0 flex-1">
+                  {t.tokLegend.map((l, i) => (
+                    <div
+                      key={l.t}
+                      className="flex items-start gap-3 border-b border-white/[0.08] py-3 first:pt-0 last:border-b-0 last:pb-0"
+                    >
+                      <span
+                        className="mt-[5px] h-[10px] w-[10px] shrink-0 rounded-[3px]"
+                        style={{ background: ['#9945FF', '#14F195', '#00C2FF', '#FFB020'][i] }}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="text-[13.5px] text-white/90">{l.t}</span>
+                        <span className="block text-[11px] leading-[1.5] text-white/40">{l.d}</span>
+                      </span>
+                      <span className="text-[13.5px] font-bold tabular-nums text-white">{l.p}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+
+              <p className="mt-auto pt-5 text-[11.5px] leading-5 text-white/35">{t.tokNoteMother}</p>
             </div>
 
-            <div>
-              {t.tokLegend.map((l, i) => (
-                <div key={l.t} className="flex items-center gap-3 border-b border-white/[0.08] py-4 last:border-b-0">
-                  <span
-                    className="h-[10px] w-[10px] shrink-0 rounded-[3px]"
-                    style={{ background: ['#9945FF', '#14F195', '#00C2FF', '#FFB020'][i] }}
-                  />
-                  <span className="flex-1">
-                    <span className="text-[14px] text-white/90">{l.t}</span>
-                    <span className="block text-[11.5px] text-white/40">{l.d}</span>
-                  </span>
-                  <span className="text-[14px] font-bold tabular-nums text-white">{l.p}</span>
+            {/* ---------- 子币 85 / 10 / 5 ---------- */}
+            <div className="flp-card flex flex-col rounded-[15px] p-6">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#7FE9BC]">
+                  {t.tokSubTag}
+                </span>
+                <span className="text-[11px] tabular-nums text-white/30">
+                  85 / 10 / 5
+                </span>
+              </div>
+
+              <div className="mt-6 flex flex-1 flex-col items-center gap-6 sm:flex-row sm:gap-7">
+                <Donut
+                  gradient="conic-gradient(#14F195 0 85%, #9945FF 85% 95%, #00C2FF 95% 100%)"
+                  center={t.tokSubCenter}
+                  centerSub={t.tokSubCenterSub}
+                />
+
+                <div className="w-full min-w-0 flex-1">
+                  {t.tokLegendSub.map((l, i) => (
+                    <div
+                      key={l.t}
+                      className="flex items-start gap-3 border-b border-white/[0.08] py-3 first:pt-0 last:border-b-0 last:pb-0"
+                    >
+                      <span
+                        className="mt-[5px] h-[10px] w-[10px] shrink-0 rounded-[3px]"
+                        style={{ background: ['#14F195', '#9945FF', '#00C2FF'][i] }}
+                      />
+                      <span className="min-w-0 flex-1">
+                        <span className="text-[13.5px] text-white/90">{l.t}</span>
+                        <span className="block text-[11px] leading-[1.5] text-white/40">{l.d}</span>
+                      </span>
+                      <span className="text-[13.5px] font-bold tabular-nums text-white">{l.p}</span>
+                    </div>
+                  ))}
                 </div>
-              ))}
-              <p className="mt-4 rounded-[10px] border border-white/10 bg-white/[0.02] px-4 py-3.5 text-[12.5px] leading-6 text-white/40">
-                {t.tokNote}
-              </p>
+              </div>
+
+              <p className="mt-auto pt-5 text-[11.5px] leading-5 text-white/35">{t.tokNoteSub}</p>
             </div>
           </div>
         </div>
@@ -502,7 +606,7 @@ export default function HomeContent({ lang }: { lang: Lang }) {
                 {t.secBoundaryItems.map((item, i) => (
                   <div key={item} className="flex items-center gap-3 border-b border-white/[0.08] py-3.5 last:border-b-0">
                     <span
-                      className="h-[10px] w-[10px] shrink-0 rounded-[3px]"
+                      className="mt-[5px] h-[10px] w-[10px] shrink-0 rounded-[3px]"
                       style={{ background: ['#14F195', '#00C2FF', '#FFB020'][i] }}
                     />
                     <span className="flex-1 text-[13.5px] text-white/85">{item}</span>

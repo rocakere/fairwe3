@@ -11,6 +11,10 @@ export const PROGRAM_ID =
 export const STATS_PDA =
   process.env.NEXT_PUBLIC_STATS_PDA || '3NH4AGNRYFFM2gXifrujSRU51Sm9NywPDMqwJCGRrLja';
 
+// 母币（FAIR）mint。首页状态卡优先用 /api/pools 返回的实时母币 mint，
+// 读不到时退回这个常量；两者都没有就显示占位，不编地址。
+export const FAIR_MINT = process.env.NEXT_PUBLIC_FAIR_MINT || '';
+
 // 前端连的 RPC。生产换成自己的 Helius 端点。
 export const RPC_ENDPOINT = process.env.SOLANA_RPC_DEVNET || '';
 

@@ -54,6 +54,7 @@ const zh = {
     statusVerified: '链上已校验',
     statusSyncing: '字段同步中',
     stProgram: '协议程序地址',
+    stFairMint: '母币地址',
     stProgress: '迁移进度',
     stLp: 'LP 状态',
     stLpLocked: '已锁定 · 永久',
@@ -77,6 +78,7 @@ const zh = {
 
     tokEyebrow: '代币经济',
     tokTitle: '每一 lamport 的去处',
+    tokMotherTag: '母币 · FAIR',
     tokCenter: '10 亿',
     tokCenterSub: '创世总量',
     tokLegend: [
@@ -85,7 +87,16 @@ const zh = {
       { t: '持币分红', d: 'Merkle 申领，按轮发放', p: '20%' },
       { t: '运营', d: '2/3 多签持有，地址可轮换', p: '10%' },
     ],
-    tokNote: '子币按 85 / 10 / 5 分账。开发者 5% 预留为 180 天悬崖 + 10 期 30 天线性释放——比例与释放曲线均为编译期常量，链上无 setter。',
+    tokNoteMother: '母币 10 亿为创世总量，四档比例是编译期常量，链上没有改比例的入口。',
+    tokSubTag: '子币 · 每次发射',
+    tokSubCenter: '85/10/5',
+    tokSubCenterSub: '手续费分账',
+    tokLegendSub: [
+      { t: '创建者', d: '发射者钱包直收，可设为自有钱包', p: '85%' },
+      { t: '回购销毁', d: '买回母币并打入销毁地址', p: '10%' },
+      { t: '流动性金库', d: '归协议金库，用于托底加池', p: '5%' },
+    ],
+    tokNoteSub: '子币的开发者 5% 预留为 180 天悬崖 + 10 期 30 天线性释放——比例与释放曲线均为编译期常量，链上无 setter。',
 
     advEyebrow: '核心优势',
     advTitle: '合约拒绝做的事',
@@ -340,6 +351,7 @@ const en: typeof zh = {
     statusVerified: 'on-chain verified',
     statusSyncing: 'syncing fields',
     stProgram: 'Program ID',
+    stFairMint: 'FAIR mint',
     stProgress: 'Migration progress',
     stLp: 'LP status',
     stLpLocked: 'Locked · permanent',
@@ -363,6 +375,7 @@ const en: typeof zh = {
 
     tokEyebrow: 'Tokenomics',
     tokTitle: 'Where every lamport goes',
+    tokMotherTag: 'Mother coin · FAIR',
     tokCenter: '1B',
     tokCenterSub: 'Genesis supply',
     tokLegend: [
@@ -371,7 +384,16 @@ const en: typeof zh = {
       { t: 'Holder dividends', d: 'Merkle claim, paid out per round', p: '20%' },
       { t: 'Operations', d: '2-of-3 multisig, address rotatable', p: '10%' },
     ],
-    tokNote: 'Sub-token launches follow an 85 / 10 / 5 split. The 5% developer allocation vests over a 180-day cliff plus ten 30-day tranches — ratios and vesting are compile-time constants with no on-chain setter.',
+    tokNoteMother: 'The 1B genesis supply is fixed, and all four ratios are compile-time constants — there is no on-chain entry point to change them.',
+    tokSubTag: 'Sub-token · every launch',
+    tokSubCenter: '85/10/5',
+    tokSubCenterSub: 'Fee split',
+    tokLegendSub: [
+      { t: 'Creator', d: 'Paid straight to the launcher wallet, can be a vault', p: '85%' },
+      { t: 'Buyback & burn', d: 'Buys FAIR back and sends it to the burn address', p: '10%' },
+      { t: 'Liquidity vault', d: 'Protocol vault, funds the top-up of the pool', p: '5%' },
+    ],
+    tokNoteSub: 'The sub-token developer 5% vests over a 180-day cliff plus ten 30-day tranches — ratios and vesting are compile-time constants with no on-chain setter.',
 
     advEyebrow: 'Core advantages',
     advTitle: 'What the contract refuses to do',
