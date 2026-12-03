@@ -12,7 +12,8 @@ const ALLOWED_METHODS = new Set([
   'getSlot',
   'getBlockTime',
   'getTokenAccountBalance',
-  'sendRawTransaction',
+  // RPC 真名＝sendTransaction（web3.js sendRawTransaction/sendTransaction 与钱包适配器均落到它）。
+  'sendTransaction',
   // 10.14 热修：发币/交易链路必需（DBC/CP-AMM SDK 内部＋web3.js 确认策略＋建 mint 租金）。
   // 全为只读或模拟，不放宽写面；限流/同源/64KB 护栏不变。
   // 注意 RPC 真名：租金=getMinimumBalanceForRentExemption（带 ion）；getParsedAccountInfo/
