@@ -114,6 +114,9 @@ type PoolCard = {
   dammPool: string;
   /** 毕业后 DAMM 池实时 SOL 储备（lamports）；流动性显示用它，曲线 quoteReserve 迁移后冻结 */
   dammQuoteReserve: number | null;
+  /** 链上总供应（原始单位）与精度：广场卡片算市值用，随 mint 账户一起读，不额外发请求 */
+  supply: number;
+  decimals: number;
 };
 
 type PlatformPayload = {
@@ -330,11 +333,16 @@ export async function GET(req: Request) {
       const activationPoint = Number(ps.activationPoint?.toString?.() ?? 0);
 
       const mintInfo = await conn.getAccountInfo(mint);
+      const mintData = mintInfo ? Buffer.from(mintInfo.data) : null;
       // name / symbol 直接从 mint 的 Metadata 扩展里读；uri 指向的 JSON 只是图片来源
-      const md = mintInfo ? metadataFromMint(Buffer.from(mintInfo.data)) : { name: '', symbol: '', uri: '' };
+      const md = mintData ? metadataFromMint(mintData) : { name: '', symbol: '', uri: '' };
       const meta = await readMeta(md.uri);
 
-      const decimals = 6; // 模板固定 6 位小数（TokenDecimal.SIX），与链上 mint 一致
+      // SPL mint 布局：supply 在 36..44（u64 LE），decimals 在 44。模板固定 6 位，但不写死，读链上为准。
+      const mintDecimals = mintData && mintData.length >= 45 ? mintData[44] : 6;
+      const mintSupply = mintData && mintData.length >= 44 ? Number(mintData.readBigUInt64LE(36)) : 0;
+
+      const decimals = mintDecimals;
       const wholeBase = baseReserve / 10 ** decimals;
       const priceSol = wholeBase > 0 ? quoteReserve / 1e9 / wholeBase : 0;
 
@@ -358,6 +366,8 @@ export async function GET(req: Request) {
         ownerConfig: cfg.dbcConfig,
         dammPool: '',
         dammQuoteReserve: null,
+        supply: mintSupply,
+        decimals: mintDecimals,
       });
     }
 
