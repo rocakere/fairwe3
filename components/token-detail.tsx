@@ -66,7 +66,7 @@ export default function TokenDetail({ mint, lang }: { mint: string; lang: Lang }
     <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
       <a href={lang === 'en' ? '/en/explore' : '/explore'} className="text-xs font-semibold text-purple-700 underline">{L.back}</a>
 
-      {/* 头部：logo / 名 / 符号 / mint / 状态 */}
+      {/* 头部：logo / 符号(加粗,业界惯例) / 名称(灰) / mint / 状态 */}
       <div className="mt-4 flex flex-wrap items-center gap-3">
         {pool.image ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -76,8 +76,8 @@ export default function TokenDetail({ mint, lang }: { mint: string; lang: Lang }
         )}
         <div className="min-w-0 flex-1 text-center">
           <div className="flex flex-wrap items-center justify-center gap-2">
-            <span className="truncate text-xl font-bold text-black">{pool.name}</span>
-            <span className="text-sm text-black/40">${pool.symbol}</span>
+            <span className="truncate text-xl font-bold text-black">{pool.symbol}</span>
+            <span className="text-sm text-black/40">{pool.name}</span>
             {pool.isMother && <span className="rounded-full bg-amber-100 px-2 py-0.5 text-[10px] font-semibold text-amber-700">{L.mother}</span>}
             <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${pool.isMigrated ? 'bg-emerald-100 text-emerald-700' : 'bg-purple-100 text-purple-700'}`}>{pool.isMigrated ? L.migrated : L.live}</span>
           </div>

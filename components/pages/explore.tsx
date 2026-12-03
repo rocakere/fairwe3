@@ -246,8 +246,8 @@ export default function ExplorePage({ lang }: { lang: Lang }) {
                   </div>
 
                   <div className="p-3 sm:p-4">
-                    <div className="truncate text-sm font-bold text-black">{p.name}</div>
-                    <div className="truncate text-[11px] text-black/45">${p.symbol}</div>
+                    <div className="truncate text-sm font-bold text-black">{p.symbol}</div>
+                    <div className="truncate text-[11px] text-black/45">{p.name}</div>
 
                     <div className="mt-2 flex items-baseline gap-1">
                       <span className="text-lg font-bold tracking-tight text-black">{fmtCompact(marketCap(p))}</span>
