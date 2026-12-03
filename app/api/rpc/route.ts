@@ -13,6 +13,15 @@ const ALLOWED_METHODS = new Set([
   'getBlockTime',
   'getTokenAccountBalance',
   'sendRawTransaction',
+  // 10.14 热修：发币/交易链路必需（DBC/CP-AMM SDK 内部＋web3.js 确认策略＋建 mint 租金）。
+  // 全为只读或模拟，不放宽写面；限流/同源/64KB 护栏不变。
+  'getEpochInfo',
+  'getParsedAccountInfo',
+  'getProgramAccounts',
+  'getTokenAccountsByOwner',
+  'simulateTransaction',
+  'getMinimumBalanceForRentExempt',
+  'getBlockHeight',
 ]);
 const MAX_BODY = 64 * 1024;
 
