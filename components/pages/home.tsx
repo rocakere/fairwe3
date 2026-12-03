@@ -66,7 +66,7 @@ function Donut({
   gradient,
   center,
   centerSub,
-  size = 168,
+  size = 180,
 }: {
   gradient: string;
   center: string;
@@ -84,7 +84,7 @@ function Donut({
         }}
       />
       <div className="absolute inset-0 flex flex-col items-center justify-center px-3 text-center">
-        <div className="text-[22px] font-bold leading-none tracking-[-0.03em] text-white">{center}</div>
+        <div className="text-[16px] font-bold leading-none tracking-[-0.02em] text-white">{center}</div>
         <div className="mt-1.5 text-[10px] uppercase tracking-[0.08em] text-white/40">{centerSub}</div>
       </div>
     </div>
@@ -390,14 +390,11 @@ export default function HomeContent({ lang }: { lang: Lang }) {
                 <span className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#B79BFF]">
                   {t.tokMotherTag}
                 </span>
-                <span className="text-[11px] tabular-nums text-white/30">
-                  40 / 30 / 20 / 10
-                </span>
               </div>
 
               <div className="mt-6 flex flex-1 flex-col items-center gap-6 sm:flex-row sm:gap-7">
                 <Donut
-                  gradient="conic-gradient(#9945FF 0 40%, #14F195 40% 70%, #00C2FF 70% 90%, #FFB020 90% 100%)"
+                  gradient="conic-gradient(#9945FF 0 40%, #14F195 40% 70%, #00C2FF 70% 90%, #FFFFFF 90% 100%)"
                   center={t.tokCenter}
                   centerSub={t.tokCenterSub}
                 />
@@ -410,7 +407,7 @@ export default function HomeContent({ lang }: { lang: Lang }) {
                     >
                       <span
                         className="mt-[5px] h-[10px] w-[10px] shrink-0 rounded-[3px]"
-                        style={{ background: ['#9945FF', '#14F195', '#00C2FF', '#FFB020'][i] }}
+                        style={{ background: ['#9945FF', '#14F195', '#00C2FF', '#FFFFFF'][i] }}
                       />
                       <span className="min-w-0 flex-1">
                         <span className="text-[13.5px] text-white/90">{l.t}</span>
@@ -430,9 +427,6 @@ export default function HomeContent({ lang }: { lang: Lang }) {
               <div className="flex items-baseline justify-between gap-3">
                 <span className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#7FE9BC]">
                   {t.tokSubTag}
-                </span>
-                <span className="text-[11px] tabular-nums text-white/30">
-                  85 / 10 / 5
                 </span>
               </div>
 
