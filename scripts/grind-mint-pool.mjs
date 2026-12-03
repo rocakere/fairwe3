@@ -21,6 +21,7 @@ if (!process.env.BLOB_READ_WRITE_TOKEN) throw new Error('BLOB_READ_WRITE_TOKEN m
 const redis = Redis.fromEnv();
 const KEY = crypto.createHash('sha256').update(process.env.BLOB_READ_WRITE_TOKEN).digest();
 const BACKUP = path.join(HERE, 'mint-pool.local.encrypted.json');
+const TOKEN_FILE = path.join(HERE, '.grinder-lock-token');
 
 function encrypt(secret) {
   const iv = crypto.randomBytes(12);
@@ -71,6 +72,7 @@ async function topUp() {
     return;
   }
   running = true;
+  fs.writeFileSync(TOKEN_FILE, JSON.stringify({ pid: process.pid, token: lockToken }), { mode: 0o600 });
   try {
     let size = Number(await redis.llen(AVAILABLE));
     console.log(new Date().toISOString(), 'pool', size, 'target', TARGET);
@@ -92,6 +94,14 @@ async function topUp() {
     await redis.eval(`if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end`, [LOCK], [lockToken]);
   }
 }
+
+// 启动自愈：只清"本机上一进程死掉后留下的锁"（pid 已不存在且锁值等于旧令牌），活实例持有的锁绝不碰。
+try {
+  const st = JSON.parse(fs.readFileSync(TOKEN_FILE, 'utf8'));
+  let alive = true;
+  try { process.kill(st.pid, 0); } catch { alive = false; }
+  if (!alive && (await redis.get(LOCK)) === st.token) await redis.del(LOCK);
+} catch {}
 
 await topUp();
 if (WATCH) setInterval(() => topUp().catch((e) => console.error('topUp error', e.message)), INTERVAL);
