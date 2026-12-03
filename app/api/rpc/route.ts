@@ -15,21 +15,16 @@ const ALLOWED_METHODS = new Set([
   'sendRawTransaction',
   // 10.14 热修：发币/交易链路必需（DBC/CP-AMM SDK 内部＋web3.js 确认策略＋建 mint 租金）。
   // 全为只读或模拟，不放宽写面；限流/同源/64KB 护栏不变。
+  // 注意 RPC 真名：租金=getMinimumBalanceForRentExemption（带 ion）；getParsedAccountInfo/
+  // getSignatureStatus/getMultipleAccountsInfo 均为客户端包装，底层 RPC 已在名单，不需列。
   'getEpochInfo',
-  'getParsedAccountInfo',
   'getProgramAccounts',
   'getTokenAccountsByOwner',
   'simulateTransaction',
-  'getMinimumBalanceForRentExempt',
+  'getMinimumBalanceForRentExemption',
   'getBlockHeight',
 ]);
 const MAX_BODY = 64 * 1024;
-/** Helius（devnet 与 mainnet 实测均缺）这两个方法（-32601 Method not found）→ 该批回退公共节点（Vercel 出口可达）。 */
-const RPC_FALLBACK_METHODS = new Set(['getMinimumBalanceForRentExempt', 'getParsedAccountInfo']);
-const PUBLIC_RPC: Record<string, string> = {
-  devnet: 'https://api.devnet.solana.com',
-  mainnet: 'https://api.mainnet-beta.solana.com',
-};
 
 // 全 env 驱动：Helius key（HELIUS_*_KEY）优先，否则 SOLANA_RPC_<NET> / SOLANA_RPC 公共。
 // 可选 SOLANA_RPC_<NET>_FALLBACKS（逗号分隔）作限流兜底节点；不配则单节点重试。
@@ -74,10 +69,7 @@ export async function POST(req: NextRequest) {
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
-  const nodes =
-    calls.some((c) => RPC_FALLBACK_METHODS.has(String((c as { method?: unknown })?.method))) && PUBLIC_RPC[net]
-      ? [PUBLIC_RPC[net]]
-      : [primary, ...fallbacks];
+  const nodes = [primary, ...fallbacks];
   let lastText = '';
   let lastStatus = 502;
   for (const node of nodes) {
