@@ -24,6 +24,12 @@ const ALLOWED_METHODS = new Set([
   'getBlockHeight',
 ]);
 const MAX_BODY = 64 * 1024;
+/** Helius（devnet 与 mainnet 实测均缺）这两个方法（-32601 Method not found）→ 该批回退公共节点（Vercel 出口可达）。 */
+const RPC_FALLBACK_METHODS = new Set(['getMinimumBalanceForRentExempt', 'getParsedAccountInfo']);
+const PUBLIC_RPC: Record<string, string> = {
+  devnet: 'https://api.devnet.solana.com',
+  mainnet: 'https://api.mainnet-beta.solana.com',
+};
 
 // 全 env 驱动：Helius key（HELIUS_*_KEY）优先，否则 SOLANA_RPC_<NET> / SOLANA_RPC 公共。
 // 可选 SOLANA_RPC_<NET>_FALLBACKS（逗号分隔）作限流兜底节点；不配则单节点重试。
@@ -68,7 +74,10 @@ export async function POST(req: NextRequest) {
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
-  const nodes = [primary, ...fallbacks];
+  const nodes =
+    calls.some((c) => RPC_FALLBACK_METHODS.has(String((c as { method?: unknown })?.method))) && PUBLIC_RPC[net]
+      ? [PUBLIC_RPC[net]]
+      : [primary, ...fallbacks];
   let lastText = '';
   let lastStatus = 502;
   for (const node of nodes) {
