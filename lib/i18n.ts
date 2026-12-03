@@ -20,7 +20,7 @@ const zh = {
     tagline: 'FLP Protocol・Solana Fair Launch Token Standard',
     docs: '文档',
     x: 'X (Twitter)',
-    discord: 'Discord',
+    telegram: 'Telegram 社区',
     contractRepo: '合约源码（GitHub）',
     siteRepo: '官网源码（GitHub）',
     dev: '开发者：FLP 开发团队',
@@ -171,7 +171,7 @@ const zh = {
       },
     ],
     contactTitle: '还有别的问题？',
-    contactDesc: '可以在 X (Twitter) 或 Discord 联系我们，完整参数与风险披露请见白皮书。',
+    contactDesc: '可以在 X (Twitter) 或 Telegram 社区联系我们，完整参数与风险披露请见白皮书。',
   },
   note: {
     audit: {
@@ -214,7 +214,7 @@ const en: typeof zh = {
     tagline: 'FLP Protocol・Solana Fair Launch Token Standard',
     docs: 'Documentation',
     x: 'X (Twitter)',
-    discord: 'Discord',
+    telegram: 'Telegram',
     contractRepo: 'Contract source (GitHub)',
     siteRepo: 'Website source (GitHub)',
     dev: 'Developed by: FLP Dev Team',
@@ -365,7 +365,7 @@ const en: typeof zh = {
       },
     ],
     contactTitle: 'Still have questions?',
-    contactDesc: 'Reach us on X (Twitter) or Discord. Full parameters and risk disclosure are in the whitepaper.',
+    contactDesc: 'Reach us on X (Twitter) or Telegram. Full parameters and risk disclosure are in the whitepaper.',
   },
   note: {
     audit: {

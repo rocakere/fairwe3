@@ -1,5 +1,4 @@
 'use client';
-import { useState } from 'react';
 import { usePathname } from 'next/navigation';
 import { dict, langFromPath } from '@/lib/i18n';
 import { REPO_CONTRACT, REPO_SITE } from '@/lib/repo';
@@ -8,7 +7,6 @@ export default function Footer() {
   const pathname = usePathname() || '/';
   const lang = langFromPath(pathname);
   const t = dict[lang].footer;
-  const [showDiscord, setShowDiscord] = useState(false);
   const docsHref = lang === 'zh' ? '/zh/whitepaper' : '/whitepaper';
 
   return (
@@ -30,17 +28,20 @@ export default function Footer() {
             </svg>
             {t.x}
           </a>
-          <button type="button" onClick={() => setShowDiscord((v) => !v)} className="hover:text-purple-700">{t.discord}</button>
+          <a
+            href="https://t.me/FAIRProtocolOfficial"
+            target="_blank"
+            rel="noopener noreferrer"
+            className="inline-flex items-center gap-1.5 hover:text-sky-600"
+          >
+            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M9.78 18.65l.28-4.23 7.68-6.92c.34-.31-.07-.46-.52-.19L7.74 13.3 3.64 12c-.88-.25-.89-.86.2-1.3l15.97-6.16c.73-.33 1.43.18 1.15 1.3l-2.72 12.81c-.19.91-.74 1.13-1.5.71L12.6 16.3l-1.99 1.93c-.23.23-.42.42-.83.42z" />
+            </svg>
+            {t.telegram}
+          </a>
         </div>
         <div className="text-xs text-black/40">{t.risk}</div>
       </div>
-      {showDiscord && (
-        <div className="mx-auto mt-4 max-w-7xl px-6 text-center text-xs text-black/60">
-          {lang === 'zh'
-            ? 'Discord 社区正在筹备中，当前请通过 X @fairbackers 关注最新动态。'
-            : 'Discord community is coming soon. Follow us on X @fairbackers for updates.'}
-        </div>
-      )}
       <div className="mx-auto mt-6 flex max-w-7xl flex-col items-center gap-1 border-t border-black/10 pt-6 text-xs text-black/40 md:flex-row md:justify-center md:gap-6">
         <span>{t.dev}</span>
         <span>{t.contact}</span>
