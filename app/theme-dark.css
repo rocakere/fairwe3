@@ -1,0 +1,220 @@
+/* ============================================================================
+   全站深色主题（v2）
+   ----------------------------------------------------------------------------
+   内页（白皮书 / 审计 / 广场 / 发射 / 帮助 / 代币详情 / 账户）原本是按浅色写死的
+   Tailwind 工具类，逐页改 className 风险大且容易漏。这里用一个作用域化的覆盖层：
+   把 body 加上 .theme-dark，再把浅色工具类在「屏幕」下重映射到深色 token。
+
+   三条硬规则：
+   1. 全部包在 @media screen 里 —— 打印 / 导出 PDF 完全不受影响，仍走
+      globals.css 里原有的 @media print 规则（白底黑字）。
+   2. 只用选择器覆盖，不改 Tailwind 产物，版本升级不会冲突。
+   3. 需要局部保持浅色的块，挂 data-theme-light 即可豁免。
+   ========================================================================== */
+
+@media screen {
+  /* ---------- 基色 ---------- */
+  html {
+    background: #08080c;
+  }
+  body {
+    background: transparent;
+    color: #f5f5f7;
+  }
+
+  /* 内页的极淡双光源，避免整屏纯黑显得扁 */
+  .theme-dark::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    background:
+      radial-gradient(900px 520px at 18% -8%, rgba(153, 69, 255, 0.13), transparent 62%),
+      radial-gradient(760px 460px at 88% -4%, rgba(20, 241, 149, 0.07), transparent 62%);
+  }
+
+  /* 让原生控件（select 箭头、滚动条、日期选择器）跟随深色 */
+  .theme-dark {
+    color-scheme: dark;
+  }
+
+  /* ---------- 文本：黑 → 白（按原透明度保留层级） ---------- */
+  .theme-dark .text-black { color: #f5f5f7; }
+  .theme-dark .text-black\/90 { color: rgba(255, 255, 255, 0.94); }
+  .theme-dark .text-black\/80 { color: rgba(255, 255, 255, 0.86); }
+  .theme-dark .text-black\/70 { color: rgba(255, 255, 255, 0.78); }
+  .theme-dark .text-black\/60 { color: rgba(255, 255, 255, 0.68); }
+  .theme-dark .text-black\/55 { color: rgba(255, 255, 255, 0.64); }
+  .theme-dark .text-black\/50 { color: rgba(255, 255, 255, 0.6); }
+  .theme-dark .text-black\/45 { color: rgba(255, 255, 255, 0.62); }
+  .theme-dark .text-black\/40 { color: rgba(255, 255, 255, 0.56); }
+  .theme-dark .text-black\/35 { color: rgba(255, 255, 255, 0.5); }
+  .theme-dark .text-black\/30 { color: rgba(255, 255, 255, 0.45); }
+  .theme-dark .text-black\/25 { color: rgba(255, 255, 255, 0.4); }
+  .theme-dark .text-black\/20 { color: rgba(255, 255, 255, 0.36); }
+  .theme-dark .text-gray-900 { color: #f5f5f7; }
+  .theme-dark .text-gray-600 { color: rgba(255, 255, 255, 0.62); }
+  .theme-dark .text-gray-500 { color: rgba(255, 255, 255, 0.55); }
+  .theme-dark .hover\:text-black:hover { color: #ffffff; }
+
+  /* ---------- 面：白 → 卡片色 ---------- */
+  .theme-dark .bg-white { background-color: #101018; }
+  .theme-dark .bg-white\/80 { background-color: rgba(16, 16, 24, 0.88); }
+  .theme-dark .bg-white\/70 { background-color: rgba(16, 16, 24, 0.8); }
+  .theme-dark .bg-white\/60 { background-color: rgba(20, 20, 30, 0.78); }
+  .theme-dark .bg-white\/50 { background-color: rgba(16, 16, 24, 0.65); }
+  .theme-dark .bg-white\/20 { background-color: rgba(255, 255, 255, 0.16); }
+  .theme-dark .hover\:bg-white:hover { background-color: rgba(255, 255, 255, 0.1); }
+  .theme-dark .bg-black\/5 { background-color: rgba(255, 255, 255, 0.05); }
+  .theme-dark .bg-black\/10 { background-color: rgba(255, 255, 255, 0.07); }
+  .theme-dark .bg-black\/20 { background-color: rgba(255, 255, 255, 0.1); }
+  .theme-dark .bg-black\/40 { background-color: rgba(0, 0, 0, 0.5); }
+  .theme-dark .hover\:bg-black\/5:hover { background-color: rgba(255, 255, 255, 0.08); }
+  .theme-dark .disabled\:bg-black\/20:disabled { background-color: rgba(255, 255, 255, 0.06); }
+
+  /* ---------- 描边 / 分隔线 ---------- */
+  .theme-dark .border-black\/5 { border-color: rgba(255, 255, 255, 0.06); }
+  .theme-dark .border-black\/10 { border-color: rgba(255, 255, 255, 0.1); }
+  .theme-dark .border-black\/15 { border-color: rgba(255, 255, 255, 0.14); }
+  .theme-dark .border-black\/20 { border-color: rgba(255, 255, 255, 0.18); }
+  .theme-dark .divide-black\/5 > * + * { border-color: rgba(255, 255, 255, 0.06); }
+  .theme-dark .divide-black\/10 > * + * { border-color: rgba(255, 255, 255, 0.1); }
+  .theme-dark .divide-black\/15 > * + * { border-color: rgba(255, 255, 255, 0.14); }
+
+  /* ---------- 品牌紫：深色底要提亮 ---------- */
+  .theme-dark .text-purple-700 { color: #c9b0ff; }
+  .theme-dark .text-purple-700\/80 { color: rgba(201, 176, 255, 0.8); }
+  .theme-dark .text-purple-900 { color: #e7dcff; }
+  .theme-dark .hover\:text-purple-700:hover { color: #e3d6ff; }
+  .theme-dark .hover\:text-purple-900:hover { color: #f0e9ff; }
+  .theme-dark .bg-purple-50 { background-color: rgba(153, 69, 255, 0.14); }
+  .theme-dark .bg-purple-50\/60 { background-color: rgba(153, 69, 255, 0.1); }
+  .theme-dark .bg-purple-50\/50 { background-color: rgba(153, 69, 255, 0.09); }
+  .theme-dark .bg-purple-100 { background-color: rgba(153, 69, 255, 0.2); }
+  .theme-dark .hover\:bg-purple-50:hover { background-color: rgba(153, 69, 255, 0.16); }
+  .theme-dark .hover\:bg-purple-100:hover { background-color: rgba(153, 69, 255, 0.24); }
+  .theme-dark .border-purple-200 { border-color: rgba(153, 69, 255, 0.3); }
+  .theme-dark .border-purple-300 { border-color: rgba(153, 69, 255, 0.42); }
+  .theme-dark .border-purple-700\/20 { border-color: rgba(153, 69, 255, 0.28); }
+  .theme-dark .hover\:border-purple-300:hover { border-color: rgba(153, 69, 255, 0.5); }
+
+  /* ---------- 提示色：琥珀（风险 / 未完成） ---------- */
+  .theme-dark .bg-amber-50 { background-color: rgba(255, 176, 32, 0.1); }
+  .theme-dark .bg-amber-100 { background-color: rgba(255, 176, 32, 0.14); }
+  .theme-dark .border-amber-200 { border-color: rgba(255, 176, 32, 0.26); }
+  .theme-dark .border-amber-300 { border-color: rgba(255, 176, 32, 0.38); }
+  .theme-dark .text-amber-600 { color: #e8b96a; }
+  .theme-dark .text-amber-700 { color: #f0c97f; }
+  .theme-dark .text-amber-800 { color: #f4d9a8; }
+  .theme-dark .text-amber-900 { color: #ffe8bf; }
+
+  /* ---------- 正向色：翠绿 / 绿 ---------- */
+  .theme-dark .bg-emerald-50 { background-color: rgba(20, 241, 149, 0.1); }
+  .theme-dark .bg-green-50 { background-color: rgba(20, 241, 149, 0.1); }
+  .theme-dark .border-emerald-200 { border-color: rgba(20, 241, 149, 0.26); }
+  .theme-dark .border-green-200 { border-color: rgba(20, 241, 149, 0.26); }
+  .theme-dark .text-emerald-600 { color: #7fe9bc; }
+  .theme-dark .text-emerald-700 { color: #8ff0c6; }
+  .theme-dark .text-emerald-900 { color: #b9f7da; }
+  .theme-dark .text-green-700 { color: #8ff0c6; }
+  .theme-dark .text-green-700\/80 { color: rgba(143, 240, 198, 0.8); }
+  .theme-dark .text-green-800 { color: #b9f7da; }
+  .theme-dark .hover\:text-green-600:hover { color: #b9f7da; }
+
+  /* ---------- 信息色：蓝 / 天蓝 ---------- */
+  .theme-dark .bg-blue-50 { background-color: rgba(0, 194, 255, 0.1); }
+  .theme-dark .border-blue-200 { border-color: rgba(0, 194, 255, 0.26); }
+  .theme-dark .text-blue-700\/70 { color: rgba(155, 227, 255, 0.7); }
+  .theme-dark .text-blue-800 { color: #9be3ff; }
+  .theme-dark .hover\:text-sky-600:hover { color: #9be3ff; }
+
+  /* ---------- 危险色：红 ---------- */
+  .theme-dark .bg-red-50 { background-color: rgba(255, 92, 122, 0.1); }
+  .theme-dark .border-red-200 { border-color: rgba(255, 92, 122, 0.26); }
+  .theme-dark .border-red-600 { border-color: rgba(255, 92, 122, 0.5); }
+  .theme-dark .text-red-500 { color: #ff9fae; }
+  .theme-dark .text-red-600 { color: #ff9fae; }
+  .theme-dark .text-red-700\/70 { color: rgba(255, 159, 174, 0.72); }
+  .theme-dark .text-red-800 { color: #ffc2cb; }
+  .theme-dark .hover\:bg-red-50:hover { background-color: rgba(255, 92, 122, 0.16); }
+
+  /* ---------- 白皮书卡片：白底 → 卡片底 ---------- */
+  .theme-dark .wp-card {
+    background: linear-gradient(170deg, rgba(20, 20, 30, 0.92), rgba(13, 13, 20, 0.92));
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    box-shadow: 0 20px 50px -30px rgba(0, 0, 0, 0.9);
+  }
+
+  /* 白皮书里的浅色渐变头图 */
+  .theme-dark .from-purple-100 { --tw-gradient-from: rgba(153, 69, 255, 0.18); }
+  .theme-dark .to-slate-100 { --tw-gradient-to: rgba(8, 8, 12, 0); }
+
+  /* ---------- 表格（帮助页成本表 / 参数表等） ---------- */
+  .theme-dark table {
+    border-color: rgba(255, 255, 255, 0.08);
+  }
+  .theme-dark thead th {
+    background: rgba(255, 255, 255, 0.045);
+    color: rgba(255, 255, 255, 0.72);
+  }
+  .theme-dark tbody td {
+    color: rgba(255, 255, 255, 0.72);
+  }
+  .theme-dark tbody tr:nth-child(even) {
+    background: rgba(255, 255, 255, 0.022);
+  }
+  .theme-dark tbody tr:hover {
+    background: rgba(255, 255, 255, 0.04);
+  }
+
+  /* ---------- 表单控件 ---------- */
+  .theme-dark select,
+  .theme-dark option {
+    background-color: #101018;
+    color: #f5f5f7;
+  }
+
+  /* 原生下拉箭头在深色下几乎看不见：换成浅色自绘箭头（导航栏已自带箭头的除外） */
+  .theme-dark select:not(.appearance-none) {
+    appearance: none;
+    background-image: url("data:image/svg+xml;charset=utf-8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath fill='none' stroke='%23ffffff' stroke-opacity='0.55' stroke-width='1.6' d='M1 1.5 6 6.5 11 1.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 12px 8px;
+    padding-right: 2.25rem;
+  }
+  .theme-dark input::placeholder,
+  .theme-dark textarea::placeholder {
+    color: rgba(255, 255, 255, 0.35);
+  }
+
+  /* ---------- 阴影：白卡阴影在深色下失去意义，换成更深的投影 ---------- */
+  .theme-dark .shadow-sm { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.5); }
+  .theme-dark .shadow-lg { box-shadow: 0 24px 60px -32px rgba(0, 0, 0, 0.95); }
+  .theme-dark .shadow-xl { box-shadow: 0 30px 70px -30px rgba(0, 0, 0, 0.95); }
+
+  /* ---------- 钱包弹窗（原来写死白底） ---------- */
+  .theme-dark .wallet-adapter-modal-wrapper {
+    background: #101018 !important;
+    color: #f5f5f7 !important;
+    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+  }
+  .theme-dark .wallet-adapter-modal-title { color: #f5f5f7 !important; }
+  .theme-dark .wallet-adapter-modal-list .wallet-adapter-button {
+    background-color: rgba(255, 255, 255, 0.04) !important;
+    color: #f5f5f7 !important;
+  }
+  .theme-dark .wallet-adapter-modal-list .wallet-adapter-button:hover {
+    background-color: rgba(255, 255, 255, 0.1) !important;
+  }
+  .theme-dark .wallet-adapter-modal-button-close { background: rgba(255, 255, 255, 0.08) !important; }
+  .theme-dark .wallet-adapter-modal-button-close svg { fill: #ffffff !important; }
+  .theme-dark .wallet-adapter-modal-list-more { color: rgba(255, 255, 255, 0.6) !important; }
+
+  /* ---------- 豁免区：需要保持浅色的局部 ---------- */
+  .theme-dark [data-theme-light],
+  .theme-dark [data-theme-light] * {
+    color-scheme: light;
+  }
+}

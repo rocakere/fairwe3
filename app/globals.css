@@ -83,7 +83,7 @@ body {
 @media print {
   @page {
     size: A4;
-    margin: 16mm 15mm 18mm 15mm;
+    margin: 18mm 16mm 20mm 16mm;
   }
 
   header,
@@ -94,6 +94,17 @@ body {
 
   body {
     background: #ffffff !important;
+    color: #111111 !important;
+  }
+
+  /* 深色主题的固定光源层不要出现在纸上 */
+  .theme-dark::before {
+    display: none !important;
+  }
+
+  /* 深色模式下靠白色字撑起来的元素，纸上统一转成近黑 */
+  .theme-dark .text-white,
+  .theme-dark [class*='text-white'] {
     color: #111111 !important;
   }
 
@@ -142,9 +153,49 @@ body {
     line-height: 1.75 !important;
   }
 
-  table,
-  .rounded-xl,
-  .rounded-lg {
+  /* 段首段尾不要孤行 */
+  p {
+    orphans: 2;
+    widows: 2;
+  }
+
+  /* 长哈希 / 合约地址 / 公钥不许冲出右边距 */
+  code,
+  pre,
+  kbd,
+  samp,
+  .font-mono {
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+    font-size: 9.5pt !important;
+  }
+
+  table {
+    border-collapse: collapse !important;
+    width: 100% !important;
+  }
+  th,
+  td {
+    border: 1px solid #d4d4d8 !important;
+    padding: 2mm 2.5mm !important;
+  }
+  thead th {
+    background: #f4f4f5 !important;
+    print-color-adjust: exact;
+    -webkit-print-color-adjust: exact;
+  }
+
+  /* 短卡片 / 警示框整块不拆页；长表格允许跨页，但每一行不拆 */
+  table {
+    break-inside: auto;
+  }
+  tr {
+    break-inside: avoid;
+  }
+  .rounded-lg,
+  blockquote,
+  .wp-card {
     break-inside: avoid;
   }
 

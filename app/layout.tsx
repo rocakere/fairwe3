@@ -1,5 +1,7 @@
 import type { Metadata } from 'next';
 import './globals.css';
+// 全站深色覆盖层，必须排在 globals.css 之后（同层覆盖，后加载者生效）
+import './theme-dark.css';
 import { SolanaProvider } from '@/components/solana-provider';
 import Navbar from '@/components/navbar';
 import Footer from '@/components/footer';
@@ -15,7 +17,7 @@ export default function RootLayout({
 }) {
   return (
     <html lang="en">
-      <body className="min-h-screen flex flex-col">
+      <body className="theme-dark min-h-screen flex flex-col">
         <HtmlLang />
         <SolanaProvider>
           <Navbar />

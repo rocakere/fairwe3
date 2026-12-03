@@ -27,7 +27,8 @@ export default function Footer() {
   const lang = langFromPath(pathname);
   const t = dict[lang].footer;
   const docsHref = lang === 'zh' ? '/zh/whitepaper' : '/whitepaper';
-  const dark = pathname === '/' || pathname === '/zh';
+  // 全站深色：浅色页脚分支暂时保留（未启用）。
+  const dark: boolean = true;
 
   if (!dark) {
     return (

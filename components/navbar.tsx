@@ -24,7 +24,9 @@ export default function Navbar() {
   const { network, setNetwork } = useNetwork();
 
   // 首页是深色版，导航跟着走；其余页面保持原来的浅色，互不影响。
-  const dark = pathname === '/' || pathname === '/zh';
+  // 全站深色：内页已通过 app/theme-dark.css 统一深色化，导航常驻深色。
+  // 显式标注 boolean，保留浅色分支以便日后加深色/浅色切换。
+  const dark: boolean = true;
 
   const switchLang = (next: string) => {
     const nextLang = next as Lang;
