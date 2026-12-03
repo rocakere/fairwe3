@@ -60,12 +60,17 @@ function saveEncryptedBackup(items) {
   fs.renameSync(temp, BACKUP);
 }
 
+// 内存锁：本进程上一轮补池还在跑时，定时 tick 直接返回，绝不叠出并行循环。
+let running = false;
+
 async function topUp() {
+  if (running) return;
   const lockToken = crypto.randomUUID();
   if (!(await redis.set(LOCK, lockToken, { nx: true, ex: 3600 }))) {
-    console.log('另一个补池实例正在工作，本轮跳过');
+    console.log('补池锁被占用（其它实例或重启残留），本轮跳过');
     return;
   }
+  running = true;
   try {
     let size = Number(await redis.llen(AVAILABLE));
     console.log(new Date().toISOString(), 'pool', size, 'target', TARGET);
@@ -76,10 +81,14 @@ async function topUp() {
       const encrypted = fresh.map((k) => encrypt(k.secret));
       await redis.rpush(AVAILABLE, ...encrypted);
       saveEncryptedBackup(encrypted);
-      size += fresh.length;
+      // 整轮要连磨几十小时：每批给锁续期，避免 1 小时到期后定时 tick 误开第二条循环。
+      await redis.expire(LOCK, 3600);
+      // 读真实池量而非本地累加：日志不会"倒退"，到 target 即停，不超调。
+      size = Number(await redis.llen(AVAILABLE));
       console.log(new Date().toISOString(), 'added', fresh.length, 'pool', size, '/', TARGET);
     }
   } finally {
+    running = false;
     await redis.eval(`if redis.call('GET', KEYS[1]) == ARGV[1] then return redis.call('DEL', KEYS[1]) else return 0 end`, [LOCK], [lockToken]);
   }
 }
