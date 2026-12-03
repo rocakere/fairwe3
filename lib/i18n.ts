@@ -103,7 +103,7 @@ const zh = {
     cards: [
       { t: '税收返还', d: '税金自动拆分到加池、分红与运营，链上不存在手工提款路径。', m: '看分账表' },
       { t: '自动销毁', d: '由程序按固定比例定时销毁，总量按可预测的节奏单向收缩。', m: '查看销毁记录' },
-      { t: '持币分红', d: '每轮按持仓生成 Merkle 申领表，持币者在本站领 SOL。', m: '查询我的分红' },
+      { t: '持币分红', d: '按持仓生成 Merkle 申领表，持币者在本站领 SOL。', m: '查询我的分红' },
       { t: 'LP 永久锁定', d: '首发建池与后续每一次加池的 LP 都锁在程序 PDA 里：没有撤回指令，没有迁移指令，没有改价入口。最常见的撤池跑路路径，在结构上被移除。', m: '看锁定证明' },
     ],
 
@@ -400,7 +400,7 @@ const en: typeof zh = {
     cards: [
       { t: 'Fee recycling', d: 'Collected tax is split automatically to liquidity, dividends and operations. No manual withdrawal path exists.', m: 'See the split table' },
       { t: 'Auto burn', d: 'Timed burns at a fixed ratio, executed by the program. Supply shrinks on a schedule you can predict.', m: 'View burn history' },
-      { t: 'Holder dividends', d: 'A Merkle claim table is generated from FAIR balances each round — holders claim SOL here.', m: 'Check my claim' },
+      { t: 'Holder dividends', d: 'A Merkle claim table is generated from FAIR holdings — holders claim SOL here.', m: 'Check my claim' },
       { t: 'LP locked permanently', d: 'Liquidity from the initial pool and every later top-up is locked in a program PDA. There is no unlock instruction, no migrate instruction, no reprice entry. The single most common rug vector is removed by construction.', m: 'See the lock proof' },
     ],
 
