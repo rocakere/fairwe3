@@ -66,12 +66,24 @@ export default function DividendClaim({ lang }: { lang: Lang }) {
         ],
         data: Buffer.concat([disc('claim_dividend'), u64le(BigInt(info.amount)), u32le(proofBufs.length), ...proofBufs]),
       });
+      const bh = await connection.getLatestBlockhash('confirmed');
       const sig = await sendTransaction(new Transaction().add(ix), connection);
-      await connection.confirmTransaction(sig, 'confirmed');
+      await connection.confirmTransaction(
+        { signature: sig, blockhash: bh.blockhash, lastValidBlockHeight: bh.lastValidBlockHeight },
+        'confirmed',
+      );
       setClaims((all) => all.map((c) => c.round === info.round ? { ...c, claimed: true } : c));
-      setMsg(lang === 'en' ? `Claimed round ${info.round}` : `第 ${info.round} 轮已申领`);
+      setMsg(lang === 'en' ? `Claimed round ${info.round} (tx ${sig.slice(0, 8)}…)` : `第 ${info.round} 轮已申领（tx ${sig.slice(0, 8)}…）`);
     } catch (e) {
-      setMsg((e as Error).message?.slice(0, 180) || 'claim failed');
+      // 确认超时≠失败：交易可能已落链。回链刷新 claimed 状态，避免"误报失败→重复点击→防重领拒绝"。
+      await load();
+      const fresh = await fetch(`/api/dividend?wallet=${publicKey.toBase58()}&net=${network.id}`, { cache: 'no-store' })
+        .then((r) => r.json() as Promise<{ claims?: ClaimInfo[] }>)
+        .catch(() => ({ claims: [] as ClaimInfo[] }));
+      const landed = (fresh.claims ?? []).some((c) => c.round === info.round && c.claimed);
+      setMsg(landed
+        ? (lang === 'en' ? `Round ${info.round} already landed on-chain — claimed` : `第 ${info.round} 轮链上已落链申领成功，勿重复提交`)
+        : ((e as Error).message?.slice(0, 180) || 'claim failed'));
     } finally {
       setBusyRound(null);
     }
@@ -91,6 +103,7 @@ export default function DividendClaim({ lang }: { lang: Lang }) {
           <button
             onClick={() => claim(info)}
             disabled={busyRound !== null || !publicKey || info.claimed || guard === 'tampered' || guard === 'checking'}
+            title={info.claimed ? (lang === 'en' ? 'Already claimed on-chain — do not resubmit' : '链上已申领到账，请勿重复提交') : undefined}
             className="rounded border border-purple-300 bg-purple-50 px-3 py-1 text-[11px] text-purple-700 hover:bg-purple-100 disabled:opacity-40"
           >
             {busyRound === info.round ? '…' : info.claimed ? (lang === 'en' ? 'Claimed' : '已申领') : (lang === 'en' ? 'Claim' : '申领')}

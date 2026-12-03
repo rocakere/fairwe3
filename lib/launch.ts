@@ -37,7 +37,9 @@ export type LaunchParams = {
   name: string;
   symbol: string;
   uri: string;
-  taxDest: 0 | 1 | 2;
+  /** 0 = 创作者钱包（默认），1 = FAIR 加池金库。第三出口不走 init（链上拒 2），
+   *  由发射后一次性 set_token_fee_route 绑定，见 feeRouteDest。 */
+  taxDest: 0 | 1;
   /** Reserved through a wallet-signature challenge and an atomic Upstash lease. */
   mintLease: { secret: number[]; leaseId: string };
   /** 第三出口（决策 2）：85% 定向到创作者程序持有账户；发射后一次性 set_token_fee_route，不可逆。空 = 不绑。 */
@@ -64,6 +66,8 @@ export type LaunchResult = {
   buySignature?: string;
   /** 用户填了首次买入，但没配 DBC config（本地跑 UI）时置 true。 */
   poolSkipped?: boolean;
+  /** 币已发射成功，但第三出口绑定交易失败：85% 回落创作者钱包，页面单独提示。 */
+  routeFailed?: boolean;
 };
 
 export async function launchToken(
@@ -334,28 +338,34 @@ export async function launchToken(
 
   // ---- 第三出口（决策 2）：85% 定向到创作者程序账户，creator 签名、一次性不可逆 ----
   // 目标必须是程序持有账户（普通钱包会被链上拒绝）；绑定后平台不再持有也无法改道。
+  // 绑定失败不影响已发射的币：85% 按 tax_dest 回落（默认创作者钱包），页面单独提示。
+  let routeFailed = false;
   if (params.feeRouteDest) {
-    const dest = new PublicKey(params.feeRouteDest);
-    const [feeRoute] = PublicKey.findProgramAddressSync(
-      [Buffer.from('fee_route'), mintKp.publicKey.toBuffer()],
-      programId,
-    );
-    const routeIx = new TransactionInstruction({
-      programId,
-      keys: [
-        { pubkey: payer, isSigner: true, isWritable: true },
-        { pubkey: tokenConfig, isSigner: false, isWritable: false },
-        { pubkey: feeRoute, isSigner: false, isWritable: true },
-        { pubkey: dest, isSigner: false, isWritable: false },
-        { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
-      ],
-      data: Buffer.concat([ixDisc('set_token_fee_route'), dest.toBuffer()]),
-    });
-    const routeTx = new Transaction().add(routeIx);
-    await prepareTransaction(connection, routeTx, payer);
-    const signedRoute = await signTransaction(routeTx);
-    const sigRoute = await connection.sendRawTransaction(signedRoute.serialize(), { maxRetries: 3 });
-    await confirmByPolling(connection, sigRoute);
+    try {
+      const dest = new PublicKey(params.feeRouteDest);
+      const [feeRoute] = PublicKey.findProgramAddressSync(
+        [Buffer.from('fee_route'), mintKp.publicKey.toBuffer()],
+        programId,
+      );
+      const routeIx = new TransactionInstruction({
+        programId,
+        keys: [
+          { pubkey: payer, isSigner: true, isWritable: true },
+          { pubkey: tokenConfig, isSigner: false, isWritable: false },
+          { pubkey: feeRoute, isSigner: false, isWritable: true },
+          { pubkey: dest, isSigner: false, isWritable: false },
+          { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
+        ],
+        data: Buffer.concat([ixDisc('set_token_fee_route'), dest.toBuffer()]),
+      });
+      const routeTx = new Transaction().add(routeIx);
+      await prepareTransaction(connection, routeTx, payer);
+      const signedRoute = await signTransaction(routeTx);
+      const sigRoute = await connection.sendRawTransaction(signedRoute.serialize(), { maxRetries: 3 });
+      await confirmByPolling(connection, sigRoute);
+    } catch {
+      routeFailed = true;
+    }
   }
 
   return {
@@ -365,6 +375,7 @@ export async function launchToken(
     pool,
     buySignature,
     poolSkipped,
+    routeFailed,
   };
 }
 

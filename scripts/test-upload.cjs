@@ -1,6 +1,4 @@
 // 本地测 /api/upload：合法 png、伪装 png、超限文件、连续请求触发限流
-const fs = require('fs');
-
 const url = 'http://127.0.0.1:3000/api/upload';
 
 function pngBytes(size) {

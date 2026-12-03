@@ -35,7 +35,6 @@ export default function LaunchCountdown({ lang }: { lang: Lang }) {
   const [left, setLeft] = useState<number | null>(null);
 
   useEffect(() => {
-    let raf = 0;
     let timer: ReturnType<typeof setTimeout> | undefined;
     const tick = () => {
       const diff = LAUNCH_UTC - Date.now();
@@ -44,7 +43,6 @@ export default function LaunchCountdown({ lang }: { lang: Lang }) {
     };
     tick();
     return () => {
-      cancelAnimationFrame(raf);
       if (timer) clearTimeout(timer);
     };
   }, []);

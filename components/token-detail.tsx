@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useConnection } from '@solana/wallet-adapter-react';
 import { PublicKey } from '@solana/web3.js';
-import { dict, type Lang } from '@/lib/i18n';
+import { type Lang } from '@/lib/i18n';
 import { fmtUsd, fmtUsdAmount } from '@/lib/usd';
 import { useNetwork } from '@/components/solana-provider';
 import TradePanel from '@/components/trade-panel';
@@ -18,7 +18,6 @@ type Payload = { net: string; ok: boolean; fairMint: string; fairPool: string; d
 const sol = (l: number, d = 3) => (l / 1e9).toFixed(d);
 
 export default function TokenDetail({ mint, lang }: { mint: string; lang: Lang }) {
-  const t = dict[lang];
   const { network } = useNetwork();
   const { connection } = useConnection();
   const [data, setData] = useState<Payload | null>(null);

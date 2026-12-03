@@ -31,7 +31,7 @@ const zh = {
     badge: 'PRE-LAUNCH · 代币尚未上线',
     title: 'FairLaunch Protocol (FLP)',
     subtitle: 'Solana 通缩分红代币发射协议',
-    desc: '一键部署带买卖税、自动销毁、持币分红（自行申领）与永久锁 LP 的 Solana 代币。合约开源、权限可验证，Jito Bundle 防 MEV 发射。',
+    desc: '一键部署带买卖税、自动销毁、持币分红（自行申领）与永久锁 LP 的 Solana 代币。合约开源、权限可验证，建池与首买同笔交易原子打包。',
     statCa: '合约地址',
     statProgram: '协议程序地址',
     statPrice: '价格',
@@ -55,13 +55,13 @@ const zh = {
       { t: '自动销毁', d: '按固定比例回购并销毁 FAIR，通缩节奏可控，全部链上可验证。' },
       { t: '持币分红', d: '按 FAIR 持仓占比生成申领表，持币者在官网自行申领 SOL。' },
       { t: 'LP 永久锁定', d: '首发建池与后续加池的 LP 一律永久锁定在合约 PDA 中，无撤回、改配或转移流动性的可能。' },
-      { t: '合约权限安全', d: '合约无增发，无冻结，无转账税。交易费率、分账比例、自动销毁、自动加池、LP 永久锁定、5% 预留与释放曲线均为编译期常量，链上无修改入口；唯一可变面是两个触发阈值与三个收款地址，只能由现任持有者签名调整（运营收款地址为 2/3 多签，支出须 2 人同意；见审计页逐条权限）。' },
+      { t: '合约权限安全', d: '合约无增发，无冻结，无转账税。交易费率、分账比例、自动销毁、自动加池、LP 永久锁定、5% 预留与释放曲线均为编译期常量，链上无修改入口。唯一可变面是两个触发阈值（分红轮、加池）。另有三个收款地址（运营 / 记账 / 分红签名）可轮换，每个都只能由现任持有者自签（运营收款地址为 2/3 多签，支出须 2 人同意；见审计页逐条权限）。' },
     ],
   },
   launch: {
     title: '发起代币',
     sub: '在 Solana 上一键部署内置固定费率、85 / 10 / 5 分账与自动加池的代币',
-    notice: '发射会真实创建 Token-2022 代币：9 位小数、总量 10 亿、固定费率（曲线阶段 1.5%、迁移后池 0.5%，均在成交时以 SOL 一侧结算，钱包互转免费、没有转账费）。费率由协议模板固定，页面上不可修改；名称/符号/URI 与税权归属由你填，写在代币自身的 Metadata 扩展里，账户租金与手续费由你的钱包支付。建池与首次买入在同一笔交易内原子执行（需配置 DBC partner config）。',
+    notice: '发射会真实创建 Token-2022 代币：6 位小数、总量 10 亿、固定费率（曲线阶段 1.5%、迁移后池 0.5%，均在成交时以 SOL 一侧结算，钱包互转免费、没有转账费）。费率由协议模板固定，页面上不可修改；名称/符号/URI 与税权归属由你填，写在代币自身的 Metadata 扩展里，账户租金与手续费由你的钱包支付。建池与首次买入在同一笔交易内原子执行（需配置 DBC partner config）。',
     fName: '代币名称 Name',
     phName: '例如 Fair Token',
     fSymbol: '代币符号 Symbol',
@@ -92,6 +92,8 @@ const zh = {
     dirProgram: '创作者程序账户（第三出口·一次性绑定）',
     dirHint: '选 FAIR 加池金库时，85% 不进创作者钱包，直接并入 FAIR 的流动性金库，用于协议整体深度。',
     dirProgramHint: '第三出口：把 85% 定向到你自己的程序持有账户（如自建分红／销毁合约），实现子币自身价值捕获。发射成功后由你本人签名一次性绑定，选定后不可变更、不可撤销；目标必须是程序持有账户，普通钱包地址会被链上拒绝。',
+    dirProgramConfirm: '一旦设定不可撤销：绑定后 85% 永久定向该程序账户，平台与创作者都无法改道；绑定失败则 85% 回落创作者钱包。请逐字核对地址后再勾选。',
+    routeWarn: '第三出口未设置成功：币已发射，但 85% 将默认进创作者钱包。可稍后重新签名绑定（一次性机会仍在）。',
     fRouteAddr: '程序持有账户地址（dest）',
     jitoTitle: '建池与首次买入同笔原子执行',
     jitoBody: '建池指令与首次买入指令放进同一笔交易：建池成功才扣钱买入，任一失败整笔回滚。同一笔交易内部无法插单，开盘价不会被抢跑夹掉。',
@@ -147,7 +149,7 @@ const zh = {
       },
       {
         q: '子币成交费的 85/10/5 的去向是什么？',
-        a: '经协议发射的子币，成交费在 SOL 侧实时结算，按 85/10/5 三路拆分。85%（创作者份额）发币时三选一、选定后不可变更不可撤销：创作者钱包（默认）；FAIR 加池金库（公益项目）增厚 FAIR 整体流动性；程序持有账户（如自建分红/销毁合约）实现子币自身价值捕获——选此项平台仅核验目标为非系统程序所有、含数据且不可执行的账户，普通钱包地址会被拒绝，资金进入后按该程序逻辑执行、平台不参与后续调度。10% 用于回购并销毁 FAIR 母币；5% 进 FAIR 加池金库增厚 FAIR 流动性。子币成交费不进入平台运营金库；10% 与 5% 的接收方为协议全局配置，所有子币统一执行、发币者不可更改。',
+        a: '经协议发射的子币，成交费在 SOL 侧实时结算，按 85/10/5 三路拆分。85%（创作者份额）发币时在创作者钱包（默认）与 FAIR 加池金库（公益项目）之间二选一、选定后不可变更不可撤销；另可在发射成功后由创作者本人签名一次性绑定第三出口——程序持有账户（如自建分红/销毁合约），实现子币自身价值捕获，绑定后同样不可变更不可撤销，绑定失败则 85% 回落创作者钱包。选第三出口时平台仅核验目标为非系统程序所有、含数据且不可执行的账户，普通钱包地址会被拒绝，资金进入后按该程序逻辑执行、平台不参与后续调度。10% 用于回购并销毁 FAIR 母币；5% 进 FAIR 加池金库增厚 FAIR 流动性。子币成交费不进入平台运营金库；10% 与 5% 的接收方为协议全局配置，所有子币统一执行、发币者不可更改。',
       },
       {
         q: 'FAIR 成交费的 4/3/2/1 的去向是什么？',
@@ -159,7 +161,7 @@ const zh = {
       },
       {
         q: '合约权限是怎样的，合约安全吗，能放心买吗？',
-        a: '合约无增发，无冻结，无转账税。交易费率、分账比例、自动销毁、自动加池、LP 永久锁仓、5% 预留与释放曲线均为编译期常量，链上无修改入口；唯一可变面是两个触发阈值（分红轮、加池）与三个收款地址（运营 / 记账 / 分红签名），只能由现任持有者签名调整。运营收款地址由 2/3 多签（Squads v4）持有，支出须 3 个签名人中 2 人同意；金库余额任何人都可代推至该地址，但去向钉死在链上配置里，调用者改不了。开发者 5% 的受益地址在初始化时一次写定，之后不可更改。\n\n主网部署完成后，先做链上源码验证：以公开的源码和锁定的构建环境重新编译，确保完全一致后 Solscan 给合约打上绿色“已验证”标，不存在“开源一套、链上另一套”。绿标出现、且初始化与回归全部完成后，即放弃合约升级权限（将升级权限置空），这一步不可逆，从此任何人都无法再升级、修改或重新部署合约，链上逻辑永久冻结在已验证的那个版本，意味着代码可被任何人验证，验证之后永不再改。\n\n审计目前尚未进行，完成后会在此公开全文与审计机构名称。',
+        a: '合约无增发，无冻结，无转账税。交易费率、分账比例、自动销毁、自动加池、LP 永久锁仓、5% 预留与释放曲线均为编译期常量，链上无修改入口；唯一可变面是两个触发阈值（分红轮、加池）。三个收款地址（运营 / 记账 / 分红签名）另行轮换，每个只能由现任持有者自签。运营收款地址由 2/3 多签（Squads v4）持有，支出须 3 个签名人中 2 人同意；金库余额任何人都可代推至该地址，但去向钉死在链上配置里，调用者改不了。开发者 5% 的受益地址在初始化时一次写定，之后不可更改。\n\n主网部署完成后，先做链上源码验证：以公开的源码和锁定的构建环境重新编译，确保完全一致后 Solscan 给合约打上绿色“已验证”标，不存在“开源一套、链上另一套”。绿标出现、且初始化与回归全部完成后，即放弃合约升级权限（将升级权限置空），这一步不可逆，从此任何人都无法再升级、修改或重新部署合约，链上逻辑永久冻结在已验证的那个版本，意味着代码可被任何人验证，验证之后永不再改。\n\n尚无第三方审计；完成后会在此公开全文与审计机构名称。',
       },
       {
         q: '怎么识别平台发的币？',
@@ -225,7 +227,7 @@ const en: typeof zh = {
     badge: 'PRE-LAUNCH · Token not live yet',
     title: 'FairLaunch Protocol (FLP)',
     subtitle: 'Solana Deflationary Dividend Token Launch Protocol',
-    desc: 'One-click deploy Solana tokens with buy/sell tax, auto-burn, holder dividends (self-claim) and permanently locked LP. Open source, verifiable permissions, Jito Bundle anti-MEV launch.',
+    desc: 'One-click deploy Solana tokens with buy/sell tax, auto-burn, holder dividends (self-claim) and permanently locked LP. Open source, verifiable permissions, pool creation and first buy packed atomically in one transaction.',
     statCa: 'Contract Address',
     statProgram: 'FLP_PROGRAM_ID',
     statPrice: 'Price',
@@ -249,13 +251,13 @@ const en: typeof zh = {
       { t: 'Auto Burn', d: 'Buyback-and-burn at a fixed ratio keeps deflation controllable and fully verifiable on chain.' },
       { t: 'Holder Dividends', d: 'A Merkle claim table is built from FAIR holdings; holders claim their SOL on the site.' },
       { t: 'LP Locked Permanently', d: 'LP from the initial pool and every later top-up is permanently locked in a program PDA — liquidity can never be pulled, repriced or moved.' },
-      { t: 'Contract Permission Safety', d: 'No minting, no freeze, no transfer tax. Fee rates, split ratios, auto-burn, auto liquidity top-up, permanent LP lock, the 5% reserve and its vesting curve are compile-time constants with no on-chain modification entry; the only mutable surface is two trigger thresholds and three receiving addresses, adjustable only by the current holder signing (the operations address is a 2-of-3 multisig, spending needs 2 signatures; see the audit page).' },
+      { t: 'Contract Permission Safety', d: 'No minting, no freeze, no transfer tax. Fee rates, split ratios, auto-burn, auto liquidity top-up, permanent LP lock, the 5% reserve and its vesting curve are compile-time constants with no on-chain modification entry. The only mutable surface is two trigger thresholds (dividend round, liquidity top-up). Three receiving addresses (operations / bookkeeper / dividend signer) rotate separately, each only by its current holder signing (the operations address is a 2-of-3 multisig, spending needs 2 signatures; see the audit page).' },
     ],
   },
   launch: {
     title: 'Launch a Token',
     sub: 'Deploy a Solana token with fixed fees, an 85 / 10 / 5 split and auto-liquidity',
-    notice: 'This launch really creates a Token-2022 token: 9 decimals, 1 billion supply, fixed fees (1.5% on the curve, 0.5% in the post-migration pool, both settled in SOL at fill time — wallet-to-wallet transfers are free). The fees are fixed by the protocol template and cannot be edited on this page. You choose the name/symbol/URI and the fee destination; they are stored in the token\'s own Metadata extension. Rent and fees are paid by your wallet. Pool creation and the first buy run atomically in one transaction (requires a DBC partner config).',
+    notice: 'This launch really creates a Token-2022 token: 6 decimals, 1 billion supply, fixed fees (1.5% on the curve, 0.5% in the post-migration pool, both settled in SOL at fill time — wallet-to-wallet transfers are free). The fees are fixed by the protocol template and cannot be edited on this page. You choose the name/symbol/URI and the fee destination; they are stored in the token\'s own Metadata extension. Rent and fees are paid by your wallet. Pool creation and the first buy run atomically in one transaction (requires a DBC partner config).',
     fName: 'Token Name',
     phName: 'e.g. Fair Token',
     fSymbol: 'Token Symbol',
@@ -286,6 +288,8 @@ const en: typeof zh = {
     dirProgram: 'Creator program account (third exit, one-shot)',
     dirHint: 'Choosing the FAIR liquidity vault sends the 85% leg into the protocol vault instead of the creator wallet, deepening overall liquidity.',
     dirProgramHint: 'Third exit: route the 85% leg to a program-owned account of your own (e.g. a self-built dividend / burn contract) so the launched token captures its own value. Bound once by your signature right after launch; irreversible and unchangeable. The destination must be program-owned — a plain wallet address is rejected on chain.',
+    dirProgramConfirm: 'Irrevocable once set: after binding, the 85% leg flows to that program account forever — neither the platform nor the creator can redirect it. If binding fails, the 85% falls back to the creator wallet. Verify the address character by character before ticking.',
+    routeWarn: 'Third exit not set: the token launched, but the 85% leg defaults to the creator wallet. You can sign the one-shot binding again later.',
     fRouteAddr: 'Program-owned destination address (dest)',
     jitoTitle: 'Pool creation and first buy, one atomic transaction',
     jitoBody: 'Pool creation and the first buy are placed in the same transaction: the buy only runs if the pool is created, and any failure rolls the whole transaction back. Nothing can be inserted inside one transaction, so the opening price cannot be sandwiched.',
@@ -341,7 +345,7 @@ const en: typeof zh = {
       },
       {
         q: 'Where do a child token&apos;s 85/10/5 fee shares go?',
-        a: 'For child tokens launched through the protocol, the fee settles in SOL in real time and splits 85/10/5. The 85% (creator share) is chosen once at launch from three options, immutable and irrevocable: the creator wallet (default); the FAIR liquidity vault (public-good projects) to deepen FAIR-wide liquidity; or a program-owned account (e.g. a self-built dividend/burn contract) so the child captures its own value — for this option the platform only verifies the target is a program-owned account (owned by a program, no private key, contract-controlled); ordinary wallets are rejected, and once funds enter, that program&apos;s logic governs them with no further platform scheduling. 10% buys back and burns FAIR; 5% goes into the FAIR liquidity vault. Child fees never enter the operations vault; the 10% and 5% recipients are protocol-global config, uniform across all children and not changeable by the issuer.',
+        a: 'For child tokens launched through the protocol, the fee settles in SOL in real time and splits 85/10/5. The 85% (creator share) is chosen at launch between two options, immutable and irrevocable: the creator wallet (default) or the FAIR liquidity vault (public-good projects) to deepen FAIR-wide liquidity. A third exit — a program-owned account (e.g. a self-built dividend/burn contract) so the child captures its own value — can be bound once by the creator\'s own signature right after launch, equally irreversible; if that binding fails the 85% falls back to the creator wallet. For this exit the platform only verifies the target is a program-owned account (owned by a program, no private key, contract-controlled); ordinary wallets are rejected, and once funds enter, that program\'s logic governs them with no further platform scheduling. 10% buys back and burns FAIR; 5% goes into the FAIR liquidity vault. Child fees never enter the operations vault; the 10% and 5% recipients are protocol-global config, uniform across all children and not changeable by the issuer.',
       },
       {
         q: 'Where do FAIR&apos;s 4/3/2/1 fee shares go?',
@@ -353,7 +357,7 @@ const en: typeof zh = {
       },
       {
         q: 'What are the contract permissions? Is it safe — can I buy with confidence?',
-        a: 'No minting, no freeze, no transfer tax. Fee rates, split ratios, auto-burn, auto liquidity top-up, permanent LP lock, the 5% reserve and its vesting curve are compile-time constants with no on-chain modification entry; the only mutable surface is two trigger thresholds (dividend round, liquidity top-up) and three receiving addresses (operations / bookkeeper / dividend signer), adjustable only by the current holder signing.\n\nThe operations receiving address is held by a 2-of-3 multisig (Squads v4): spending needs 2 of the 3 signers, while anyone may push the vault balance to that address — the destination is pinned in on-chain config, so the caller cannot redirect it. The 5% developer allocation beneficiary is written once at initialization and can never be changed.\n\nAfter mainnet deployment we first run on-chain source verification: recompiling from the published source in a pinned build environment and matching byte-for-byte, so Solscan shows the green "Verified" badge — there is no "one code open-sourced, another on-chain". Once the badge appears and initialization plus regression are complete, we renounce the upgrade authority (set it to empty). This is irreversible: from then on nobody — including the team — can upgrade, modify or redeploy the contract; the on-chain logic is frozen forever at the verified version, meaning anyone can verify the code and it can never change afterwards.\n\nNo audit has been completed yet; the full report and auditor name will be published here once it is.',
+        a: 'No minting, no freeze, no transfer tax. Fee rates, split ratios, auto-burn, auto liquidity top-up, permanent LP lock, the 5% reserve and its vesting curve are compile-time constants with no on-chain modification entry; the only mutable surface is two trigger thresholds (dividend round, liquidity top-up). Three receiving addresses (operations / bookkeeper / dividend signer) rotate separately, each only by its current holder signing.\n\nThe operations receiving address is held by a 2-of-3 multisig (Squads v4): spending needs 2 of the 3 signers, while anyone may push the vault balance to that address — the destination is pinned in on-chain config, so the caller cannot redirect it. The 5% developer allocation beneficiary is written once at initialization and can never be changed.\n\nAfter mainnet deployment we first run on-chain source verification: recompiling from the published source in a pinned build environment and matching byte-for-byte, so Solscan shows the green "Verified" badge — there is no "one code open-sourced, another on-chain". Once the badge appears and initialization plus regression are complete, we renounce the upgrade authority (set it to empty). This is irreversible: from then on nobody — including the team — can upgrade, modify or redeploy the contract; the on-chain logic is frozen forever at the verified version, meaning anyone can verify the code and it can never change afterwards.\n\nNo third-party audit has been completed yet; the full report and auditor name will be published here once it is.',
       },
       {
         q: 'How do I recognise a token launched by the platform?',

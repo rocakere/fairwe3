@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { Connection, PublicKey } from '@solana/web3.js';
 import { DEFAULT_NETWORK, NETWORKS, isNetworkId, rpcEndpointFor } from '@/lib/networks';
 import { getSolUsd, WSOL_MINT } from '@/lib/sol-usd';
+import { capMap, clientIp, rateLimited } from '@/lib/api-guard';
 
 export const maxDuration = 60;
 
@@ -26,6 +27,20 @@ const candleCache = new Map<string, { at: number; candles: Candle[]; lastPriceUs
 const pointsCache = new Map<string, { at: number; points: Point[]; solUsd: number | null }>();
 const TTL = 120_000;
 const STALE = 10 * 60_000;
+// G2：池 owner 核验结果缓存（10 分钟），防每请求一次 RPC；Map 全部带上限防无界增长。
+const ownerCache = new Map<string, { at: number; ok: boolean }>();
+const OWNER_TTL = 10 * 60_000;
+const CACHE_MAX = 300;
+
+async function poolOwnerOk(conn: Connection, pool: string): Promise<boolean> {
+  const hit = ownerCache.get(pool);
+  if (hit && Date.now() - hit.at < OWNER_TTL) return hit.ok;
+  const acc = await conn.getAccountInfo(new PublicKey(pool));
+  const ok = !!acc && (acc.owner.equals(CP_AMM) || acc.owner.equals(DBC));
+  ownerCache.set(pool, { at: Date.now(), ok });
+  capMap(ownerCache, CACHE_MAX);
+  return ok;
+}
 
 async function fetchPoints(conn: Connection, pool: string, mint: string, solUsd: number | null): Promise<Point[]> {
   const sigs = await conn.getSignaturesForAddress(new PublicKey(pool), { limit: 100 });
@@ -98,6 +113,20 @@ export async function GET(req: Request) {
   const net = netParam && isNetworkId(netParam) ? netParam : DEFAULT_NETWORK;
   const step = INTERVALS[interval] ?? 300;
   if (!pool || !mint) return NextResponse.json({ candles: [], error: 'pool & mint required' }, { status: 400 });
+  // G2：pool/mint 必须是合法 pubkey，且池账户链上 owner 属于 CP-AMM / DBC，防任意地址扫链放大。
+  try {
+    new PublicKey(pool);
+    new PublicKey(mint);
+  } catch {
+    return NextResponse.json({ candles: [], error: 'invalid pool/mint pubkey' }, { status: 400 });
+  }
+  if (await rateLimited(`candles:${clientIp(req)}`, 60, 60)) {
+    return NextResponse.json({ candles: [], error: 'rate limited' }, { status: 429 });
+  }
+  const probeConn = new Connection(rpcEndpointFor(NETWORKS[net]), { commitment: 'confirmed', disableRetryOnRateLimit: true });
+  if (!(await poolOwnerOk(probeConn, pool).catch(() => false))) {
+    return NextResponse.json({ candles: [], error: 'pool not owned by CP-AMM/DBC' }, { status: 400 });
+  }
 
   const key = `${net}:${pool}:${mint}:${interval}`;
   const hit = candleCache.get(key);
@@ -115,6 +144,7 @@ export async function GET(req: Request) {
       // 全 429 会扫出 0 点：有 stale 就用 stale，别把有成交的池缓存成空。
       if (!points.length && pc && Date.now() - pc.at < STALE) { points = pc.points; solUsd = pc.solUsd; }
       else pointsCache.set(pk, { at: Date.now(), points, solUsd });
+      capMap(pointsCache, CACHE_MAX);
     } catch (e) {
       // RPC 抖动：有 stale 点就用 stale，绝不把有成交的池画成空图。
       if (pc && Date.now() - pc.at < STALE) { points = pc.points; solUsd = pc.solUsd; }
@@ -124,5 +154,6 @@ export async function GET(req: Request) {
   const candles = bucketize(points, step);
   const lastPriceUsd = points.length ? points[points.length - 1].priceUsd : null;
   candleCache.set(key, { at: Date.now(), candles, lastPriceUsd });
+  capMap(candleCache, CACHE_MAX);
   return NextResponse.json({ candles: candles.map((k) => ({ ...k, volume: k.volumeUsd })), lastPriceUsd, solUsd, unit: solUsd != null ? 'USD' : 'SOL' });
 }

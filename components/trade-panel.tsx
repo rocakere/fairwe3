@@ -28,9 +28,6 @@ type Props = {
   onDone: (sig: string) => void;
 };
 
-const LAMPORTS = 1_000_000_000n;
-const TOKEN_UNIT = 1_000_000n; // 模板固定 6 位小数
-
 export default function TradePanel({ pool, mint, dbcConfig, name, symbol, lang, kind = 'curve', dammPool, solUsd, priceUsd, onClose, onDone }: Props) {
   const { connection } = useConnection();
   const { connected, publicKey, signTransaction } = useWallet();
@@ -70,22 +67,22 @@ export default function TradePanel({ pool, mint, dbcConfig, name, symbol, lang, 
   }, [connection, publicKey, mint]);
 
   useEffect(() => {
-    loadBalance();
+    queueMicrotask(loadBalance);
   }, [loadBalance]);
 
   // 输入框数字 → 链上原始单位。卖出时不得超过钱包余额（浮点误差 / 手输超量都夹到余额）
-  const amountInFor = (v: number): bigint => {
+  const amountInFor = useCallback((v: number): bigint => {
     if (dir === 'buy') return BigInt(Math.round(v * 1e9));
     const amt = BigInt(Math.round(v * 1e6));
     return balance.raw != null && amt > balance.raw ? balance.raw : amt;
-  };
+  }, [dir, balance.raw]);
   const rawToInput = (raw: bigint) => (Number(raw) / 1e6).toFixed(6).replace(/\.?0+$/, '');
 
   // 输入变化就重新报价，350ms 防抖
   useEffect(() => {
     const v = Number(input);
     if (!Number.isFinite(v) || v <= 0) {
-      setQuote(null);
+      queueMicrotask(() => setQuote(null));
       return;
     }
     let dead = false;
@@ -111,7 +108,7 @@ export default function TradePanel({ pool, mint, dbcConfig, name, symbol, lang, 
       dead = true;
       clearTimeout(t);
     };
-  }, [input, dir, slip, connection, pool, dbcConfig, kind, dammPool, balance.raw]);
+  }, [input, dir, slip, connection, pool, dbcConfig, kind, dammPool, balance.raw, amountInFor]);
 
   const submit = async () => {
     setMsg('');

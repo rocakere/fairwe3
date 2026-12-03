@@ -23,7 +23,8 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
   const [stage, setStage] = useState<Stage | null>(null);
   const [error, setError] = useState('');
   const [reconciled, setReconciled] = useState(false);
-  const [info, setInfo] = useState<{ pool?: string; buySignature?: string; skipped?: boolean }>({});
+  const [routeAck, setRouteAck] = useState(false);
+  const [info, setInfo] = useState<{ pool?: string; buySignature?: string; skipped?: boolean; routeFailed?: boolean }>({});
   const [form, setForm] = useState({
     name: '',
     symbol: '',
@@ -122,7 +123,7 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
         symbol: form.symbol.trim(),
         uri,
         mintLease: lease,
-        taxDest: form.taxDestination === 'fair_vault' ? 1 : form.taxDestination === 'program' ? 2 : 0,
+        taxDest: form.taxDestination === 'fair_vault' ? 1 : 0,
         feeRouteDest: form.taxDestination === 'program' ? form.feeRouteAddr.trim() : undefined,
         devBuySol: devBuy,
         programId: network.programId,
@@ -130,7 +131,7 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
         onStep: (s) => setStage(s),
       });
       setMint(out.mint);
-      setInfo({ pool: out.pool, buySignature: out.buySignature, skipped: out.poolSkipped });
+      setInfo({ pool: out.pool, buySignature: out.buySignature, skipped: out.poolSkipped, routeFailed: out.routeFailed });
       await finishMintLease(lease.leaseId, 'commit');
       lease = null;
       leaseRef.current = null;
@@ -191,7 +192,7 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
           </div>
           <div>
             <label className={label}>{t.fDecimals}</label>
-            <div className="rounded border border-black/10 bg-black/5 px-3 py-2 text-sm text-black/50">9</div>
+            <div className="rounded border border-black/10 bg-black/5 px-3 py-2 text-sm text-black/50">6</div>
           </div>
         </div>
 
@@ -295,6 +296,15 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
                 className={`${field} mt-2 font-mono text-xs`}
               />
               <div className="mt-1 text-xs leading-5 text-black/45">{t.dirProgramHint}</div>
+              <label className="mt-2 flex items-start gap-2 rounded border border-amber-300 bg-amber-50 px-3 py-2 text-xs leading-5 text-amber-800">
+                <input
+                  type="checkbox"
+                  checked={routeAck}
+                  onChange={(e) => setRouteAck(e.target.checked)}
+                  className="mt-0.5"
+                />
+                <span>{t.dirProgramConfirm}</span>
+              </label>
             </>
           ) : (
             <div className="mt-1 text-xs leading-5 text-black/45">{t.dirHint}</div>
@@ -338,6 +348,7 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
               </div>
             )}
             {info.skipped && <div className="mt-2 text-amber-700">{t.poolSkipped}</div>}
+            {info.routeFailed && <div className="mt-2 text-amber-700">{t.routeWarn}</div>}
             {reconciled && (
               <div className="mt-2 text-amber-700">
                 链上已存在该 mint 与池：本次报错未造成重复发射，无需重发。
@@ -348,7 +359,7 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
 
         <button
           onClick={submit}
-          disabled={!connected || busy}
+          disabled={!connected || busy || (form.taxDestination === 'program' && !routeAck)}
           className="w-full rounded bg-purple-600 py-3 font-bold text-white transition hover:bg-purple-700 disabled:bg-black/20"
         >
           {busy ? t.btnBusy : connected ? t.btnLaunch : t.btnConnect}

@@ -105,7 +105,7 @@ export default function ExplorePage({ lang }: { lang: Lang }) {
   }, [network.id]);
 
   useEffect(() => {
-    load();
+    queueMicrotask(load);
     const id = setInterval(load, 45_000);
     return () => clearInterval(id);
   }, [load]);
@@ -118,7 +118,7 @@ export default function ExplorePage({ lang }: { lang: Lang }) {
 
   // 我的持仓：直接扫钱包的 Token-2022 账户，拿 mint 集合去和池子列表做交集
   useEffect(() => {
-    if (!publicKey) { setHeld(new Set()); return; }
+    if (!publicKey) { queueMicrotask(() => setHeld(new Set())); return; }
     connection
       .getParsedTokenAccountsByOwner(publicKey, { programId: TOKEN_2022 })
       .then((res) => {
@@ -143,7 +143,7 @@ export default function ExplorePage({ lang }: { lang: Lang }) {
   }, [active, pools, held]);
 
   // 切 tab / 换网络后回到第一页，避免停在越界页
-  useEffect(() => { setPage(1); }, [active, network.id]);
+  useEffect(() => { queueMicrotask(() => setPage(1)); }, [active, network.id]);
 
   const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));
   const cur = Math.min(page, pages);

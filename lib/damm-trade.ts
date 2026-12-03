@@ -79,7 +79,6 @@ export async function executeDammSwap(params: {
   const cp = new CpAmm(params.connection);
 
   const wsolAta = getAssociatedTokenAddressSync(WSOL, params.wallet, false, TOKEN_PROGRAM_ID);
-  const tokenAta = getAssociatedTokenAddressSync(tokenMint, params.wallet, false, tokenProgram);
   const pre: TransactionInstruction[] = [];
   const post: TransactionInstruction[] = [];
 

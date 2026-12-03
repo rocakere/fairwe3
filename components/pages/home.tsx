@@ -158,8 +158,8 @@ export default function HomeContent({ lang }: { lang: Lang }) {
 
         <p className="mt-6 text-[11px] text-black/35">
           {lang === 'en'
-            ? `Live from ${envLabel} · ${p ? new Date((p as Platform & { fetchedAt?: number }).fetchedAt ?? Date.now()).toLocaleTimeString() : 'syncing…'}`
-            : `实时读取自${envLabel} · ${p ? new Date((p as Platform & { fetchedAt?: number }).fetchedAt ?? Date.now()).toLocaleTimeString() : '同步中…'}`}
+            ? `Live from ${envLabel} · ${p && (p as Platform & { fetchedAt?: number }).fetchedAt ? new Date((p as Platform & { fetchedAt?: number }).fetchedAt as number).toLocaleTimeString() : 'syncing…'}`
+            : `实时读取自${envLabel} · ${p && (p as Platform & { fetchedAt?: number }).fetchedAt ? new Date((p as Platform & { fetchedAt?: number }).fetchedAt as number).toLocaleTimeString() : '同步中…'}`}
         </p>
 
         {mother && (

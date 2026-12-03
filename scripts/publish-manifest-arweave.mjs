@@ -20,18 +20,18 @@ if (!keyPath) {
 }
 const secret = Uint8Array.from(JSON.parse(fs.readFileSync(keyPath, 'utf8')));
 
-// ---- anchor constants (devnet, verified green 2026-11-30) ----
+// ---- anchor constants (devnet, verified green 2026-12-03, SBPF v3 / --arch v3) ----
 const ANCHORS = {
   devnet: {
     program_id: 'CcCALrx4pQTRBLAjssUXYrDV65qiyU7kZFLyJm7HGkdC',
     mother_mint: '4ynTn4fRqUvi6b3ZQTmToQfWGSXhNUoWmsjrheHKdcz7',
     config_pda: 'B2odaJdum7Nx9P4myUKykeXzegtzZxwFvuhG8krN91N2',
     stats_pda: '3NH4AGNRYFFM2gXifrujSRU51Sm9NywPDMqwJCGRrLja',
-    executable_hash: '2e8464e95329ff6460ec181d7d9db9e6c5d013f140b768183dac5e8b555461c7',
-    build_sha256: '6B07058E5E36980241273259C3D02B591B4B485F70D5C407AF8C8107FCD1390D',
-    source_commit: '90936ce',
+    executable_hash: '47b19ec65c23c784ab28dab103f07ba782b8e93f0e929c8d5efdba03e03b14cb',
+    build_sha256: 'AE406C45731D39C46E97CE721EE9FAC42B686272E47BEEF8056C5A4D628F0181',
+    source_commit: '35ffe8f',
     verify_pda: '1k1uxK5yG7cRFPCstJyxyX7oBJqVZ99Gb6SUpamujtD',
-    upgrade_tx: '4s1jerAtLv9KkU2LNikrpSaV9TUCJzuGit1a3VSbXkuMSqzMgypNg2TyPJUjkAdVuukVUcsoXDeKcXpeKUxw9BJD',
+    upgrade_tx: '4QDuFMWqkbsYUsiwehzizCoFD4V2CNGiMxiDhRFSB45wg9kQNoh8pPwySh5jEpGqvor5gNU1TVHyGBXnBwkiMNTT',
   },
   // mainnet: fill at launch (program/mint/pdas/hash/commit/verify pda), then re-run this script.
   mainnet: null,

@@ -8,9 +8,13 @@ import { useNetwork } from '@/components/solana-provider';
 import { NETWORK_ORDER, NETWORKS, type NetworkId } from '@/lib/networks';
 
 export default function Navbar() {
-  // 钱包按钮依赖浏览器环境，挂载后再渲染，避免服务端/客户端不一致
+  // 钱包按钮依赖浏览器环境，挂载后再渲染，避免服务端/客户端不一致。
+  // rAF 回调里置位：不在 effect 体内同步 setState（防级联渲染 lint）。
   const [mounted, setMounted] = useState(false);
-  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    const id = requestAnimationFrame(() => setMounted(true));
+    return () => cancelAnimationFrame(id);
+  }, []);
 
   const pathname = usePathname() || '/';
   const router = useRouter();
@@ -37,6 +41,8 @@ export default function Navbar() {
         {/* 左侧：FAIR 文字 + Logo 图 */}
         <Link href={pathFor(lang)} className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <span className="text-lg font-bold text-purple-700 sm:text-xl">FAIR</span>
+          {/* 静态本地 logo，尺寸固定、无需 next/image 优化管线 */}
+          {/* eslint-disable-next-line @next/next/no-img-element */}
           <img src="/logo.png" alt="FAIR Logo" width={22} height={32} className="h-7 w-auto object-contain sm:h-8" />
         </Link>
 

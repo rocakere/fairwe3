@@ -1,11 +1,52 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { serverRpcFor, type NetworkId } from '@/lib/networks';
+import { bodyLimited, clientIp, crossOrigin, rateLimited } from '@/lib/api-guard';
+
+// G1：只代理读链与发交易必需的方法，其余一律拒（防把本代理当开放 RPC 滥用）。
+const ALLOWED_METHODS = new Set([
+  'getAccountInfo',
+  'getMultipleAccounts',
+  'getBalance',
+  'getSignatureStatuses',
+  'getLatestBlockhash',
+  'getSlot',
+  'getBlockTime',
+  'getTokenAccountBalance',
+  'sendRawTransaction',
+]);
+const MAX_BODY = 64 * 1024;
 
 // 全 env 驱动：Helius key（HELIUS_*_KEY）优先，否则 SOLANA_RPC_<NET> / SOLANA_RPC 公共。
 // 可选 SOLANA_RPC_<NET>_FALLBACKS（逗号分隔）作限流兜底节点；不配则单节点重试。
 const sleep = (ms: number) => new Promise((r) => setTimeout(r, ms));
 
 export async function POST(req: NextRequest) {
+  if (crossOrigin(req)) {
+    return NextResponse.json({ jsonrpc: '2.0', id: null, error: { code: -32000, message: 'cross-origin rejected' } }, { status: 403 });
+  }
+  if (await rateLimited(`rpc:${clientIp(req)}`, 120, 60)) {
+    return NextResponse.json({ jsonrpc: '2.0', id: null, error: { code: -32000, message: 'rate limited' } }, { status: 429 });
+  }
+  const body = await bodyLimited(req, MAX_BODY);
+  if (body === null) {
+    return NextResponse.json({ jsonrpc: '2.0', id: null, error: { code: -32000, message: 'body too large (max 64KB)' } }, { status: 413 });
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(body);
+  } catch {
+    return NextResponse.json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'parse error' } }, { status: 400 });
+  }
+  const calls = Array.isArray(parsed) ? parsed : [parsed];
+  if (calls.length > 20) {
+    return NextResponse.json({ jsonrpc: '2.0', id: null, error: { code: -32000, message: 'batch too large' } }, { status: 400 });
+  }
+  for (const c of calls) {
+    const m = (c as { method?: unknown })?.method;
+    if (typeof m !== 'string' || !ALLOWED_METHODS.has(m)) {
+      return NextResponse.json({ jsonrpc: '2.0', id: null, error: { code: -32601, message: `method not allowed: ${String(m)}` } }, { status: 403 });
+    }
+  }
   const net = (new URL(req.url).searchParams.get('net') || 'devnet') as NetworkId;
   const primary = serverRpcFor(net);
   if (!primary) {
@@ -19,7 +60,6 @@ export async function POST(req: NextRequest) {
     .map((s) => s.trim())
     .filter(Boolean);
   const nodes = [primary, ...fallbacks];
-  const body = await req.text();
   let lastText = '';
   let lastStatus = 502;
   for (const node of nodes) {

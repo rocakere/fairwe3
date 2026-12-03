@@ -12,6 +12,9 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "next-env.d.ts",
+    // 本地临时产物与 lint 报告，不属于交付源码：
+    ".tmp-launch/**",
+    "eslint-report.*",
   ]),
 ]);
 

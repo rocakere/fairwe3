@@ -35,7 +35,7 @@ export function SolanaProvider({ children }: { children: ReactNode }) {
   // 记住上次选择；首屏先按默认网络连，读到 localStorage 再切，避免 SSR 不一致
   useEffect(() => {
     const saved = window.localStorage.getItem(STORAGE_KEY) || '';
-    if (isNetworkId(saved)) setNetId(saved);
+    if (isNetworkId(saved)) queueMicrotask(() => setNetId(saved));
   }, []);
 
   const setNetwork = useCallback((id: NetworkId) => {
@@ -54,8 +54,11 @@ export function SolanaProvider({ children }: { children: ReactNode }) {
   const [guardDetail, setGuardDetail] = useState('');
   useEffect(() => {
     let cancelled = false;
-    setGuard('checking');
-    setGuardDetail('');
+    queueMicrotask(() => {
+      if (cancelled) return;
+      setGuard('checking');
+      setGuardDetail('');
+    });
     verifyNetwork(network).then((r) => {
       if (cancelled) return;
       setGuard(r.state);

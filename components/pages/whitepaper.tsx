@@ -67,7 +67,7 @@ function ZhBody() {
 
       <div className="wp-card anim-fade-up mt-8 p-6 text-sm leading-7 text-gray-600">
         <span className="font-semibold text-gray-900">摘要　</span>
-        FLP 是部署在 Solana 上的发币协议。它要做的事只有一件：把"公平发射"从营销词变成由合约强制执行的规则集合。任何人用同一套模板发币，税收到销毁到分红的路径全部写死在链上，发币方在发射后无法修改税率、无法增发、无法抽走流动性。任何人拿到合约地址，都能自己核对规则，无需相信官网的说法。
+        FLP 是部署在 Solana 上的发币协议。它要做的事只有一件：把&quot;公平发射&quot;从营销词变成由合约强制执行的规则集合。任何人用同一套模板发币，税收到销毁到分红的路径全部写死在链上，发币方在发射后无法修改税率、无法增发、无法抽走流动性。任何人拿到合约地址，都能自己核对规则，无需相信官网的说法。
       </div>
 
       <h2 className="mt-12 text-xl font-bold text-black">一、这个协议解决什么</h2>
@@ -77,8 +77,8 @@ function ZhBody() {
         <p><span className="font-semibold text-black">发币方留后门。</span>mint 权限没放弃，随时能增发砸盘；update 权限没放弃，随时能把税率改到 99%。</p>
         <p><span className="font-semibold text-black">热度过去就没人负责。</span>税一直收，却收进团队口袋，持币者一分钱拿不到。</p>
         <p><span className="font-semibold text-black">流动性随时被抽走。</span>LP 留在团队手里，价格涨起来就撤池、改配或转走，剩下的人接一个空池。</p>
-        <p>对应的四个解法就是 FLP 的四根支柱：Bundle 打包发射、权限在发射时即放弃、税收自动回流给持币者、LP 永久锁定不可撤回。</p>
-        <p>合约无增发，无冻结，无转账税。交易费率、分账比例、自动销毁、自动加池、LP 永久锁定、5% 预留与释放曲线均为编译期常量，链上不存在修改入口；唯一的可变面是两个触发阈值（分红轮、加池）与三个收款地址（运营 / 记账 / 分红签名），只能由现任持有者签名调整，逐条权限见 IMMUTABILITY.md。</p>
+        <p>对应的四个解法就是 FLP 的四根支柱：同笔交易原子发射、权限在发射时即放弃、税收自动回流给持币者、LP 永久锁定不可撤回。</p>
+        <p>合约无增发，无冻结，无转账税。交易费率、分账比例、自动销毁、自动加池、LP 永久锁定、5% 预留与释放曲线均为编译期常量，链上不存在修改入口。唯一的可变面是两个触发阈值（分红轮、加池）。另有三个收款地址（运营 / 记账 / 分红签名）可轮换，每个只能由现任持有者自签，逐条权限见 IMMUTABILITY.md。</p>
       </div>
 
       <h2 className="mt-12 text-xl font-bold text-black">二、协议机制</h2>
@@ -90,7 +90,7 @@ function ZhBody() {
 
       <h3 className="mt-8 font-semibold text-black">2.2 费率结构（分两套，别混）</h3>
       <p className="mt-2 text-sm leading-7 text-black/70">
-        曲线阶段与迁移后是两套费率，以 SOL 一侧结算扣除，钱包之间互相转账免费，无管理员修改入口：<span className="font-semibold text-black">曲线阶段 1.5%</span>（协议固定抽 20%，项目方拿 80%），<span className="font-semibold text-black">迁移后 0.5%</span>（OnlyB，协议抽 20%，剩余归永久锁定 LP）。<span className="font-semibold text-black">FAIR 母币</span>的费用按 40 / 30 / 20 / 10 四档分配至销毁、持币者分红、加池与运营；<span className="font-semibold text-black">通过协议发射的新币</span>，按 85 / 10 / 5 分配：85% 结算给创作者、10% 买入 FAIR 并立即销毁、5% 以 SOL 结算直接进入 FAIR 加池金库（与母币费用的 10% 合并计数，凑够 20 SOL 才加池），详见 3.2。
+        曲线阶段与迁移后是两套费率，以 SOL 一侧结算扣除，钱包之间互相转账免费，无管理员修改入口：<span className="font-semibold text-black">曲线阶段 1.5%</span>（协议固定抽 20%，项目方拿 80%），<span className="font-semibold text-black">迁移后 0.5%</span>（OnlyB，协议抽 20%，剩余归永久锁定 LP）。<span className="font-semibold text-black">FAIR 母币</span>的费用按 40 / 30 / 20 / 10 四档分配至销毁、持币者分红、加池与运营；<span className="font-semibold text-black">通过协议发射的新币</span>，按 85 / 10 / 5 分配：85% 结算给创作者、10% 买入 FAIR 并立即销毁、5% 以 SOL 结算直接进入 FAIR 加池金库（与母币费用的 10% 合并计数，达到加池阈值才加池，阈值为初始化默认值、可由 distributor 签名调整），详见 3.2。
       </p>
       <p className="mt-3 text-sm leading-7 text-black/70">
         曲线阶段收 1.5%，由曲线程序在成交时于 SOL 一侧扣除：其中 20%（0.3%）归 Meteora / DBC 协议，80%（1.2%）归项目方。曲线只在开盘后最浅、最容易被狙击的时段运行，把费率抬到 1.5% 是为了让抢跑者的往返成本高到不划算；没有转账税，也没有第二笔叠加。
@@ -101,7 +101,7 @@ function ZhBody() {
 
       <h3 className="mt-8 font-semibold text-black">2.3 自动销毁</h3>
       <p className="mt-2 text-sm leading-7 text-black/70">
-        进入销毁池的代币由金库账户直接调用 Burn 指令销毁（Token-2022 原生支持），链上总供应量立即减少。总供应上限为 10 亿枚，且 mint 权限在发射时即置空（硬编码、无管理员入口），任何人都无法增发，总供应因销毁而单向减少。任何人都可以比对当前总供应量与 10 亿上限的差值，核对实际销毁量，不存在"团队声称但实际未销毁"情况。
+        进入销毁池的代币由金库账户直接调用 Burn 指令销毁（Token-2022 原生支持），链上总供应量立即减少。总供应上限为 10 亿枚，且 mint 权限在发射时即置空（硬编码、无管理员入口），任何人都无法增发，总供应因销毁而单向减少。任何人都可以比对当前总供应量与 10 亿上限的差值，核对实际销毁量，不存在&quot;团队声称但实际未销毁&quot;情况。
       </p>
 
       <h3 className="mt-8 font-semibold text-black">2.4 持币分红</h3>
@@ -109,12 +109,12 @@ function ZhBody() {
         分红不按固定周期。分红金库的 SOL 累计到 20 SOL 即可发起一轮：对 FAIR 真实持仓做快照（排除协议金库与池子账户），按持仓占比写入链上。持币者在官网「分红金库」处自行申领 SOL，不需要质押。触发只看金库余额，与时间周期无关。未申领的份额留在金库滚入下一轮；单地址应得不足 0.005 SOL 的份额不单独入表，滚入下一期。
       </p>
       <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-xs leading-6 text-amber-800">
-        分红金额完全取决于该周期的交易量与税收、以及平台的发币量与成交，没有保底，可能为零。不存在"持有即稳定收益"。
+        分红金额完全取决于该周期的交易量与税收、以及平台的发币量与成交，没有保底，可能为零。不存在&quot;持有即稳定收益&quot;。
       </div>
 
       <h3 className="mt-8 font-semibold text-black">2.5 防 MEV 发射</h3>
       <p className="mt-2 text-sm leading-7 text-black/70">
-        曲线首发阶段，开盘第一笔定价由合约决定，不存在"抢先进池"这个动作；迁移建池与首批买单通过 Jito Bundle 打包提交，在同一区块内完成，避免迁移瞬间被夹。这降低抢跑概率，但不能消除 MEV——公开交易池始终存在被机器人套利的可能。
+        曲线首发阶段，开盘第一笔定价由合约决定，不存在&quot;抢先进池&quot;这个动作；建池与首次买入在同一笔交易内原子执行，任一失败整笔回滚。迁移与后续加池均为普通公开交易（代码不经 Jito Bundle 提交）：原子性只保证同笔交易内部无法插单，跨交易的夹单与套利等 MEV 风险客观存在——公开交易池始终存在被机器人套利的可能。
       </p>
 
       <h3 className="mt-8 font-semibold text-black">2.6 权限模型</h3>
@@ -222,7 +222,7 @@ function ZhBody() {
 
       <h3 className="mt-8 font-semibold text-black">3.2 通过协议发射的新币：85 / 10 / 5</h3>
       <p className="mt-2 text-sm leading-7 text-black/70">
-        经协议发射的子币，成交费在 SOL 侧实时结算，按 <span className="font-semibold text-black">85% / 10% / 5%</span> 三路拆分：<span className="font-semibold text-black">85%（创作者份额）</span>：发币时三选一，选定后不可变更、不可撤销——创作者钱包（默认）；FAIR 加池金库（公益项目），增厚 FAIR 整体流动性；程序持有账户：如自建分红/销毁合约，实现子币自身价值捕获。选此项时平台仅核验目标为非系统程序所有、含数据且不可执行的账户，普通钱包地址会被拒绝；资金进入后按该程序逻辑执行，平台不参与后续调度。<span className="font-semibold text-black">10%</span>：用于回购并销毁 FAIR 母币。<span className="font-semibold text-black">5%</span>：进 FAIR 加池金库，增厚 FAIR 流动性。子币成交费不进入平台运营金库；10% 与 5% 的接收方为协议全局配置，所有子币统一执行，发币者不可更改。
+        经协议发射的子币，成交费在 SOL 侧实时结算，按 <span className="font-semibold text-black">85% / 10% / 5%</span> 三路拆分：<span className="font-semibold text-black">85%（创作者份额）</span>：发币时在创作者钱包（默认）与 FAIR 加池金库（公益项目，增厚 FAIR 整体流动性）之间二选一，选定后不可变更、不可撤销；另可在发射成功后由创作者本人签名一次性绑定第三出口——程序持有账户（如自建分红/销毁合约），实现子币自身价值捕获，绑定后同样不可变更、不可撤销，绑定失败则 85% 回落创作者钱包。选第三出口时平台仅核验目标为非系统程序所有、含数据且不可执行的账户，普通钱包地址会被拒绝；资金进入后按该程序逻辑执行，平台不参与后续调度。<span className="font-semibold text-black">10%</span>：用于回购并销毁 FAIR 母币。<span className="font-semibold text-black">5%</span>：进 FAIR 加池金库，增厚 FAIR 流动性。子币成交费不进入平台运营金库；10% 与 5% 的接收方为协议全局配置，所有子币统一执行，发币者不可更改。
       </p>
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-lg border border-black/10 bg-white/60 p-4">
@@ -230,7 +230,7 @@ function ZhBody() {
             <span className="text-sm font-semibold text-black">创作者</span>
             <span className="text-lg font-bold text-purple-700">85%</span>
           </div>
-          <p className="mt-1 text-xs leading-5 text-black/50">发币时三选一（创作者钱包／FAIR 加池金库／外部程序自定义数据账户），选定后不可变更、不可撤销</p>
+          <p className="mt-1 text-xs leading-5 text-black/50">发币时二选一（创作者钱包／FAIR 加池金库），另可发射后一次性绑定外部程序账户；均不可变更、不可撤销</p>
         </div>
         <div className="rounded-lg border border-black/10 bg-white/60 p-4">
           <div className="flex items-baseline justify-between">
@@ -244,18 +244,18 @@ function ZhBody() {
             <span className="text-sm font-semibold text-black">FAIR 加池金库</span>
             <span className="text-lg font-bold text-purple-700">5%</span>
           </div>
-          <p className="mt-1 text-xs leading-5 text-black/50">该币税的 5% 以 SOL 结算直接进入 FAIR 加池金库（不给该币单独建池），与母币税那 10% 合并到 20 SOL 再统一加池</p>
+          <p className="mt-1 text-xs leading-5 text-black/50">该币税的 5% 以 SOL 结算直接进入 FAIR 加池金库（不给该币单独建池），与母币税那 10% 合并计数，达到加池阈值（初始化默认值，可经 distributor 签名调整）再统一加池</p>
         </div>
       </div>
       <div className="mt-3 rounded-lg border border-black/10 bg-white/60 px-4 py-3 text-xs leading-6 text-black/60">
         这个逻辑的含义：每多一个在协议上跑起来的币，就给 FAIR 增加一份买盘并带走一份供应，同时新币税里的 5% 以 SOL 结算归入 FAIR 加池金库，让 FAIR 自己的池子随生态交易变厚、滑点下降。反过来，没有币在协议上跑，FAIR 就没有支撑——母币的价值绑在生态活跃度上，而不是靠向新发币抽税。
       </div>
       <div className="mt-3 rounded-lg border border-black/10 bg-white/60 px-4 py-3 text-xs leading-6 text-black/60">
-        创作者 85% 这一档有三个可选出口，发币时由创作者选定：① 默认进创作者钱包（<span className="font-mono text-xs">tax_dest = 0</span>）；② 让利给 FAIR 加池金库（<span className="font-mono text-xs">tax_dest = 1</span>，公共物品型项目可放弃分成）；③ 通过 <span className="font-mono text-xs">set_token_fee_route</span> 把 85% 定向到创作者自己的程序账户（例如自建的分红／销毁合约），实现子币自身的价值捕获——给自己的持币者分红或销毁。第三个出口由创作者本人签名、一次性初始化（<span className="font-mono text-xs">init</span>），选定后不可变更、不可撤销，且目标必须是程序持有的账户（普通钱包地址会被链上拒绝）。一旦设定，这部分资金的后续分配完全由创作者自己的合约执行，与平台无关，平台不再持有也无法改道。
+        创作者 85% 这一档发币时有两个可选出口：① 默认进创作者钱包（<span className="font-mono text-xs">tax_dest = 0</span>）；② 让利给 FAIR 加池金库（<span className="font-mono text-xs">tax_dest = 1</span>，公共物品型项目可放弃分成）。第三出口在发射成功后由创作者本人签名、通过 <span className="font-mono text-xs">set_token_fee_route</span> 一次性绑定：把 85% 定向到创作者自己的程序账户（例如自建的分红／销毁合约），实现子币自身的价值捕获——给自己的持币者分红或销毁。绑定后不可变更、不可撤销，且目标必须是程序持有的账户（普通钱包地址会被链上拒绝）；绑定失败则 85% 按 tax_dest 回落。一旦设定，这部分资金的后续分配完全由创作者自己的合约执行，与平台无关，平台不再持有也无法改道。
       </div>
 
       <div className="mt-3 rounded-lg border border-black/10 bg-white/60 px-4 py-3 text-xs leading-6 text-black/60">
-        加池金库里的 SOL 有两路来源：一是 FAIR 母币税流动性档（20%）里的一半——即占全部税收的 10%——以 SOL 结算划入的 SOL，二是平台发射的新币税里 5% 以 SOL 结算直接划入的 SOL。两路进的是同一个加池金库；余额留足 20 SOL 下限后，由 keeper（持有 distributor 密钥，是唯一有权发起加池的账户）自动发起一次加池，不需要任何人工指令，单笔 20–200 SOL，低于 20 SOL 不触发——对盘口的改善没有意义。<br />每笔加池本身就是一次对 FAIR 的买盘：这笔 SOL 的一半（50%）在加池的同一笔交易内按市价买入 FAIR，另一半留作 SOL，两部分配对后注入池子，买入带链上下限（<span className="font-mono text-xs">min_fair_out</span>）防滑点。买到的 FAIR 直接用于这次加池，链上不存在&quot;买了还没加&quot;的中间态，加完在同一笔交易里立即永久锁定。所以加池既不卖出 FAIR、也不额外印币：它把金库里的 SOL 变成&quot;一半买盘 + 一半池深&quot;。加池用的 FAIR 本币侧就是这笔买入的 FAIR，加上领取池费时留在协议账户的代币侧，不存在任何额外储备账户可动。<br />加池不设累计 FAIR 上限，也不存在到顶 sweep；只要金库达到阈值且满足链上滑点保护，后续仍按同一规则持续买入、配对并永久锁定。
+        加池金库里的 SOL 有两路来源：一是 FAIR 母币税流动性档（20%）里的一半——即占全部税收的 10%——以 SOL 结算划入的 SOL，二是平台发射的新币税里 5% 以 SOL 结算直接划入的 SOL。两路进的是同一个加池金库；余额达到加池触发阈值（初始化默认值，可由 distributor 签名调整）后，由 keeper（持有 distributor 密钥，是唯一有权发起加池的账户）自动发起一次加池，不需要任何人工指令。加池指令另有链上护栏（编译期常量）：单次 SOL 上限、两次调用之间的冷却 slot、以及按池内储备推算的已实现滑点上限 3%——即使 distributor 热钥泄露，损失也被限制在护栏内。<br />每笔加池本身就是一次对 FAIR 的买盘：这笔 SOL 的一半（50%）在加池的同一笔交易内按市价买入 FAIR，另一半留作 SOL，两部分配对后注入池子，买入带链上下限（<span className="font-mono text-xs">min_fair_out</span>）防滑点。买到的 FAIR 直接用于这次加池，链上不存在&quot;买了还没加&quot;的中间态，加完在同一笔交易里立即永久锁定。所以加池既不卖出 FAIR、也不额外印币：它把金库里的 SOL 变成&quot;一半买盘 + 一半池深&quot;。加池用的 FAIR 本币侧就是这笔买入的 FAIR，加上领取池费时留在协议账户的代币侧，不存在任何额外储备账户可动。<br />加池不设累计 FAIR 上限，也不存在到顶 sweep；只要金库达到阈值且满足链上滑点保护，后续仍按同一规则持续买入、配对并永久锁定。
       </div>
 
       <h3 className="mt-8 font-semibold text-black">3.3 发行原则</h3>
@@ -320,10 +320,10 @@ function ZhBody() {
       <h2 className="mt-12 text-xl font-bold text-black">四、可验证性与审计</h2>
       <ul className="mt-4 space-y-1.5 pl-5 text-sm leading-7 text-black/70">
         <li className="list-disc">合约源码开源，使用 Solana 可验证构建，构建结果与链上字节一致</li>
-        <li className="list-disc">审计尚未进行；完成后公开机构名称、报告全文与发现的问题（含未修复项），不选择性披露</li>
+        <li className="list-disc">尚无第三方审计；完成后公开机构名称、报告全文与发现的问题（含未修复项），不选择性披露</li>
         <li className="list-disc">所有权限放弃动作在发射交易中完成，任何人可在浏览器回溯该笔交易</li>
         <li className="list-disc">
-          不可变性清单（第 4 条）：核心规则以编译期常量写死——母币税 40 / 30 / 20 / 10、子币税 85 / 10 / 5、母币 5% 预留与 180／480 天释放曲线、mint 铸死；分红与加池的 20 SOL 下限为初始化默认值，可由 distributor 签名调整（须大于 0）。全仓共有 8 个受控 setter：两个门槛（distributor-only）、set_token_fee_route（creator 一次性不可逆）、set_treasury（运营／分红接收钱包由当前持有者自签轮换）、set_token_curve／set_token_pool／set_fair_curve（distributor-only，各自只能写一次）、set_dividend_auth（仅现任分红签名者自签轮换）；另有两个无签名的 bind_token_curve／bind_token_pool，只在调用者不持有该钥匙时从链上事实重建前面那两个一次性定位，写不了别的东西。不存在 set_params、暂停、关闭、迁移入口。运营收款地址已定为 <span className="font-semibold text-black">2/3 多签</span>（Squads v4），支出须 3 个签名人中 2 人同意。上线时升级权永久置空，链上显示 <span className="font-mono text-xs">Upgrade Authority: none</span>，此后程序不可替换。
+          不可变性清单（第 4 条）：核心规则以编译期常量写死——母币税 40 / 30 / 20 / 10、子币税 85 / 10 / 5、母币 5% 预留与 180／480 天释放曲线、mint 铸死；分红与加池的 20 SOL 下限为初始化默认值，可由 distributor 签名调整（须大于 0）。全仓共有 8 个受控 setter：两个门槛（distributor-only）、set_token_fee_route（creator 一次性不可逆）、set_treasury（运营／分红接收钱包由当前持有者自签轮换）、set_token_curve／set_token_pool／set_fair_curve（distributor-only，各自只能写一次）、set_dividend_auth（仅现任分红签名者自签轮换）；另有两个无签名的 bind_token_curve／bind_token_pool，只在调用者不持有该钥匙时从链上事实重建前面那两个一次性定位，写不了别的东西。不存在 set_params、暂停、关闭、迁移入口。加池指令另有编译期链上护栏：单次 SOL 上限、调用冷却 slot、已实现滑点上限 3%。运营收款地址已定为 <span className="font-semibold text-black">2/3 多签</span>（Squads v4），支出须 3 个签名人中 2 人同意。上线时升级权永久置空，链上显示 <span className="font-mono text-xs">Upgrade Authority: none</span>，此后程序不可替换。
         </li>
         <li className="list-disc">带外锚：程序 ID、母币 mint、构建哈希等关键地址写成 manifest 永久存于 Arweave（不可改、不可删）。官网或 DNS 一旦被劫持，签名前以该 manifest 核对钱包弹窗中的程序 ID 为准；地址与哈希见审计页第七节</li>
       </ul>
@@ -348,7 +348,7 @@ function ZhBody() {
         <p><span className="font-semibold text-black">卖出压力（已消除）。</span>费用本身就是 SOL，不需要任何卖出换仓；协议层面不存在持续卖出压力。</p>
         <p><span className="font-semibold text-black">销毁即通缩。</span>新币费中的 10% 用于买入并销毁 FAIR，母币总量会逐轮减少；通缩不等于上涨，价格仍由买卖决定。</p>
         <p><span className="font-semibold text-black">曲线费抽成。</span>曲线阶段 1.5%，协议固定抽 20%（0.3%）、项目方拿 80%（1.2%）；迁移后 0.5%，协议抽 20%（0.1%）。两段各自独立，不与任何转账税叠加。</p>
-        <p><span className="font-semibold text-black">MEV 无法根除。</span>Bundle 只能降低概率，不能消除。</p>
+        <p><span className="font-semibold text-black">MEV 无法根除。</span>同笔原子打包只保证交易内部无法插单；跨交易的夹单与套利不能消除。</p>
         <p><span className="font-semibold text-black">合约风险。</span>未经审计的合约存在未知漏洞，可能造成资金损失。</p>
         <p><span className="font-semibold text-black">流动性风险。</span>曲线阶段池子尚不存在，价格由曲线决定；迁移初期深度有限，大额卖出仍会严重砸价。池子深度靠加池逐步增厚，需要时间。</p>
         <p><span className="font-semibold text-black">首发阶段的费。</span>曲线买入在 SOL 侧扣 1.5%：买家为同样数量的 FAIR 多付 1.5% 的 SOL，FAIR 本身全额到账。这笔费在发射日就开始累积，需要同步启动 harvest。</p>
@@ -429,7 +429,7 @@ function EnBody() {
 
       <div className="wp-card anim-fade-up mt-8 p-6 text-sm leading-7 text-gray-600">
         <span className="font-semibold text-gray-900">Abstract　</span>
-        FLP is a token launch protocol deployed on Solana. It does one thing: turn "fair launch" from a marketing phrase into a set of rules enforced by smart contracts. Anyone can launch a token with the same template. The path from trading fees to burns to dividends is written into the contract, and issuers cannot change tax rates, mint new supply or pull liquidity after launch. Anyone who has the contract address can verify the rules themselves instead of trusting the website.
+        FLP is a token launch protocol deployed on Solana. It does one thing: turn &quot;fair launch&quot; from a marketing phrase into a set of rules enforced by smart contracts. Anyone can launch a token with the same template. The path from trading fees to burns to dividends is written into the contract, and issuers cannot change tax rates, mint new supply or pull liquidity after launch. Anyone who has the contract address can verify the rules themselves instead of trusting the website.
       </div>
 
       <h2 className="mt-12 text-xl font-bold text-black">1. What This Protocol Solves</h2>
@@ -439,8 +439,8 @@ function EnBody() {
         <p><span className="font-semibold text-black">Backdoors left by the issuer.</span> Mint authority not revoked means supply can be inflated at will; update authority not revoked means tax can be set to 99% overnight.</p>
         <p><span className="font-semibold text-black">No one is accountable afterwards.</span> Fees keep being collected, they land in the team wallet, and holders get nothing.</p>
         <p><span className="font-semibold text-black">Liquidity pulled at will.</span> When the LP stays in the team&apos;s hands, a rally is the cue to pull the pool, reconfigure it or move it elsewhere, leaving everyone else with an empty shell.</p>
-        <p>FLP answers each of these with a pillar of its own: bundle-based launch, authorities revoked at launch, fees flowing back to holders automatically, and LP permanently locked.</p>
-        <p>At the same time the contract has no minting, no freeze and no transfer tax. Fee rates, split ratios, auto-burn, auto liquidity top-up, permanent LP lock, the 5% reserve and its vesting curve are compile-time constants with no on-chain modification entry. The only mutable surface is two trigger thresholds (dividend round, liquidity top-up) and three receiving addresses (operations / bookkeeper / dividend signer), adjustable only by the current holder signing — itemized in IMMUTABILITY.md.</p>
+        <p>FLP answers each of these with a pillar of its own: atomic single-transaction launch, authorities revoked at launch, fees flowing back to holders automatically, and LP permanently locked.</p>
+        <p>At the same time the contract has no minting, no freeze and no transfer tax. Fee rates, split ratios, auto-burn, auto liquidity top-up, permanent LP lock, the 5% reserve and its vesting curve are compile-time constants with no on-chain modification entry. The only mutable surface is two trigger thresholds (dividend round, liquidity top-up). Three receiving addresses (operations / bookkeeper / dividend signer) rotate separately, each only by its current holder signing — itemized in IMMUTABILITY.md.</p>
       </div>
 
       <h2 className="mt-12 text-xl font-bold text-black">2. Protocol Mechanics</h2>
@@ -452,7 +452,7 @@ function EnBody() {
 
       <h3 className="mt-8 font-semibold text-black">2.2 Fee Structure (Two Separate Sets)</h3>
       <p className="mt-2 text-sm leading-7 text-black/70">
-        There are two fee regimes, charged on the SOL side at the trading layer, with no admin override, and wallet-to-wallet transfers are free: <span className="font-semibold text-black">1.5% on the bonding curve</span> (the protocol takes a fixed 20%, the project keeps 80%), and <span className="font-semibold text-black">0.5% in the DAMM v2 pool after migration</span> (OnlyB; the protocol takes 20%, the rest goes to the permanently locked LP). On <span className="font-semibold text-black">the FAIR token</span>, fees are split 40 / 30 / 20 / 10 across burn, holder dividends, liquidity top-up and operations. On <span className="font-semibold text-black">tokens launched through the protocol</span>, fees are split 85 / 10 / 5: 85% settles to the creator, 10% buys FAIR on the market and burns it immediately, and 5% is sold for SOL into the FAIR liquidity vault (counted together with the 10% of the FAIR fees, a top-up fires at 20 SOL) — see 3.2. The operations bucket only ever receives the mother coin&apos;s 10%; launched tokens send nothing to operations.
+        There are two fee regimes, charged on the SOL side at the trading layer, with no admin override, and wallet-to-wallet transfers are free: <span className="font-semibold text-black">1.5% on the bonding curve</span> (the protocol takes a fixed 20%, the project keeps 80%), and <span className="font-semibold text-black">0.5% in the DAMM v2 pool after migration</span> (OnlyB; the protocol takes 20%, the rest goes to the permanently locked LP). On <span className="font-semibold text-black">the FAIR token</span>, fees are split 40 / 30 / 20 / 10 across burn, holder dividends, liquidity top-up and operations. On <span className="font-semibold text-black">tokens launched through the protocol</span>, fees are split 85 / 10 / 5: 85% settles to the creator, 10% buys FAIR on the market and burns it immediately, and 5% is sold for SOL into the FAIR liquidity vault (counted together with the 10% of the FAIR fees; a top-up fires once the liquidity threshold — an initialization default adjustable by the distributor — is reached) — see 3.2. The operations bucket only ever receives the mother coin&apos;s 10%; launched tokens send nothing to operations.
       </p>
       <p className="mt-3 text-sm leading-7 text-black/70">
         Fee take, stated plainly: the <span className="font-semibold text-black">curve charges 150 bps</span>. Meteora takes a fixed <span className="font-semibold text-black">20% of it (30 bps)</span>; FAIR&apos;s side keeps the remaining <span className="font-semibold text-black">80% (120 bps)</span>, which is the pool that the 40 / 30 / 20 / 10 and 85 / 10 / 5 splits divide. After migration the fee drops to <span className="font-semibold text-black">50 bps</span>, again with 20% (10 bps) to Meteora and 80% (40 bps) to the locked position. The curve charges more on purpose: it is the shallowest, most front-runnable window, and 1.5% makes a snipe-and-dump round trip unprofitable. compounding_fee_bps is zero, so nothing is reinvested into reserves.
@@ -471,15 +471,15 @@ function EnBody() {
 
       <h3 className="mt-8 font-semibold text-black">2.4 Holder Dividends</h3>
       <p className="mt-2 text-sm leading-7 text-black/70">
-        Dividends are not on a fixed cycle. Once the dividend vault holds 20 SOL a round can be opened: a snapshot of real FAIR holdings (protocol vaults and pool accounts excluded) is recorded on chain by holding ratio. Holders claim their SOL on the site under "Dividend Vault" — no staking. The trigger is the vault balance alone, not a time cycle. Unclaimed shares stay in the vault and roll into the next round; any share below 0.005 SOL is left out of the table and rolls over instead of a dust claim.
+        Dividends are not on a fixed cycle. Once the dividend vault holds 20 SOL a round can be opened: a snapshot of real FAIR holdings (protocol vaults and pool accounts excluded) is recorded on chain by holding ratio. Holders claim their SOL on the site under &quot;Dividend Vault&quot; — no staking. The trigger is the vault balance alone, not a time cycle. Unclaimed shares stay in the vault and roll into the next round; any share below 0.005 SOL is left out of the table and rolls over instead of a dust claim.
       </p>
       <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-xs leading-6 text-amber-800">
-        The payout depends entirely on trading volume and fees in that cycle, and on the platform's launch count and trading activity. There is no floor and it can be zero. Holding is not a guaranteed yield.
+        The payout depends entirely on trading volume and fees in that cycle, and on the platform&apos;s launch count and trading activity. There is no floor and it can be zero. Holding is not a guaranteed yield.
       </div>
 
       <h3 className="mt-8 font-semibold text-black">2.5 Anti-MEV Launch</h3>
       <p className="mt-2 text-sm leading-7 text-black/70">
-        On the curve, the opening price is set by the contract, so there is no "be first into the pool" race; the migration pool creation and first buys are submitted as a Jito Bundle in the same block, which makes sandwiching the migration much harder. It lowers the probability of being front-run; it does not eliminate MEV, because any public liquidity pool can still be arbitraged by bots.
+        On the curve, the opening price is set by the contract, so there is no &quot;be first into the pool&quot; race; pool creation and the first buy execute atomically inside one transaction, and any failure rolls the whole transaction back. Migration and later top-ups are ordinary public transactions (the code does not submit via Jito Bundles): atomicity only guarantees no insertion inside the same transaction, while cross-transaction sandwiching and arbitrage — MEV — remain objectively possible, because any public liquidity pool can still be arbitraged by bots.
       </p>
 
       <h3 className="mt-8 font-semibold text-black">2.6 Permission Model</h3>
@@ -587,7 +587,7 @@ function EnBody() {
 
       <h3 className="mt-8 font-semibold text-black">3.2 Tokens Launched Through the Protocol: 85 / 10 / 5</h3>
       <p className="mt-2 text-sm leading-7 text-black/70">
-        For child tokens launched through the protocol, the trading fee is settled in SOL in real time and split three ways, <span className="font-semibold text-black">85% / 10% / 5%</span>. <span className="font-semibold text-black">85% (creator share)</span>: chosen once at launch from three options, immutable and irrevocable afterwards — the creator wallet (default); the FAIR liquidity vault (public-good projects), deepening FAIR-wide liquidity; or a program-owned account (e.g. a self-built dividend/burn contract) so the child captures its own value. For the third option the platform only verifies that the target contains data, is non-executable and is not owned by the system program; ordinary wallet addresses are rejected. Once funds enter, that program&apos;s logic governs them and the platform does not schedule them afterwards. <span className="font-semibold text-black">10%</span>: buys back and burns the FAIR mother coin. <span className="font-semibold text-black">5%</span>: goes into the FAIR liquidity vault to deepen FAIR liquidity. Child fees never enter the platform operations vault; the recipients of the 10% and 5% are protocol-global config, applied uniformly to every child token and not changeable by the issuer.
+        For child tokens launched through the protocol, the trading fee is settled in SOL in real time and split three ways, <span className="font-semibold text-black">85% / 10% / 5%</span>. <span className="font-semibold text-black">85% (creator share)</span>: chosen at launch between two options, immutable and irrevocable afterwards — the creator wallet (default) or the FAIR liquidity vault (public-good projects), deepening FAIR-wide liquidity. A third exit — a program-owned account (e.g. a self-built dividend/burn contract) so the child captures its own value — can be bound once by the creator&apos;s own signature right after launch, equally irreversible; if that binding fails the 85% falls back to the creator wallet. For this exit the platform only verifies that the target contains data, is non-executable and is not owned by the system program; ordinary wallet addresses are rejected. Once funds enter, that program&apos;s logic governs them and the platform does not schedule them afterwards. <span className="font-semibold text-black">10%</span>: buys back and burns the FAIR mother coin. <span className="font-semibold text-black">5%</span>: goes into the FAIR liquidity vault to deepen FAIR liquidity. Child fees never enter the platform operations vault; the recipients of the 10% and 5% are protocol-global config, applied uniformly to every child token and not changeable by the issuer.
       </p>
       <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-3">
         <div className="rounded-lg border border-black/10 bg-white/60 p-4">
@@ -595,7 +595,7 @@ function EnBody() {
             <span className="text-sm font-semibold text-black">Creator</span>
             <span className="text-lg font-bold text-purple-700">85%</span>
           </div>
-          <p className="mt-1 text-xs leading-5 text-black/50">Chosen once at launch from three options (creator wallet / FAIR liquidity vault / external program data account); immutable and irrevocable afterwards</p>
+          <p className="mt-1 text-xs leading-5 text-black/50">Two options at launch (creator wallet / FAIR liquidity vault), plus a one-shot post-launch binding to an external program account; all immutable and irrevocable</p>
         </div>
         <div className="rounded-lg border border-black/10 bg-white/60 p-4">
           <div className="flex items-baseline justify-between">
@@ -609,7 +609,7 @@ function EnBody() {
             <span className="text-sm font-semibold text-black">Liquidity Vault</span>
             <span className="text-lg font-bold text-purple-700">5%</span>
           </div>
-          <p className="mt-1 text-xs leading-5 text-black/50">5% of the token&apos;s fee, settled in SOL, goes straight into the FAIR liquidity vault (no separate pool for the token); it is counted together with the mother coin&apos;s 10% and a top-up fires at 20 SOL</p>
+          <p className="mt-1 text-xs leading-5 text-black/50">5% of the token&apos;s fee, settled in SOL, goes straight into the FAIR liquidity vault (no separate pool for the token); it is counted together with the mother coin&apos;s 10% and a top-up fires once the liquidity threshold (an initialization default, adjustable by the distributor) is reached</p>
         </div>
       </div>
       <div className="mt-3 rounded-lg border border-black/10 bg-white/60 px-4 py-3 text-xs leading-6 text-black/60">
@@ -620,7 +620,7 @@ function EnBody() {
       </div>
 
       <div className="mt-3 rounded-lg border border-black/10 bg-white/60 px-4 py-3 text-xs leading-6 text-black/60">
-        The liquidity vault draws SOL from two sources: half of the 20% liquidity slice of the FAIR tax (i.e. 10% of all tax) sold for SOL, and the 5% share of every launched token&apos;s tax, sold for SOL into the FAIR vault. Both flow into the same vault; once the balance clears the 20 SOL floor, the keeper — holding the distributor key, the only account allowed to call the top-up — fires one automatically, with no human command. Each call spends 20–200 SOL, and below 20 SOL nothing fires because a smaller top-up would not meaningfully change the order book.
+        The liquidity vault draws SOL from two sources: half of the 20% liquidity slice of the FAIR tax (i.e. 10% of all tax) sold for SOL, and the 5% share of every launched token&apos;s tax, sold for SOL into the FAIR vault. Both flow into the same vault; once the balance clears the liquidity top-up threshold (an initialization default, adjustable by the distributor signature), the keeper — holding the distributor key, the only account allowed to call the top-up — fires one automatically, with no human command. The instruction carries on-chain guard rails as compile-time constants: a per-call SOL cap, a slot cooldown between calls, and a realised-slippage ceiling of 3% measured against the pool&apos;s own reserves — so even a leaked distributor key cannot drain the vault beyond those limits.
         <br />Every top-up is itself a bid for FAIR: half of that SOL (50%) is swapped into FAIR at market inside the same transaction, the other half stays as SOL, and the two are paired into the pool. The buy carries an on-chain floor (<span className="font-mono text-xs">min_fair_out</span>) against slippage. The FAIR bought is used by that very top-up, so there is no &quot;bought but not yet added&quot; state on chain, and the whole batch is permanently locked in the same transaction. A top-up therefore neither sells FAIR nor mints any: it turns vault SOL into half a bid plus half pool depth. The FAIR side of a top-up is exactly this purchase plus the token side left behind when pool fees are claimed; there is no separate reserve account to draw on.
         <br />There is no cumulative FAIR top-up cap and no post-cap sweep. While the vault meets its threshold and slippage checks pass, the same buy, pair and permanent-lock flow continues.
       </div>
@@ -661,10 +661,10 @@ function EnBody() {
         </table>
       </div>
       <p className="mt-3 text-sm leading-7 text-black/70">
-        When the curve sells out it migrates into a trading pool automatically, and that liquidity is the SOL the curve raised — the issuer never has to fund the pool upfront. The supply split is fixed by parameters, not by hand: <span className="font-semibold text-black">totalTokenSupply = 1,000,000,000</span>, <span className="font-semibold text-black">leftover = 50,000,000</span> (5%, owned by dev_vault from genesis), <span className="font-semibold text-black">percentageSupplyOnMigration = 23.75</span> (237,500,000 tokens go into DAMM v2), and the curve sells 712,500,000 (71.25%) — the three sum to exactly the 1B supply. Put another way: after the 5% is carved out, the remaining 950M split 75 / 25 — 712.5M on the curve, 237.5M into the migration pool. Migration carries the DBC program's fixed 0.2% fee, charged on both sides and hard-coded so config cannot switch it off: ≈ 475,000 tokens leave the token side and ≈ 0.80 SOL leaves the quote side, so the pool actually receives 237,025,001 tokens + 400.2345 SOL; FAIR itself charges nothing extra and there is no transfer tax anywhere in the path. The reserved 50,000,000 tokens neither enter the pool nor are sold from it; they sit in the DBC pool as &quot;unsold inventory&quot;, and after migration a keeper sends one <span className="font-mono text-xs">withdraw_leftover</span> that moves the full 50,000,000 to dev_vault, which then releases them on the 180-day cliff plus ten monthly tranches. Fees are settled by a keeper: the SOL in the treasury is split by protocol ratio into burn, dividend, liquidity and operations, all as plain SOL transfers.
+        When the curve sells out it migrates into a trading pool automatically, and that liquidity is the SOL the curve raised — the issuer never has to fund the pool upfront. The supply split is fixed by parameters, not by hand: <span className="font-semibold text-black">totalTokenSupply = 1,000,000,000</span>, <span className="font-semibold text-black">leftover = 50,000,000</span> (5%, owned by dev_vault from genesis), <span className="font-semibold text-black">percentageSupplyOnMigration = 23.75</span> (237,500,000 tokens go into DAMM v2), and the curve sells 712,500,000 (71.25%) — the three sum to exactly the 1B supply. Put another way: after the 5% is carved out, the remaining 950M split 75 / 25 — 712.5M on the curve, 237.5M into the migration pool. Migration carries the DBC program&apos;s fixed 0.2% fee, charged on both sides and hard-coded so config cannot switch it off: ≈ 475,000 tokens leave the token side and ≈ 0.80 SOL leaves the quote side, so the pool actually receives 237,025,001 tokens + 400.2345 SOL; FAIR itself charges nothing extra and there is no transfer tax anywhere in the path. The reserved 50,000,000 tokens neither enter the pool nor are sold from it; they sit in the DBC pool as &quot;unsold inventory&quot;, and after migration a keeper sends one <span className="font-mono text-xs">withdraw_leftover</span> that moves the full 50,000,000 to dev_vault, which then releases them on the 180-day cliff plus ten monthly tranches. Fees are settled by a keeper: the SOL in the treasury is split by protocol ratio into burn, dividend, liquidity and operations, all as plain SOL transfers.
       </p>
       <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-xs leading-6 text-amber-800">
-        Two details worth knowing. First, the migration fee is the DBC program's fixed 0.2%, taken on both sides and impossible to disable: 475,000.002686 tokens and 0.802073 SOL were deducted in testing, leaving the pool 237,025,001.340752 tokens + 400.2345 SOL; FAIR takes nothing extra. Second, the reserved 50,000,000 tokens stay &quot;unsold&quot; in the DBC pool until graduation; migration does not sweep them into the DAMM pool and nothing sells them — they can only be moved to dev_vault by the keeper&apos;s <span className="font-mono text-xs">withdraw_leftover</span>, which has no effect on pool liquidity and does not move the price.
+        Two details worth knowing. First, the migration fee is the DBC program&apos;s fixed 0.2%, taken on both sides and impossible to disable: 475,000.002686 tokens and 0.802073 SOL were deducted in testing, leaving the pool 237,025,001.340752 tokens + 400.2345 SOL; FAIR takes nothing extra. Second, the reserved 50,000,000 tokens stay &quot;unsold&quot; in the DBC pool until graduation; migration does not sweep them into the DAMM pool and nothing sells them — they can only be moved to dev_vault by the keeper&apos;s <span className="font-mono text-xs">withdraw_leftover</span>, which has no effect on pool liquidity and does not move the price.
       </div>
 
       <h4 className="mt-6 font-semibold text-black">3.4.1 Four Hard Constraints at Migration (measured)</h4>
@@ -687,10 +687,10 @@ function EnBody() {
       <h2 className="mt-12 text-xl font-bold text-black">4. Verifiability and Audit</h2>
       <ul className="mt-4 space-y-1.5 pl-5 text-sm leading-7 text-black/70">
         <li className="list-disc">Contract source is open, built with Solana&apos;s verifiable build so the artifact matches the on-chain bytes</li>
-        <li className="list-disc">No audit has been performed yet; once done, the auditor, the full report and every finding (including unresolved ones) will be published with no selective disclosure</li>
+        <li className="list-disc">No third-party audit has been performed yet; once done, the auditor, the full report and every finding (including unresolved ones) will be published with no selective disclosure</li>
         <li className="list-disc">All authority revocations happen inside the launch transaction and can be traced by anyone in a block explorer</li>
         <li className="list-disc">
-          Immutability clause (item 4): the core rules are compile-time constants — FAIR tax 40 / 30 / 20 / 10, launch tax 85 / 10 / 5, the mother coin's 5% allocation and 180/480-day vesting curve, and the revoked mint authority; the 20 SOL dividend and liquidity floors are initialization defaults adjustable only by the distributor signing (must be &gt; 0). The repository contains exactly eight controlled setters: the two thresholds (distributor-only), set_token_fee_route (creator, one-shot irreversible), set_treasury (operations / dividend receiving wallet rotated by the current holder signing), set_token_curve / set_token_pool / set_fair_curve (distributor-only, each writable once) and set_dividend_auth (rotated only by the current dividend authority signing); plus two signature-free twins, bind_token_curve and bind_token_pool, which merely re-derive those same one-shot pins from on-chain facts when the caller holds no key and can write nothing else. There is no set_params, pause, close or migrate entry point. The operations receiving address is set as a <span className="font-semibold text-black">2-of-3 multisig</span> (Squads v4): spending needs 2 of the 3 signers. At launch the upgrade authority is permanently dropped and the chain shows <span className="font-mono text-xs">Upgrade Authority: none</span> — the program can no longer be replaced.
+          Immutability clause (item 4): the core rules are compile-time constants — FAIR tax 40 / 30 / 20 / 10, launch tax 85 / 10 / 5, the mother coin&apos;s 5% allocation and 180/480-day vesting curve, and the revoked mint authority; the 20 SOL dividend and liquidity floors are initialization defaults adjustable only by the distributor signing (must be &gt; 0). The repository contains exactly eight controlled setters: the two thresholds (distributor-only), set_token_fee_route (creator, one-shot irreversible), set_treasury (operations / dividend receiving wallet rotated by the current holder signing), set_token_curve / set_token_pool / set_fair_curve (distributor-only, each writable once) and set_dividend_auth (rotated only by the current dividend authority signing); plus two signature-free twins, bind_token_curve and bind_token_pool, which merely re-derive those same one-shot pins from on-chain facts when the caller holds no key and can write nothing else. There is no set_params, pause, close or migrate entry point. The top-up instruction additionally carries compile-time on-chain guard rails: a per-call SOL cap, a slot cooldown and a 3% realised-slippage ceiling. The operations receiving address is set as a <span className="font-semibold text-black">2-of-3 multisig</span> (Squads v4): spending needs 2 of the 3 signers. At launch the upgrade authority is permanently dropped and the chain shows <span className="font-mono text-xs">Upgrade Authority: none</span> — the program can no longer be replaced.
         </li>
         <li className="list-disc">Out-of-band anchor: program ID, mother mint, build hash and other key addresses are written into a manifest stored permanently on Arweave (immutable, undeletable). If the website or DNS is ever hijacked, verify the program ID in your wallet popup against that manifest before signing; addresses and hashes are listed in section 7 of the Audit page</li>
       </ul>
@@ -715,7 +715,7 @@ function EnBody() {
         <p><span className="font-semibold text-black">Sell pressure (eliminated).</span> The fee is SOL itself, so no selling or rebalancing is needed; there is no protocol-level continuous sell pressure.</p>
         <p><span className="font-semibold text-black">Burns mean deflation, not gains.</span> The 10% buyback-and-burn shrinks FAIR&apos;s supply round after round; a shrinking supply is not a rising price, which is still set by buyers and sellers.</p>
         <p><span className="font-semibold text-black">Curve fee cut.</span> The curve charges 1.5%: the protocol takes a fixed 20% (0.3%) and the project keeps 80% (1.2%). After migration the pool charges 0.5%, with 20% (0.1%) to Meteora. Neither stacks on a transfer tax.</p>
-        <p><span className="font-semibold text-black">MEV is not removable.</span> Bundles reduce the odds, they do not eliminate it.</p>
+        <p><span className="font-semibold text-black">MEV is not removable.</span> Atomic same-transaction packing only prevents insertion inside that transaction; cross-transaction sandwiching and arbitrage remain.</p>
         <p><span className="font-semibold text-black">Contract risk.</span> An unaudited contract may hold unknown vulnerabilities that cause loss of funds.</p>
         <p><span className="font-semibold text-black">Liquidity risk.</span> During the curve there is no pool at all and the price is set by the curve; early after migration depth is still thin and large sells will move price hard. Depth grows only as the reserve is added over time.</p>
         <p><span className="font-semibold text-black">Fee during launch.</span> Curve buys pay 1.5% on the SOL side: a buyer pays 1.5% more SOL for the same FAIR, and the FAIR itself arrives in full. That fee starts accruing on launch day, so harvesting must start at the same time.</p>
