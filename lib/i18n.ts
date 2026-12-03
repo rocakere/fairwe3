@@ -94,7 +94,7 @@ const zh = {
     tokLegendSub: [
       { t: '创建者', d: '发射者钱包直收，可设为自有钱包', p: '85%' },
       { t: '回购销毁', d: '合约自动买入并燃烧母币', p: '10%' },
-      { t: '加池', d: '注入母币流动性池', p: '5%' },
+      { t: '加池', d: '注入母币流动性池并永久锁定', p: '5%' },
     ],
     tokNoteSub: '85 / 10 / 5 发行后无法调整分账比例，链上没有 setter。',
 
@@ -391,7 +391,7 @@ const en: typeof zh = {
     tokLegendSub: [
       { t: 'Creator', d: 'Paid straight to the launcher wallet, can be a vault', p: '85%' },
       { t: 'Buyback & burn', d: 'The contract buys back and burns FAIR', p: '10%' },
-      { t: 'Liquidity', d: 'Injected into the FAIR liquidity pool', p: '5%' },
+      { t: 'Liquidity', d: 'Injected into the FAIR liquidity pool and locked permanently', p: '5%' },
     ],
     tokNoteSub: 'The 85 / 10 / 5 split cannot be changed after launch — there is no on-chain setter.',
 
