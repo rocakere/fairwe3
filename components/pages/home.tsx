@@ -438,7 +438,7 @@ export default function HomeContent({ lang }: { lang: Lang }) {
 
               <div className="mt-6 flex flex-1 flex-col items-center gap-6 sm:flex-row sm:gap-7">
                 <Donut
-                  gradient="conic-gradient(#14F195 0 85%, #9945FF 85% 95%, #00C2FF 95% 100%)"
+                  gradient="conic-gradient(#FFB020 0 85%, #9945FF 85% 95%, #14F195 95% 100%)"
                   center={t.tokSubCenter}
                   centerSub={t.tokSubCenterSub}
                 />
@@ -451,7 +451,7 @@ export default function HomeContent({ lang }: { lang: Lang }) {
                     >
                       <span
                         className="mt-[5px] h-[10px] w-[10px] shrink-0 rounded-[3px]"
-                        style={{ background: ['#14F195', '#9945FF', '#00C2FF'][i] }}
+                        style={{ background: ['#FFB020', '#9945FF', '#14F195'][i] }}
                       />
                       <span className="min-w-0 flex-1">
                         <span className="text-[13.5px] text-white/90">{l.t}</span>
