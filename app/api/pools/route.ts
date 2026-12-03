@@ -351,7 +351,7 @@ export async function GET(req: Request) {
         mint: mint.toBase58(),
         creator: creator.toBase58(),
         name: md.name || meta.name || (mint.toBase58() === fairMint ? 'FAIR' : mint.toBase58().slice(0, 6)),
-        symbol: md.symbol || meta.symbol || (mint.toBase58() === fairMint ? 'FAIR' : '—'),
+        symbol: md.symbol || meta.symbol || (mint.toBase58() === fairMint ? 'FAIR' : mint.toBase58().slice(0, 4)),
         image: meta.image,
         uri: md.uri,
         quoteReserve,
