@@ -185,6 +185,18 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
           <label className={label}>{t.fSymbol}</label>
           <input name="symbol" value={form.symbol} onChange={handleChange} className={field} placeholder={t.phSymbol} />
         </div>
+        {/* 实时预览：与行情条/详情页同口径（符号加粗在前、名称灰字在后），防名称/符号填反 */}
+        <div className="rounded-lg border border-purple-200 bg-purple-50/60 px-3 py-2">
+          <div className="text-[10px] text-black/45">{t.fPreview}</div>
+          <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
+            <span className={`font-bold ${form.symbol.trim() ? 'text-black' : 'text-black/30'}`}>
+              {form.symbol.trim() || 'SYMBOL'}
+            </span>
+            <span className={form.name.trim() ? 'text-black/40' : 'text-black/25'}>
+              {form.name.trim() || (lang === 'en' ? 'Name' : '名称')}
+            </span>
+          </div>
+        </div>
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <div>
             <label className={label}>{t.fSupply}</label>
