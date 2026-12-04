@@ -20,18 +20,18 @@ if (!keyPath) {
 }
 const secret = Uint8Array.from(JSON.parse(fs.readFileSync(keyPath, 'utf8')));
 
-// ---- anchor constants (devnet, verified green 2026-12-03, SBPF v3 / --arch v3) ----
+// ---- anchor constants (devnet, B-1 batch verified green 2026-12-04, SBPF v3 / --arch v3) ----
 const ANCHORS = {
   devnet: {
     program_id: 'CcCALrx4pQTRBLAjssUXYrDV65qiyU7kZFLyJm7HGkdC',
     mother_mint: '4ynTn4fRqUvi6b3ZQTmToQfWGSXhNUoWmsjrheHKdcz7',
     config_pda: 'B2odaJdum7Nx9P4myUKykeXzegtzZxwFvuhG8krN91N2',
     stats_pda: '3NH4AGNRYFFM2gXifrujSRU51Sm9NywPDMqwJCGRrLja',
-    executable_hash: '47b19ec65c23c784ab28dab103f07ba782b8e93f0e929c8d5efdba03e03b14cb',
-    build_sha256: 'AE406C45731D39C46E97CE721EE9FAC42B686272E47BEEF8056C5A4D628F0181',
-    source_commit: '35ffe8f',
+    executable_hash: '849ab51e682abe5f264d125d79543fb7d6f85522e34b325a87f75983e2132d67',
+    build_sha256: '7A58B2BA73DF183124E81CED72831CC1B178F2D1659748066A371E884DAA366E',
+    source_commit: 'c960554',
     verify_pda: '1k1uxK5yG7cRFPCstJyxyX7oBJqVZ99Gb6SUpamujtD',
-    upgrade_tx: '4QDuFMWqkbsYUsiwehzizCoFD4V2CNGiMxiDhRFSB45wg9kQNoh8pPwySh5jEpGqvor5gNU1TVHyGBXnBwkiMNTT',
+    upgrade_tx: '5i8sg1CiSdZEhAkmwPBQ7BSZKrEd6X8r1d3FXCrswo7spCrV7L6pvoGP7PGMPvyNRodwfJYEx7ne4StLwK1ygfjJ',
   },
   // mainnet: fill at launch (program/mint/pdas/hash/commit/verify pda), then re-run this script.
   mainnet: null,
@@ -61,7 +61,7 @@ const manifest = {
   source_repo: 'https://github.com/rocakere/flp-treasury-public',
   site_repo: 'https://github.com/rocakere/flp-backers',
   published_at: new Date().toISOString(),
-  usage: 'Before signing, compare the program ID shown in your wallet popup with program_id in this manifest. This document is permanent and immutable on Arweave; if the website or DNS is ever compromised, this anchor remains the source of truth.',
+  usage: 'Before signing, compare the program ID shown in your wallet popup with program_id in this manifest. This document is anchored via the Irys data chain and cannot be altered; if the website or DNS is ever compromised, this anchor remains the source of truth.',
 };
 const bytes = Buffer.from(JSON.stringify(manifest, null, 2) + '\n', 'utf8');
 const sha = crypto.createHash('sha256').update(bytes).digest('hex');
@@ -124,9 +124,9 @@ const receipt = await irys.upload(bytes, {
     { name: 'Schema', value: 'fair-out-of-band-anchor/v1' },
   ],
 });
-const url = `https://arweave.net/${receipt.id}`;
+const url = `https://gateway.irys.xyz/${receipt.id}`;
 console.log('tx=', receipt.id);
-console.log('PERMANENT_URL=', url);
+console.log('ANCHOR_URL=', url);
 fs.writeFileSync('public/anchor-manifest.json', bytes);
 console.log('local copy written: public/anchor-manifest.json');
 

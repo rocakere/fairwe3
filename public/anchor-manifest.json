@@ -7,14 +7,14 @@
   "mother_mint": "4ynTn4fRqUvi6b3ZQTmToQfWGSXhNUoWmsjrheHKdcz7",
   "config_pda": "B2odaJdum7Nx9P4myUKykeXzegtzZxwFvuhG8krN91N2",
   "stats_pda": "3NH4AGNRYFFM2gXifrujSRU51Sm9NywPDMqwJCGRrLja",
-  "executable_hash": "47b19ec65c23c784ab28dab103f07ba782b8e93f0e929c8d5efdba03e03b14cb",
-  "build_sha256": "AE406C45731D39C46E97CE721EE9FAC42B686272E47BEEF8056C5A4D628F0181",
-  "source_commit": "35ffe8f",
+  "executable_hash": "849ab51e682abe5f264d125d79543fb7d6f85522e34b325a87f75983e2132d67",
+  "build_sha256": "7A58B2BA73DF183124E81CED72831CC1B178F2D1659748066A371E884DAA366E",
+  "source_commit": "c960554",
   "verify_pda": "1k1uxK5yG7cRFPCstJyxyX7oBJqVZ99Gb6SUpamujtD",
-  "upgrade_tx": "4QDuFMWqkbsYUsiwehzizCoFD4V2CNGiMxiDhRFSB45wg9kQNoh8pPwySh5jEpGqvor5gNU1TVHyGBXnBwkiMNTT",
+  "upgrade_tx": "5i8sg1CiSdZEhAkmwPBQ7BSZKrEd6X8r1d3FXCrswo7spCrV7L6pvoGP7PGMPvyNRodwfJYEx7ne4StLwK1ygfjJ",
   "logo_arweave": "https://arweave.net/2fE6AzPyhF7j4MHZ8QSNhcVNzpVHMLp5NwJatEbsUPQt",
   "source_repo": "https://github.com/rocakere/flp-treasury-public",
   "site_repo": "https://github.com/rocakere/flp-backers",
-  "published_at": "2026-12-03T13:47:46.169Z",
-  "usage": "Before signing, compare the program ID shown in your wallet popup with program_id in this manifest. This document is permanent and immutable on Arweave; if the website or DNS is ever compromised, this anchor remains the source of truth."
+  "published_at": "2026-12-04T11:01:07.548Z",
+  "usage": "Before signing, compare the program ID shown in your wallet popup with program_id in this manifest. This document is anchored via the Irys data chain and cannot be altered; if the website or DNS is ever compromised, this anchor remains the source of truth."
 }
