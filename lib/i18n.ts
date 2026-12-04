@@ -43,7 +43,7 @@ const zh = {
     badge: 'PRE-LAUNCH · 代币尚未上线',
     badgeLive: 'LIVE · 链上运行中',
     title1: '规则写死在合约里',
-    title2: '再发射一个',
+    title2: '发射一个',
     titleGrad: '永不撤池的代币',
     subtitle: '费率分账、自动销毁、持币分红与 LP 锁定，全是编译期常量——不是 Telegram 里的一句承诺。',
     chips: ['源码可验证构建', '无增发 · 无冻结', 'LP 永久锁定'],
@@ -99,7 +99,7 @@ const zh = {
     tokNoteSub: '85 / 10 / 5 发行后无法调整分账比例，链上没有 setter。',
 
     advEyebrow: '核心优势',
-    advTitle: '合约拒绝做的事',
+    advTitle: '合约不做的事',
     cards: [
       { t: '税收返还', d: '税金自动拆分到加池、分红与运营，链上不存在手工提款路径。', m: '看分账表' },
       { t: '自动销毁', d: '由程序按固定比例定时销毁，总量按可预测的节奏单向收缩。', m: '查看销毁记录' },
@@ -396,7 +396,7 @@ const en: typeof zh = {
     tokNoteSub: 'The 85 / 10 / 5 split cannot be changed after launch — there is no on-chain setter.',
 
     advEyebrow: 'Core advantages',
-    advTitle: 'What the contract refuses to do',
+    advTitle: 'What the contract will not do',
     cards: [
       { t: 'Fee recycling', d: 'Collected tax is split automatically to liquidity, dividends and operations. No manual withdrawal path exists.', m: 'See the split table' },
       { t: 'Auto burn', d: 'Timed burns at a fixed ratio, executed by the program. Supply shrinks on a schedule you can predict.', m: 'View burn history' },
