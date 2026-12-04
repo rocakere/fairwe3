@@ -99,10 +99,21 @@ export default function HomeContent({ lang }: { lang: Lang }) {
   const [copied, setCopied] = useState<string | null>(null);
 
   useEffect(() => {
-    fetch(`/api/pools?net=${network.id}`)
-      .then((r) => r.json())
-      .then((d: Platform) => setP(d))
-      .catch(() => {});
+    let dead = false;
+    const load = () =>
+      fetch(`/api/pools?net=${network.id}`)
+        .then((r) => r.json())
+        .then((d: Platform) => {
+          if (!dead) setP(d);
+        })
+        .catch(() => {});
+    load();
+    // 有新的发射要能自己冒出来，60s 拉一次
+    const timer = setInterval(load, 60_000);
+    return () => {
+      dead = true;
+      clearInterval(timer);
+    };
   }, [network.id]);
 
   const mother = p?.pools.find((x) => x.isMother);
@@ -112,8 +123,8 @@ export default function HomeContent({ lang }: { lang: Lang }) {
   const programId = network.programId || '';
   // 母币 mint：优先实时数据，其次常量；都没有就留空显示占位。
   const fairMint = p?.fairMint || mother?.mint || FAIR_MINT || '';
-  // 累计发币数量（链上 stats.launched），读不到就显示占位。
-  const launched = p?.stats?.launched ?? null;
+  // 总发币量：按链上实际的池子数（stats.poolCount，含母币），与下方动态条的数量一致。
+  const launched = p ? (p.stats?.poolCount ?? p.pools?.length ?? null) : null;
   const progress = Math.max(0, Math.min(100, Math.round((mother?.progress ?? 0) * 100)));
 
   const topPools = useMemo(

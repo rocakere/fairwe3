@@ -362,3 +362,26 @@ body:has(.flp-dark) {
   box-shadow: none !important;
   transform: none !important;
 }
+
+/* 首页「已发币」跑马灯：轨道里放两份完全相同的 chips，位移 50% 正好接回起点 */
+@keyframes flp-ticker-marquee {
+  from {
+    transform: translate3d(0, 0, 0);
+  }
+  to {
+    transform: translate3d(-50%, 0, 0);
+  }
+}
+.flp-ticker-track {
+  animation: flp-ticker-marquee 45s linear infinite;
+  will-change: transform;
+}
+.flp-ticker:hover .flp-ticker-track {
+  animation-play-state: paused;
+}
+@media (prefers-reduced-motion: reduce) {
+  .flp-ticker-track {
+    animation: none;
+    transform: none;
+  }
+}
