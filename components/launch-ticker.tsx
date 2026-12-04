@@ -85,7 +85,7 @@ export default function LaunchTicker({
             {lang === 'en' ? 'No token launched yet' : '暂无可展示的代币'}
           </span>
         ) : (
-          <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-sm:[mask-image:linear-gradient(to_right,#000_86%,transparent_100%)]">
+          <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto [mask-image:linear-gradient(to_right,#000_88%,transparent_100%)] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
             {pools.map((p) => {
               const c = chg[p.pool];
               const up = (c ?? 0) >= 0;
