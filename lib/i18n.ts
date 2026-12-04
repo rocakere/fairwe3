@@ -99,7 +99,7 @@ const zh = {
     tokNoteSub: '85 / 10 / 5 发行后无法调整分账比例，链上没有 setter。',
 
     advEyebrow: '核心优势',
-    advTitle: '合约不做的事',
+    advTitle: '合约做的事',
     cards: [
       { t: '税收返还', d: '税金自动拆分到加池、分红与运营，链上不存在手工提款路径。', m: '看分账表' },
       { t: '自动销毁', d: '由程序按固定比例定时销毁，总量按可预测的节奏单向收缩。', m: '查看销毁记录' },
@@ -396,7 +396,7 @@ const en: typeof zh = {
     tokNoteSub: 'The 85 / 10 / 5 split cannot be changed after launch — there is no on-chain setter.',
 
     advEyebrow: 'Core advantages',
-    advTitle: 'What the contract will not do',
+    advTitle: 'What the contract does',
     cards: [
       { t: 'Fee recycling', d: 'Collected tax is split automatically to liquidity, dividends and operations. No manual withdrawal path exists.', m: 'See the split table' },
       { t: 'Auto burn', d: 'Timed burns at a fixed ratio, executed by the program. Supply shrinks on a schedule you can predict.', m: 'View burn history' },
