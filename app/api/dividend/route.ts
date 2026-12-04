@@ -31,18 +31,41 @@ export async function GET(req: NextRequest) {
   const netParam = req.nextUrl.searchParams.get("net") ?? "devnet";
   const netId = isNetworkId(netParam) ? netParam : "devnet";
   const network = getNetwork(netId);
+  // Invalid wallet is a client error, not a server fault.
+  let owner: PublicKey;
   try {
-    const owner = new PublicKey(wallet);
+    owner = new PublicKey(wallet);
+  } catch {
+    return NextResponse.json({ ok: false, claims: [], error: "无效钱包地址" }, { status: 400 });
+  }
+  try {
     const programId = new PublicKey(network.programId);
-    const urls = await roundUrls();
-    const files = (await Promise.all(urls.map(async (url) => {
-      const response = await fetch(url, { cache: "no-store" });
-      if (!response.ok) throw new Error(`round download failed: ${response.status}`);
-      return (await response.json()) as RoundFile;
-    }))).sort((a, b) => b.round - a.round);
+    let urls: string[];
+    try {
+      urls = await roundUrls();
+    } catch (e) {
+      return NextResponse.json({ ok: false, claims: [], error: `归档服务不可用: ${String(e)}` }, { status: 503 });
+    }
+    // One bad / missing / duplicate round must not take down the whole claim list.
+    const files: RoundFile[] = [];
+    let skipped = 0;
+    for (const url of urls) {
+      try {
+        const response = await fetch(url, { cache: "no-store" });
+        if (!response.ok) { skipped++; continue; }
+        const meta = (await response.json()) as RoundFile;
+        if (!Number.isSafeInteger(meta.round) || meta.round < 0 || typeof meta.root !== "string" || !meta.root) { skipped++; continue; }
+        files.push(meta);
+      } catch {
+        skipped++;
+      }
+    }
+    files.sort((a, b) => b.round - a.round);
+    const seen = new Set<number>();
+    const rounds = files.filter((f) => (seen.has(f.round) ? (skipped++, false) : (seen.add(f.round), true)));
     const claims: Array<{ round: number; amount: number; proof: string[]; root: string; claimed: boolean }> = [];
     const claimRecords: PublicKey[] = [];
-    for (const meta of files) {
+    for (const meta of rounds) {
       if (meta.programId !== network.programId) continue;
       const entry = meta.claims?.[wallet];
       if (!entry || !Number.isSafeInteger(entry.amount) || entry.amount <= 0) continue;
@@ -62,7 +85,10 @@ export async function GET(req: NextRequest) {
         claims[offset + index].claimed = Boolean(account && account.data.length >= 56);
       });
     }
-    return NextResponse.json({ ok: true, claims }, { headers: { "cache-control": "no-store" } });
+    return NextResponse.json(
+      { ok: true, claims, ...(skipped ? { degraded: true, skippedRounds: skipped } : {}) },
+      { headers: { "cache-control": "no-store" } },
+    );
   } catch (e) {
     return NextResponse.json({ ok: false, claims: [], error: String(e) }, { status: 500 });
   }
