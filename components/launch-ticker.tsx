@@ -114,7 +114,7 @@ export default function LaunchTicker({
             {lang === 'en' ? 'No token launched yet' : '暂无可展示的代币'}
           </span>
         ) : (
-          <div className="min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(to_right,#000_92%,transparent_100%)]">
+          <div className="min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(to_right,transparent_0,#000_3%,#000_92%,transparent_100%)]">
             {/* 两份同样内容，靠 -50% 位移无缝接回去；悬停暂停 */}
             <div className="flp-ticker-track flex w-max items-center">
               <div className="flex shrink-0 items-center gap-2 pr-2">{pools.map(chip)}</div>
