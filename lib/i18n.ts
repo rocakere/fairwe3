@@ -71,7 +71,7 @@ const zh = {
     howSub: '下面每一步都是程序指令，不是运营动作。',
     steps: [
       { t: '建币', d: '一键钉死总量、曲线与池子。建池与首买装进同一个 Jito bundle。' },
-      { t: '税费分账', d: '税金按 40/30/20/10 自动流向销毁、加池、分红与运营，由代码执行。' },
+      { t: '税费分账', d: '税金按 40/30/20/10 自动流向销毁、分红、加池与运营，由代码执行。' },
       { t: '回购销毁', d: '按固定比例定时回购并销毁，通缩节奏可预测、可链上复核。' },
       { t: '持币分红', d: '按持仓生成 Merkle 树，持币者在本站自行申领 SOL。' },
     ],
@@ -83,8 +83,8 @@ const zh = {
     tokCenterSub: '手续费分配',
     tokLegend: [
       { t: '回购销毁', d: '合约自动买入并燃烧（burn）', p: '40%' },
-      { t: '加池', d: '注入流动性池并永久锁定', p: '30%' },
-      { t: '持币分红', d: 'Merkle 申领，按持仓发放', p: '20%' },
+      { t: '持币分红', d: 'Merkle 申领，按持仓发放', p: '30%' },
+      { t: '加池', d: '注入流动性池并永久锁定', p: '20%' },
       { t: '运营', d: '2/3 多签持有，地址可轮换', p: '10%' },
     ],
     tokNoteMother: '无法调整分账比例，链上没有 setter。',
@@ -368,7 +368,7 @@ const en: typeof zh = {
     howSub: 'Every step below is a program instruction, not an operator action.',
     steps: [
       { t: 'Create', d: 'One click pins supply, curve and pool. Creation and first buy land in a single Jito bundle.' },
-      { t: 'Fees split', d: 'Tax is routed 40/30/20/10 to burn, liquidity, dividends and operations — by code.' },
+      { t: 'Fees split', d: 'Tax is routed 40/30/20/10 to burn, dividends, liquidity and operations — by code.' },
       { t: 'Buy back & burn', d: 'Timed burns at a fixed ratio keep deflation predictable and provable on chain.' },
       { t: 'Dividends', d: 'A Merkle tree is built from holdings; holders claim SOL directly on this site.' },
     ],
@@ -380,8 +380,8 @@ const en: typeof zh = {
     tokCenterSub: 'Fee routing',
     tokLegend: [
       { t: 'Buyback & burn', d: 'The contract buys back and burns automatically', p: '40%' },
-      { t: 'Liquidity', d: 'Injected into the liquidity pool and locked permanently', p: '30%' },
-      { t: 'Holder dividends', d: 'Merkle claim, paid out by holdings', p: '20%' },
+      { t: 'Holder dividends', d: 'Merkle claim, paid out by holdings', p: '30%' },
+      { t: 'Liquidity', d: 'Injected into the liquidity pool and locked permanently', p: '20%' },
       { t: 'Operations', d: '2-of-3 multisig, address rotatable', p: '10%' },
     ],
     tokNoteMother: 'Ratios cannot be changed after launch — there is no on-chain setter.',
