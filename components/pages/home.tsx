@@ -6,6 +6,7 @@ import { VAULTS, FAIR_MINT } from '@/lib/addresses';
 import { fmtUsd } from '@/lib/usd';
 import { useNetwork } from '@/components/solana-provider';
 import LaunchCountdown from '@/components/launch-countdown';
+import LaunchTicker from '@/components/launch-ticker';
 import DividendClaim from '@/components/dividend-claim';
 import { ECOSYSTEM } from '@/lib/ecosystem';
 import { AUDIT } from '@/lib/audit-summary';
@@ -111,6 +112,8 @@ export default function HomeContent({ lang }: { lang: Lang }) {
   const programId = network.programId || '';
   // 母币 mint：优先实时数据，其次常量；都没有就留空显示占位。
   const fairMint = p?.fairMint || mother?.mint || FAIR_MINT || '';
+  // 累计发币数量（链上 stats.launched），读不到就显示占位。
+  const launched = p?.stats?.launched ?? null;
   const progress = Math.max(0, Math.min(100, Math.round((mother?.progress ?? 0) * 100)));
 
   const topPools = useMemo(
@@ -158,17 +161,38 @@ export default function HomeContent({ lang }: { lang: Lang }) {
 
   return (
     <div className="flp-dark">
+      {/* ============ 已发币动态条 ============ */}
+      <LaunchTicker pools={p?.pools ?? []} lang={lang} net={network.id} />
+
       {/* ============ HERO ============ */}
-      <section className="relative overflow-hidden pb-12 pt-10 md:pb-16 md:pt-[68px]">
+      <section className="relative overflow-hidden pb-12 pt-9 md:pb-16 md:pt-12">
         <div className="flp-grid" aria-hidden />
         <div className="flp-glow" aria-hidden />
 
         <div className="relative mx-auto grid w-full max-w-[1160px] items-center gap-10 px-6 lg:grid-cols-[1.05fr_0.95fr] lg:gap-14">
           <div>
-            <span className="inline-flex items-center gap-2 rounded-full border border-[#9945FF]/45 bg-[#9945FF]/10 px-3 py-1 text-[11px] uppercase tracking-[0.06em] text-[#D9C8FF]">
-              <span className={`h-1.5 w-1.5 rounded-full ${live ? 'bg-[#14F195]' : 'bg-[#9945FF]/70'}`} />
-              {live ? t.badgeLive : t.badge}
-            </span>
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-2 rounded-full border border-[#9945FF]/45 bg-[#9945FF]/10 px-3 py-1 text-[11px] uppercase tracking-[0.06em] text-[#D9C8FF]">
+                <span className={`h-1.5 w-1.5 rounded-full ${live ? 'bg-[#14F195]' : 'bg-[#9945FF]/70'}`} />
+                {live ? t.badgeLive : t.badge}
+              </span>
+
+              {/* 总发币量：来自 /api/pools 的 stats.launched，读不到显示 — */}
+              <span className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.03] px-3 py-1 text-[11px] text-white/55 gap-1">
+                {lang === 'en' ? (
+                  <>
+                    <span className="font-semibold tabular-nums text-white">{launched ?? '—'}</span>
+                    {launched === 1 ? 'token launched' : 'tokens launched'}
+                  </>
+                ) : (
+                  <>
+                    已发币
+                    <span className="font-semibold tabular-nums text-white">{launched ?? '—'}</span>
+                    枚
+                  </>
+                )}
+              </span>
+            </div>
 
             <h1 className="mt-5 text-[31px] font-extrabold leading-[1.07] tracking-[-0.03em] text-white sm:text-[40px] lg:text-[56px]">
               {t.title1}

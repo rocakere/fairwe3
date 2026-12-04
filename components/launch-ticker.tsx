@@ -1,7 +1,8 @@
 'use client';
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { fmtUsd } from '@/lib/usd';
-import type { Lang } from '@/lib/i18n';
+import { pathFor, type Lang } from '@/lib/i18n';
 
 export type TickerPool = {
   mint: string;
@@ -14,10 +15,12 @@ export type TickerPool = {
   priceUsd: number | null;
 };
 
+/** 一次最多给几个池子算涨跌幅：每个都要扫一次链上成交，池子多时全算会把首页拖慢。 */
+const MAX_CHG = 8;
+
 /**
- * 首页"已发币"动态栏：替代原来的 PRE-LAUNCH 徽章。
- * 币少（<=4）时静态平铺；币多时横向循环滚动（marquee）。
- * 涨跌幅由 /api/candles 的 1h 线取最近 24h 窗口首开 vs 末收现算，失败显示 —。
+ * 首页顶部"已发币"动态条：符号 · 现价 · 24h 涨跌幅（绿涨红跌）。
+ * 涨跌幅由 /api/candles 的 1h 线取最近 24h 窗口的首开 vs 末收现算，拿不到就显示 —，不编数。
  */
 export default function LaunchTicker({
   pools,
@@ -32,16 +35,17 @@ export default function LaunchTicker({
 
   useEffect(() => {
     let dead = false;
+    const list = pools.slice(0, MAX_CHG);
     (async () => {
       const out: Record<string, number | null> = {};
-      const since = Math.floor(Date.now() / 1000) - 86400; // 真 24h 窗口：不再把多日涨幅当成当日涨幅
+      const since = Math.floor(Date.now() / 1000) - 86400;
       const one = async (p: TickerPool) => {
         const pool = p.isMigrated && p.dammPool ? p.dammPool : p.pool;
         try {
           const r = await fetch(`/api/candles?pool=${pool}&mint=${p.mint}&interval=1h&net=${net}`);
           const j = await r.json();
           const cs = (j.candles ?? []).filter((k: { time: number }) => k.time >= since);
-          if (cs.length >= 1) {
+          if (cs.length >= 2) {
             const o = cs[0].open;
             const c = cs[cs.length - 1].close;
             out[p.mint] = o > 0 ? ((c - o) / o) * 100 : null;
@@ -50,7 +54,7 @@ export default function LaunchTicker({
           out[p.mint] = null;
         }
       };
-      for (let i = 0; i < pools.length; i += 3) await Promise.all(pools.slice(i, i + 3).map(one));
+      for (let i = 0; i < list.length; i += 3) await Promise.all(list.slice(i, i + 3).map(one));
       if (!dead) setChg(out);
     })();
     return () => {
@@ -58,45 +62,53 @@ export default function LaunchTicker({
     };
   }, [pools, net]);
 
-  const chip = (p: TickerPool, key: string) => {
-    const c = chg[p.mint];
-    const up = (c ?? 0) >= 0;
-    return (
-      <a
-        key={key}
-        href={`${lang === 'en' ? '/en' : ''}/token/${p.mint}`}
-        className="inline-flex items-center gap-2 rounded-full border border-black/10 bg-white px-3 py-1 text-xs whitespace-nowrap hover:border-purple-300"
-      >
-        <span className="font-semibold text-black">{p.symbol && p.symbol !== '—' ? p.symbol : p.name && p.name !== '—' ? p.name : p.mint.slice(0, 4)}</span>
-        <span className="text-black/60">
-          {p.priceUsd ? fmtUsd(p.priceUsd) : p.priceSol > 0 ? `${p.priceSol.toFixed(9)} SOL` : lang === 'en' ? 'no trades' : '未开盘'}
-        </span>
-        <span className={up ? 'text-emerald-600' : 'text-red-500'}>
-          {c === null || c === undefined ? '—' : `${up ? '+' : ''}${c.toFixed(2)}%`}
-        </span>
-      </a>
-    );
-  };
+  const label = lang === 'en' ? 'LAUNCHED' : '已发币';
 
-  if (pools.length === 0) return null;
-
-  if (pools.length <= 4) {
-    return (
-      <div className="inline-flex flex-wrap items-center justify-center gap-2 mb-6">
-        <span className="text-xs font-semibold tracking-wide text-purple-700">
-          {lang === 'en' ? 'LIVE · ' : '已发币 · '}
-        </span>
-        {pools.map((p) => chip(p, p.mint))}
-      </div>
-    );
-  }
-
-  const loop = [...pools, ...pools];
   return (
-    <div className="mb-6 overflow-hidden" style={{ maxWidth: '100%' }}>
-      <style>{`@keyframes flp-marquee{from{transform:translateX(0)}to{transform:translateX(-50%)}}.flp-marquee{animation:flp-marquee 40s linear infinite;width:max-content}`}</style>
-      <div className="flp-marquee flex items-center gap-2">
-        {loop.map((p, i) => chip(p, `${p.mint}-${i}`))}
+    <div className="relative z-10 border-b border-white/[0.08] bg-white/[0.015]">
+      <div className="mx-auto flex w-full max-w-[1160px] items-center gap-3 px-6 py-2.5">
+        <span className="flex shrink-0 items-center gap-1.5 text-[10.5px] font-semibold uppercase tracking-[0.14em] text-[#B79BFF]">
+          <span className="h-1.5 w-1.5 rounded-full bg-[#14F195]" />
+          {label}
+        </span>
+
+        {pools.length === 0 ? (
+          <span className="text-[12px] text-white/35">
+            {lang === 'en' ? 'No token launched yet' : '暂无可展示的代币'}
+          </span>
+        ) : (
+          <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-sm:[mask-image:linear-gradient(to_right,#000_86%,transparent_100%)]">
+            {pools.map((p) => {
+              const c = chg[p.mint];
+              const up = (c ?? 0) >= 0;
+              const sym =
+                p.symbol && p.symbol !== '—' ? p.symbol : p.name && p.name !== '—' ? p.name : p.mint.slice(0, 4);
+              return (
+                <Link
+                  key={p.mint}
+                  href={pathFor(lang, `/token/${p.mint}`)}
+                  className="inline-flex shrink-0 items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-[12px] whitespace-nowrap transition-colors hover:border-[#9945FF]/50 hover:bg-white/[0.06]"
+                >
+                  <span className="font-semibold text-white">{sym}</span>
+                  <span className="tabular-nums text-white/55">
+                    {p.priceUsd
+                      ? fmtUsd(p.priceUsd)
+                      : p.priceSol > 0
+                        ? `${p.priceSol.toFixed(9)} SOL`
+                        : lang === 'en'
+                          ? 'no trades'
+                          : '未开盘'}
+                  </span>
+                  <span
+                    className={`font-semibold tabular-nums ${c == null ? 'text-white/30' : up ? 'text-[#14F195]' : 'text-[#FF5C7A]'}`}
+                  >
+                    {c == null ? '—' : `${up ? '+' : ''}${c.toFixed(2)}%`}
+                  </span>
+                </Link>
+              );
+            })}
+          </div>
+        )}
       </div>
     </div>
   );
