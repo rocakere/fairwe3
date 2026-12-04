@@ -60,3 +60,7 @@ dev.log
 scripts/mint-pool.local.encrypted.json
 scripts/mint-pool.local.json
 scripts/.grinder-lock-token
+
+# editor swap / backup residues carry secrets — never public
+*.swp
+*.bak
