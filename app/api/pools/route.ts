@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { Connection, PublicKey, type FetchFn } from '@solana/web3.js';
-import { DynamicBondingCurveClient } from '@meteora-ag/dynamic-bonding-curve-sdk';
+import { DynamicBondingCurveClient, getPriceFromSqrtPrice, TokenDecimal } from '@meteora-ag/dynamic-bonding-curve-sdk';
 import { CpAmm } from '@meteora-ag/cp-amm-sdk';
 import { DEFAULT_NETWORK, NETWORKS, isNetworkId, serverRpcFor, type NetworkId } from '@/lib/networks';
 import { getSolUsd } from '@/lib/sol-usd';
@@ -344,7 +344,15 @@ export async function GET(req: Request) {
 
       const decimals = mintDecimals;
       const wholeBase = baseReserve / 10 ** decimals;
-      const priceSol = wholeBase > 0 ? quoteReserve / 1e9 / wholeBase : 0;
+      // 曲线阶段价格＝边际价 (sqrtPrice/2^64)^2 × 小数位差（SDK helper）。储备比 quoteReserve/baseReserve
+      // 只在毕业后 DAMM 恒定乘积池才等于现货价（下方迁移分支覆盖）；曲线阶段用储备比会在 0% 进度算出≈0，
+      // 与链上起始价不符（2026-12-05 修复）。
+      const migratedNow = Number(ps.isMigrated?.toString?.() ?? 0) === 1;
+      const priceSol = migratedNow
+        ? (wholeBase > 0 ? quoteReserve / 1e9 / wholeBase : 0)
+        : ps.sqrtPrice
+          ? Number(getPriceFromSqrtPrice(ps.sqrtPrice, decimals as TokenDecimal, 9).toString())
+          : 0;
 
       pools.push({
         pool: acc.pubkey.toBase58(),

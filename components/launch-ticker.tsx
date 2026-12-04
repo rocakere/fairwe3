@@ -87,7 +87,7 @@ export default function LaunchTicker({
           {p.priceUsd
             ? fmtUsd(p.priceUsd)
             : p.priceSol > 0
-              ? `${p.priceSol.toFixed(9)} SOL`
+              ? `${p.priceSol < 1e-6 ? p.priceSol.toPrecision(4) : p.priceSol.toFixed(9)} SOL`
               : lang === 'en'
                 ? 'no trades'
                 : '未开盘'}

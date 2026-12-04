@@ -87,7 +87,7 @@ export default function TokenDetail({ mint, lang }: { mint: string; lang: Lang }
         </div>
         <div className="ml-auto text-right">
           <div className="text-2xl font-bold text-black">{fmtUsd(priceUsd)}</div>
-          <div className="text-[11px] text-black/40">{pool.priceSol.toFixed(9)} SOL</div>
+          <div className="text-[11px] text-black/40">{pool.priceSol > 0 && pool.priceSol < 1e-6 ? pool.priceSol.toPrecision(4) : pool.priceSol.toFixed(9)} SOL</div>
         </div>
       </div>
 
