@@ -6,6 +6,8 @@
 /** 把美元单价格式化成 "$0.0000153" 这种——单价再小也不出现 "$0.00"。 */
 export function fmtUsd(usd: number | null | undefined): string {
   if (usd == null || !Number.isFinite(usd) || usd <= 0) return '—';
+  // 小到 12 位小数都显示不出来时，别显示成一串 0，给个下界。
+  if (usd < 1e-12) return '<$0.000000000001';
   const digits = usd >= 1 ? 2 : usd >= 0.01 ? 4 : Math.min(12, Math.abs(Math.floor(Math.log10(usd))) + 2);
   return '$' + usd.toFixed(digits);
 }

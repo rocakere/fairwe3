@@ -16,7 +16,9 @@ export type TickerPool = {
 };
 
 /** 一次最多给几个池子算涨跌幅：每个都要扫一次链上成交，池子多时全算会把首页拖慢。 */
-const MAX_CHG = 8;
+const MAX_CHG = 16;
+/** 并发上限：服务端 /api/candles 一次要扫链，别一口气全打过去。 */
+const CONCURRENCY = 4;
 
 /**
  * 首页顶部"已发币"动态条：符号 · 现价 · 24h 涨跌幅（绿涨红跌）。
@@ -36,27 +38,33 @@ export default function LaunchTicker({
   useEffect(() => {
     let dead = false;
     const list = pools.slice(0, MAX_CHG);
-    (async () => {
-      const out: Record<string, number | null> = {};
-      const since = Math.floor(Date.now() / 1000) - 86400;
-      const one = async (p: TickerPool) => {
-        const pool = p.isMigrated && p.dammPool ? p.dammPool : p.pool;
-        try {
-          const r = await fetch(`/api/candles?pool=${pool}&mint=${p.mint}&interval=1h&net=${net}`);
-          const j = await r.json();
-          const cs = (j.candles ?? []).filter((k: { time: number }) => k.time >= since);
-          if (cs.length >= 2) {
-            const o = cs[0].open;
-            const c = cs[cs.length - 1].close;
-            out[p.mint] = o > 0 ? ((c - o) / o) * 100 : null;
-          } else out[p.mint] = null;
-        } catch {
-          out[p.mint] = null;
+    const since = Math.floor(Date.now() / 1000) - 86400;
+
+    const one = async (p: TickerPool) => {
+      const pool = p.isMigrated && p.dammPool ? p.dammPool : p.pool;
+      let v: number | null = null;
+      try {
+        const r = await fetch(`/api/candles?pool=${pool}&mint=${p.mint}&interval=1h&net=${net}`);
+        const j = await r.json();
+        const cs = (j.candles ?? []).filter((k: { time: number }) => k.time >= since);
+        if (cs.length >= 2) {
+          const o = cs[0].open;
+          const c = cs[cs.length - 1].close;
+          v = o > 0 ? ((c - o) / o) * 100 : null;
         }
-      };
-      for (let i = 0; i < list.length; i += 3) await Promise.all(list.slice(i, i + 3).map(one));
-      if (!dead) setChg(out);
+      } catch {
+        v = null;
+      }
+      // 逐个回填，先算出来的先亮，不用等全部算完
+      if (!dead) setChg((prev) => ({ ...prev, [p.pool]: v }));
+    };
+
+    (async () => {
+      for (let i = 0; i < list.length; i += CONCURRENCY) {
+        await Promise.all(list.slice(i, i + CONCURRENCY).map(one));
+      }
     })();
+
     return () => {
       dead = true;
     };
@@ -79,13 +87,13 @@ export default function LaunchTicker({
         ) : (
           <div className="flex min-w-0 flex-1 items-center gap-2 overflow-x-auto [scrollbar-width:none] [&::-webkit-scrollbar]:hidden max-sm:[mask-image:linear-gradient(to_right,#000_86%,transparent_100%)]">
             {pools.map((p) => {
-              const c = chg[p.mint];
+              const c = chg[p.pool];
               const up = (c ?? 0) >= 0;
               const sym =
                 p.symbol && p.symbol !== '—' ? p.symbol : p.name && p.name !== '—' ? p.name : p.mint.slice(0, 4);
               return (
                 <Link
-                  key={p.mint}
+                  key={p.pool}
                   href={pathFor(lang, `/token/${p.mint}`)}
                   className="inline-flex shrink-0 items-center gap-2 rounded-full border border-white/10 bg-white/[0.03] px-3 py-1 text-[12px] whitespace-nowrap transition-colors hover:border-[#9945FF]/50 hover:bg-white/[0.06]"
                 >
