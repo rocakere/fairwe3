@@ -1,4 +1,5 @@
-// One-off: publish the FAIR out-of-band anchor manifest to Arweave via Irys (Solana-paid).
+// DEPRECATED upload route: Irys bundle stalled twice (2026-12-05). Prefer scripts/pin-file-arweave-l1.mjs
+// (direct Arweave L1) for re-pinning public/anchor-manifest.json. Kept for reference / ANCHORS constants.
 // Usage: node scripts/publish-manifest-arweave.mjs <path-to-uploader-keypair.json> [network]
 // The uploader keypair lives OUTSIDE the repo (mainnet hot wallet, tiny SOL only).
 // network defaults to devnet; re-run with `mainnet` + updated constants at mainnet launch.
@@ -57,11 +58,11 @@ const manifest = {
   domain: 'https://fairbackers.com',
   network,
   ...a,
-  logo_arweave: 'https://arweave.net/2fE6AzPyhF7j4MHZ8QSNhcVNzpVHMLp5NwJatEbsUPQt',
+  logo_arweave: 'https://arweave.net/LJNyhU963qib46UmeoPJ_qNZPZWB5RiPC6FJGbvwjeE',
   source_repo: 'https://github.com/rocakere/flp-treasury-public',
   site_repo: 'https://github.com/rocakere/flp-backers',
   published_at: new Date().toISOString(),
-  usage: 'Before signing, compare the program ID shown in your wallet popup with program_id in this manifest. This document is anchored via the Irys data chain and cannot be altered; if the website or DNS is ever compromised, this anchor remains the source of truth.',
+  usage: 'Before signing, compare the program ID shown in your wallet popup with program_id in this manifest. This document is anchored directly on Arweave L1 (mined, permanent) and cannot be altered; if the website or DNS is ever compromised, this anchor remains the source of truth.',
 };
 const bytes = Buffer.from(JSON.stringify(manifest, null, 2) + '\n', 'utf8');
 const sha = crypto.createHash('sha256').update(bytes).digest('hex');

@@ -9,6 +9,7 @@ import TradePanel from '@/components/trade-panel';
 
 type Pool = {
   pool: string; mint: string; creator: string; name: string; symbol: string; image: string; uri: string;
+  website?: string; twitter?: string; telegram?: string;
   quoteReserve: number; baseReserve: number; threshold: number; progress: number; isMigrated: boolean;
   activationPoint: number; isMother: boolean; priceSol: number; priceUsd: number | null; dammPool: string;
   dammQuoteReserve?: number | null; supply?: number; decimals?: number;
@@ -137,6 +138,16 @@ export default function TokenDetail({ mint, lang }: { mint: string; lang: Lang }
               <dt className="text-black/45">{L.raised}</dt>
               <dd className="font-semibold text-black/70">{sol(pool.quoteReserve)} / {sol(pool.threshold || pool.quoteReserve, 2)} SOL</dd>
             </div>
+            {(pool.website || pool.twitter || pool.telegram) && (
+              <div className="flex items-center justify-between gap-4">
+                <dt className="text-black/45">{lang === 'en' ? 'Links' : '官方链接'}</dt>
+                <dd className="flex flex-wrap items-center justify-end gap-2">
+                  {pool.website && <a className="rounded border border-black/15 px-1.5 py-0.5 text-[10px] text-purple-700 underline hover:bg-black/5" target="_blank" rel="noreferrer" href={pool.website}>{lang === 'en' ? 'Website' : '官网'}</a>}
+                  {pool.twitter && <a className="rounded border border-black/15 px-1.5 py-0.5 text-[10px] text-purple-700 underline hover:bg-black/5" target="_blank" rel="noreferrer" href={pool.twitter}>X</a>}
+                  {pool.telegram && <a className="rounded border border-black/15 px-1.5 py-0.5 text-[10px] text-purple-700 underline hover:bg-black/5" target="_blank" rel="noreferrer" href={pool.telegram}>Telegram</a>}
+                </dd>
+              </div>
+            )}
           </dl>
 
           <div className="mt-5">

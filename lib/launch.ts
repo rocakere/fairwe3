@@ -92,12 +92,12 @@ export async function launchToken(
   // "Unique token mint address, initialized in the handler"）：
   // DBC 的 initialize_virtual_pool_with_token2022 会在 handler 内部调用
   // create_token_2022_base_mint(payer, base_mint, pool_authority, ...)，即 **由 DBC 自己
-  // createAccount + InitializeMint + 写 metadata + 加 1% transferFeeConfig**。
+  // createAccount + InitializeMint + 写 metadata + 加 transferFeeConfig（费率取 config）**。
   // 所以 baseMint 必须是"链上尚不存在"的 keypair（也正因如此 DBC 把它列为 signer）。
   // 我们如果先 createAccount 这个 mint，DBC 的 system allocate 会报
   // "Allocate: account … already in use"（实测 custom error 0x0，三次）。
-    // decimals / 1% fee / maxFee / metadata 全部取自 DBC config（实测复现：9 位、
-  // 100bps、u64::MAX、withdrawWithheldAuthority = 协议 config PDA）。
+    // decimals / fee / maxFee / metadata 全部取自 DBC config（实测复现：6 位、
+  // 150bps、maxFee=10 SOL、withdrawWithheldAuthority = 协议 config PDA）。
   const useDbc = Boolean(params.dbcConfig);
   // ---- init_token_config 必须与 mint 的创建落在同一笔交易里 ----
   // mint 一旦上链而登记还没落，任何人都能抢先把自己的钱包登记成 `creator`（token_cfg

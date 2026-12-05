@@ -12,9 +12,9 @@
   "source_commit": "c960554",
   "verify_pda": "1k1uxK5yG7cRFPCstJyxyX7oBJqVZ99Gb6SUpamujtD",
   "upgrade_tx": "5i8sg1CiSdZEhAkmwPBQ7BSZKrEd6X8r1d3FXCrswo7spCrV7L6pvoGP7PGMPvyNRodwfJYEx7ne4StLwK1ygfjJ",
-  "logo_arweave": "https://arweave.net/2fE6AzPyhF7j4MHZ8QSNhcVNzpVHMLp5NwJatEbsUPQt",
+  "logo_arweave": "https://arweave.net/LJNyhU963qib46UmeoPJ_qNZPZWB5RiPC6FJGbvwjeE",
   "source_repo": "https://github.com/rocakere/flp-treasury-public",
   "site_repo": "https://github.com/rocakere/flp-backers",
-  "published_at": "2026-12-04T11:01:07.548Z",
-  "usage": "Before signing, compare the program ID shown in your wallet popup with program_id in this manifest. This document is anchored via the Irys data chain and cannot be altered; if the website or DNS is ever compromised, this anchor remains the source of truth."
+  "published_at": "2026-12-05T12:57:57.547Z",
+  "usage": "Before signing, compare the program ID shown in your wallet popup with program_id in this manifest. This document is anchored directly on Arweave L1 (mined, permanent) and cannot be altered; if the website or DNS is ever compromised, this anchor remains the source of truth."
 }

@@ -117,6 +117,10 @@ type PoolCard = {
   /** 链上总供应（原始单位）与精度：广场卡片算市值用，随 mint 账户一起读，不额外发请求 */
   supply: number;
   decimals: number;
+  /** metadata json 里的社交链接（可选，缺失为空串） */
+  website: string;
+  twitter: string;
+  telegram: string;
 };
 
 type PlatformPayload = {
@@ -206,13 +210,13 @@ function metadataFromMint(data: Buffer): { name: string; symbol: string; uri: st
   return { ...fallback, uri: uriFromMint(data) };
 }
 
-async function readMeta(uri: string): Promise<{ name: string; symbol: string; image: string }> {
-  if (!uri) return { name: '', symbol: '', image: '' };
+async function readMeta(uri: string): Promise<{ name: string; symbol: string; image: string; website: string; twitter: string; telegram: string }> {
+  if (!uri) return { name: '', symbol: '', image: '', website: '', twitter: '', telegram: '' };
   try {
-    const j = (await fetchMetadata(uri)) as { name?: string; symbol?: string; image?: string };
-    return { name: String(j.name ?? ''), symbol: String(j.symbol ?? ''), image: String(j.image ?? '') };
+    const j = (await fetchMetadata(uri)) as { name?: string; symbol?: string; image?: string; website?: string; twitter?: string; telegram?: string };
+    return { name: String(j.name ?? ''), symbol: String(j.symbol ?? ''), image: String(j.image ?? ''), website: String(j.website ?? ''), twitter: String(j.twitter ?? ''), telegram: String(j.telegram ?? '') };
   } catch {
-    return { name: '', symbol: '', image: '' };
+    return { name: '', symbol: '', image: '', website: '', twitter: '', telegram: '' };
   }
 }
 
@@ -376,6 +380,9 @@ export async function GET(req: Request) {
         dammQuoteReserve: null,
         supply: mintSupply,
         decimals: mintDecimals,
+        website: meta.website,
+        twitter: meta.twitter,
+        telegram: meta.telegram,
       });
     }
 

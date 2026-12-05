@@ -11,5 +11,5 @@ export const AUDIT = {
   /** 与上面哈希对应的源码 commit（site 页脚也展示这个值） */
   sourceCommit: 'c960554',
   /** Irys 数据链锚点清单（arweave.net 原生 L1 留主网阶段） */
-  manifest: 'https://gateway.irys.xyz/6N3JcLttxsoVND6Q6L5Fx9KCsXbNYnybnBPPezzu7ziy',
+  manifest: 'https://arweave.net/lf11ewbe9S8Y7dqeTA0W5tpoeWSuYPbHO1w8c3OEB6Y',
 } as const;

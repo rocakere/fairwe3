@@ -201,8 +201,8 @@ function ZhBody() {
         <div className="space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
           <div>
             锚定地址（主网关）：
-            <a className="break-all font-mono text-purple-700 underline" href="https://gateway.irys.xyz/6N3JcLttxsoVND6Q6L5Fx9KCsXbNYnybnBPPezzu7ziy" target="_blank" rel="noopener noreferrer">
-              https://gateway.irys.xyz/6N3JcLttxsoVND6Q6L5Fx9KCsXbNYnybnBPPezzu7ziy
+            <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/lf11ewbe9S8Y7dqeTA0W5tpoeWSuYPbHO1w8c3OEB6Y" target="_blank" rel="noopener noreferrer">
+              https://arweave.net/lf11ewbe9S8Y7dqeTA0W5tpoeWSuYPbHO1w8c3OEB6Y
             </a>
           </div>
           <div>manifest sha256：<span className="break-all font-mono">d1cff5bdd14dd092789c36f99ac3f7b358558f4930b83c1dfdf54bc62ff14b0a</span></div>
@@ -341,8 +341,8 @@ function EnBody() {
         <div className="space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
           <div>
             Anchor URL (primary gateway):{' '}
-            <a className="break-all font-mono text-purple-700 underline" href="https://gateway.irys.xyz/6N3JcLttxsoVND6Q6L5Fx9KCsXbNYnybnBPPezzu7ziy" target="_blank" rel="noopener noreferrer">
-              https://gateway.irys.xyz/6N3JcLttxsoVND6Q6L5Fx9KCsXbNYnybnBPPezzu7ziy
+            <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/lf11ewbe9S8Y7dqeTA0W5tpoeWSuYPbHO1w8c3OEB6Y" target="_blank" rel="noopener noreferrer">
+              https://arweave.net/lf11ewbe9S8Y7dqeTA0W5tpoeWSuYPbHO1w8c3OEB6Y
             </a>
           </div>
           <div>manifest sha256: <span className="break-all font-mono">d1cff5bdd14dd092789c36f99ac3f7b358558f4930b83c1dfdf54bc62ff14b0a</span></div>
