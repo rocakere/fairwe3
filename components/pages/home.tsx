@@ -25,6 +25,9 @@ type Pool = {
   name: string;
   symbol: string;
   dammPool: string;
+  /** 链上 mint supply（base units）与 decimals，用来展示总量/已销毁，直读 RPC */
+  supply: number;
+  decimals: number;
 };
 
 type Platform = {
@@ -49,6 +52,11 @@ type Platform = {
 
 const fmtSol = (lamports: number, digits = 4) => (lamports / 1e9).toFixed(digits);
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-6)}`;
+/** 链上整数（base units）转展示用量：固定两位小数 + 千分位，数值全部来自 RPC，不做本地推算。 */
+const fmtUnits = (raw: number | null | undefined, decimals = 6) =>
+  raw == null || !Number.isFinite(raw)
+    ? '—'
+    : (raw / 10 ** decimals).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
 /** 状态卡里的一行键值 */
 function Row({ k, children }: { k: string; children: React.ReactNode }) {
@@ -306,15 +314,13 @@ export default function HomeContent({ lang }: { lang: Lang }) {
                 )}
               </Row>
 
-              <Row k={t.stProgress}>
-                <span className="tabular-nums">{mother ? `${progress}%` : '—'}</span>
+              <Row k={t.stSupply}>
+                <span className="tabular-nums">{mother ? fmtUnits(mother.supply, mother.decimals ?? 6) : '—'}</span>
               </Row>
-              <div className="-mt-2 mb-2 h-[5px] overflow-hidden rounded-full bg-white/[0.08]">
-                <div
-                  className="h-full rounded-full bg-gradient-to-r from-[#9945FF] to-[#14F195] transition-all duration-700"
-                  style={{ width: `${progress}%` }}
-                />
-              </div>
+
+              <Row k={t.stBurned}>
+                <span className="tabular-nums">{p ? fmtUnits(p.platform.totalBurned, mother?.decimals ?? 6) : '—'}</span>
+              </Row>
 
               <Row k={t.stLp}>
                 {p ? (
@@ -331,10 +337,6 @@ export default function HomeContent({ lang }: { lang: Lang }) {
                   <span className="tabular-nums">{fmtUsd(mother.priceUsd)}</span>
                 </Row>
               ) : null}
-
-              <Row k={t.stTarget}>
-                <span className="tabular-nums">2027-01-01 00:30 UTC</span>
-              </Row>
             </div>
 
             {mother && (

@@ -322,7 +322,7 @@ export default function ExplorePage({ lang }: { lang: Lang }) {
       )}
 
       <div className="mt-8 flex items-center justify-between text-xs text-black/45">
-        <span>{data ? `${en ? 'Updated' : '更新于'} ${new Date(data.fetchedAt).toLocaleTimeString()}` : ''}</span>
+        <span>{data ? `${en ? 'Updated' : '更新于'} ${new Date(data.fetchedAt).toLocaleTimeString('en-GB', { timeZone: 'UTC', hour12: false })} UTC` : ''}</span>
         <Link href={pathFor(lang, '/launch')} className="font-semibold text-purple-700 underline">
           {en ? 'Launch a token →' : '去发一个 →'}
         </Link>
