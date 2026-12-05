@@ -6,6 +6,7 @@ import { type Lang } from '@/lib/i18n';
 import { fmtUsd, fmtUsdAmount } from '@/lib/usd';
 import { useNetwork } from '@/components/solana-provider';
 import TradePanel from '@/components/trade-panel';
+import { FAIR_SOCIALS } from '@/lib/repo';
 
 type Pool = {
   pool: string; mint: string; creator: string; name: string; symbol: string; image: string; uri: string;
@@ -29,6 +30,12 @@ export default function TokenDetail({ mint, lang }: { mint: string; lang: Lang }
   const canTrade = network.id !== 'mainnet';
 
   const pool = useMemo(() => data?.pools.find((p) => p.mint === mint) ?? null, [data, mint]);
+  // 母币兜底官方社交（devnet 母币 uri 为旧 logo 读不到 json）；子币只用自身 meta
+  const socials = {
+    website: pool?.website || (pool?.isMother ? FAIR_SOCIALS.website : ''),
+    twitter: pool?.twitter || (pool?.isMother ? FAIR_SOCIALS.twitter : ''),
+    telegram: pool?.telegram || (pool?.isMother ? FAIR_SOCIALS.telegram : ''),
+  };
 
   const load = useCallback(() => {
     fetch(`/api/pools?net=${network.id}`).then((r) => r.json()).then(setData).catch(() => setData(null));
@@ -138,13 +145,13 @@ export default function TokenDetail({ mint, lang }: { mint: string; lang: Lang }
               <dt className="text-black/45">{L.raised}</dt>
               <dd className="font-semibold text-black/70">{sol(pool.quoteReserve)} / {sol(pool.threshold || pool.quoteReserve, 2)} SOL</dd>
             </div>
-            {(pool.website || pool.twitter || pool.telegram) && (
+            {(socials.website || socials.twitter || socials.telegram) && (
               <div className="flex items-center justify-between gap-4">
                 <dt className="text-black/45">{lang === 'en' ? 'Links' : '官方链接'}</dt>
                 <dd className="flex flex-wrap items-center justify-end gap-2">
-                  {pool.website && <a className="rounded border border-black/15 px-1.5 py-0.5 text-[10px] text-purple-700 underline hover:bg-black/5" target="_blank" rel="noreferrer" href={pool.website}>{lang === 'en' ? 'Website' : '官网'}</a>}
-                  {pool.twitter && <a className="rounded border border-black/15 px-1.5 py-0.5 text-[10px] text-purple-700 underline hover:bg-black/5" target="_blank" rel="noreferrer" href={pool.twitter}>X</a>}
-                  {pool.telegram && <a className="rounded border border-black/15 px-1.5 py-0.5 text-[10px] text-purple-700 underline hover:bg-black/5" target="_blank" rel="noreferrer" href={pool.telegram}>Telegram</a>}
+                  {socials.website && <a className="rounded border border-black/15 px-1.5 py-0.5 text-[10px] text-purple-700 underline hover:bg-black/5" target="_blank" rel="noreferrer" href={socials.website}>{lang === 'en' ? 'Website' : '官网'}</a>}
+                  {socials.twitter && <a className="rounded border border-black/15 px-1.5 py-0.5 text-[10px] text-purple-700 underline hover:bg-black/5" target="_blank" rel="noreferrer" href={socials.twitter}>X</a>}
+                  {socials.telegram && <a className="rounded border border-black/15 px-1.5 py-0.5 text-[10px] text-purple-700 underline hover:bg-black/5" target="_blank" rel="noreferrer" href={socials.telegram}>Telegram</a>}
                 </dd>
               </div>
             )}
