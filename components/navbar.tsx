@@ -70,7 +70,7 @@ export default function Navbar() {
         <Link href={pathFor(lang)} className="flex shrink-0 items-center gap-1.5 sm:gap-2">
           <span className={`text-lg font-bold sm:text-xl ${dark ? 'text-white' : 'text-purple-700'}`}>FAIR</span>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/logo.png" alt="FAIR Logo" width={22} height={32} className="h-7 w-auto object-contain sm:h-8" />
+          <img src="/logo-mark.png" alt="FAIR Logo" width={36} height={36} className="h-8 w-auto object-contain sm:h-9" />
         </Link>
 
         {/* 桌面端单行菜单 */}

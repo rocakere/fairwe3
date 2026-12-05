@@ -108,7 +108,7 @@ export default function Footer() {
             <Link href={pathFor(lang)} className="flex items-center gap-2">
               <span className="text-lg font-bold text-white">FAIR</span>
               {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img src="/logo.png" alt="FAIR Logo" width={22} height={32} className="h-7 w-auto object-contain" />
+              <img src="/logo-mark.png" alt="FAIR Logo" width={32} height={32} className="h-8 w-auto object-contain" />
             </Link>
             <p className="mt-4 max-w-[280px] text-[13px] leading-6 text-white/45">{t.brandDesc}</p>
             <div className="mt-5 flex gap-2">
