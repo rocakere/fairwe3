@@ -1,11 +1,15 @@
 import type { Metadata } from 'next';
 import HelpPage from '@/components/pages/help';
+import { pageMetadata } from '@/lib/seo';
 
-export const metadata: Metadata = {
-  title: '帮助中心 | FLP',
-  description: 'FAIR / FLP 协议常见问题：代币参数、税金分配、分红周期与钱包连接。',
-};
-
+export const metadata: Metadata = pageMetadata({
+  lang: 'zh',
+  title: '帮助中心 | FAIR',
+  description: 'FAIR 常见问题：代币参数、手续费分配、销毁机制、钱包连接与发射步骤。',
+  path: '/zh/help',
+  altPath: '/help',
+  altLang: 'en',
+});
 
 export default function Page() {
   return <HelpPage lang="zh" />;
