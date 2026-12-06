@@ -122,7 +122,8 @@ function ZhBody() {
       <h2 className="mt-12 text-xl font-bold text-black">一、审查范围与版本</h2>
       <div className="mt-4 space-y-2 rounded-xl border border-black/10 p-4 text-xs leading-6 text-black/70">
         <div><span className="font-semibold text-black">程序</span>　flp-treasury（Anchor，25 条指令，无 pause / 迁移 / 增发）</div>
-        <div><span className="font-semibold text-black">Devnet Program</span>　<span className="font-mono">CcCALrx4pQTRBLAjssUXYrDV65qiyU7kZFLyJm7HGkdC</span></div>
+        <div><span className="font-semibold text-black">Devnet Program</span>　<span className="font-mono">9CV11MupjwxtFfgm5tF47XR85eBRoceBSJvTFSeXEy5j</span>（四号世界，2026-12-06 重置）</div>
+        <div><span className="font-semibold text-black">DAMM 迁移 config</span>　<span className="font-mono">initialize_config</span> 一次性写入 <span className="font-mono">Config.dammMigrationConfig</span>，无 setter；主网与 devnet 各写自己的地址，字节码同一份</div>
         <div><span className="font-semibold text-black">源码仓</span>　github.com/rocakere/flp-treasury-public（去密钥镜像）</div>
         <div><span className="font-semibold text-black">审查方式</span>　源码逐条权限核对 + 常量表核对 + Devnet 只读回归 + 主网前全流程实跑</div>
         <div><span className="font-semibold text-black">结论</span>　链上状态与源码设计一致；没有绕过签名门槛的资金出口，可变面仅限“两个阈值 + 三个收款地址轮换 + 一次性 pin”</div>
@@ -262,7 +263,8 @@ function EnBody() {
       <h2 className="mt-12 text-xl font-bold text-black">1. Scope &amp; Version</h2>
       <div className="mt-4 space-y-2 rounded-xl border border-black/10 p-4 text-xs leading-6 text-black/70">
         <div><span className="font-semibold text-black">Program</span>　flp-treasury (Anchor, 25 instructions, no pause / migrate / mint)</div>
-        <div><span className="font-semibold text-black">Devnet program</span>　<span className="font-mono">CcCALrx4pQTRBLAjssUXYrDV65qiyU7kZFLyJm7HGkdC</span></div>
+        <div><span className="font-semibold text-black">Devnet program</span>　<span className="font-mono">9CV11MupjwxtFfgm5tF47XR85eBRoceBSJvTFSeXEy5j</span> (world 4, reset 2026-12-06)</div>
+        <div><span className="font-semibold text-black">DAMM migration config</span>　written once by <span className="font-mono">initialize_config</span> into <span className="font-mono">Config.dammMigrationConfig</span>, no setter; each network writes its own address against identical bytecode</div>
         <div><span className="font-semibold text-black">Source</span>　github.com/rocakere/flp-treasury-public (secret-free mirror)</div>
         <div><span className="font-semibold text-black">Method</span>　line-by-line permission review, constant-table review, read-only Devnet regression, full pre-mainnet dry runs</div>
         <div><span className="font-semibold text-black">Result</span>　on-chain state matches the source design; no fund exit bypasses a signature gate; the mutable surface is limited to two thresholds, address rotation and one-shot pins</div>

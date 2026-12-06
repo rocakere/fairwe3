@@ -35,26 +35,26 @@ export const NETWORKS: Record<NetworkId, NetworkInfo> = {
     id: 'devnet',
     label: 'Devnet',
     rpc: process.env.SOLANA_RPC_DEVNET || '',
-    // Devnet 已重置为全新程序 ID（2026-12-01，三号 CcCALrx），与 localnet 不再同套；写成兜底值，
+    // Devnet 已重置为全新程序 ID（2026-12-06，四号 9CV11M），与 localnet 不再同套；写成兜底值，
     // 避免 Vercel 变量没生效时页面误判"该网络还没部署合约"而拦住发射。
     programId:
       process.env.NEXT_PUBLIC_PROGRAM_ID_DEVNET ||
-      'CcCALrx4pQTRBLAjssUXYrDV65qiyU7kZFLyJm7HGkdC',
+      '9CV11MupjwxtFfgm5tF47XR85eBRoceBSJvTFSeXEy5j',
     statsPda:
       process.env.NEXT_PUBLIC_STATS_DEVNET ||
-      '3NH4AGNRYFFM2gXifrujSRU51Sm9NywPDMqwJCGRrLja',
+      'EErkZ9CGffZ3t9YUoTVm18diWYgZBhR13WS2ZT7HyeVs',
     // Devnet 的曲线参数表是公开信息，写成兜底值可以避免"变量没配好就发不出曲线池"这个坑。
-    // 小额演练配置：毕业阈值 2 SOL；该 config 即合约 launch_dbc_config，bind_token_curve 强制校验，
-    // 前端建池必须用它（base58 大小写敏感，末尾是小写 k）。
+    // 四号世界锁版：子币 70/30/0、阈值 400 SOL；该 config 即合约 launch_dbc_config，
+    // bind_token_curve 强制校验，前端建池必须用它（base58 大小写敏感）。
     dbcConfig:
       process.env.NEXT_PUBLIC_DBC_CONFIG_DEVNET ||
       process.env.NEXT_PUBLIC_DBC_CONFIG ||
-      'DX6h7GhU6MZDALX34PgoAmPCnZeiqctEPk51Ca243Sjv',
+      '8sac74fsZ8P5aW3893noCdubbvyfrwftTBt13xWxg3zt',
     motherDbcConfig:
       process.env.NEXT_PUBLIC_DBC_MOTHER_CONFIG_DEVNET ||
       process.env.NEXT_PUBLIC_DBC_CONFIG_DEVNET ||
       process.env.NEXT_PUBLIC_DBC_CONFIG ||
-      'DX6h7GhU6MZDALX34PgoAmPCnZeiqctEPk51Ca243Sjv',
+      '7xbMSVc89w216pmn5h9cyfgEnVRBzuWoiVQm6j4MkKHq',
   },
   mainnet: {
     id: 'mainnet',
