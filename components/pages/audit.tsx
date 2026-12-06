@@ -156,19 +156,19 @@ function ZhBody() {
         冻结算源后用 solana-verify 的确定性 Docker 镜像重建，再把重建产物升级上链，最后比对<strong>链上字节</strong>与<strong>构建产物</strong>的哈希——两者一致才算绿标。这一条专门用来排除“开源只是营销”的质疑：不是挂个仓库，而是字节级对上。
       </p>
       <div className="mt-4 space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs leading-6 text-emerald-900">
-        <div><span className="font-semibold">源码 commit</span>　<span className="font-mono">c960554</span>（B-1：burn 加 distributor 门禁＋链上滑点下限；B-2：claim_pool_fee 注释 0.25%→0.4%；与私有仓 <span className="font-mono">e252e1f</span> 逐字一致）</div>
+        <div><span className="font-semibold">源码 commit</span>　<span className="font-mono">e261c5d</span>（四号世界：DAMM 迁移 config 降为 <span className="font-mono">Config.dammMigrationConfig</span> 字段、program id 切 9CV11M；与私有仓 <span className="font-mono">1e6de13</span> 同源）</div>
         <div><span className="font-semibold">构建镜像</span>　solanafoundation/solana-verifiable-build（Solana v4.2.0，<span className="font-mono">--arch v3</span>；devnet agave 4.4.2 已禁 SBPF v0 部署）</div>
-        <div><span className="font-semibold">构建产物</span>　535,800 B · sha256 <span className="font-mono break-all">7A58B2BA73DF183124E81CED72831CC1B178F2D1659748066A371E884DAA366E</span></div>
-        <div><span className="font-semibold">链上 program hash</span>　<span className="font-mono break-all">849ab51e682abe5f264d125d79543fb7d6f85522e34b325a87f75983e2132d67</span></div>
-        <div><span className="font-semibold">结论</span>　构建产物 hash = 链上 program hash → <span className="font-semibold">比对通过</span>；本地 anchor test 7/7、devnet T1–T4 全绿（加池两轮正例＋上限/冷却负例＋creator 绑定＋滑点 floor）＋B-3 四条（陌生人 payer 拒／min_fair_out=0 拒／低于链上 floor 拒／keeper 同口径正例且 supply 减少量 == total_burned 增量）；22 条只读断言为另一口径，不含 T1–T4/B-3</div>
-        <div><span className="font-semibold">部署交易</span>　<span className="font-mono text-[11px] break-all">t9H6f8cDhZxuCkmmF9bsSA4Rbaf6YWcJz4EyusAirW7XQarmVjthFBhiVrAFQmxD7YdvUPKbgm7QvL57h8BV88J</span>（slot 528337045）</div>
-        <div><span className="font-semibold">升级交易</span>　<span className="font-mono text-[11px] break-all">5i8sg1CiSdZEhAkmwPBQ7BSZKrEd6X8r1d3FXCrswo7spCrV7L6pvoGP7PGMPvyNRodwfJYEx7ne4StLwK1ygfjJ</span>（slot 529357558，对齐可验证构建）</div>
-        <div><span className="font-semibold">链上验证记录</span>　PDA <span className="font-mono break-all">1k1uxK5yG7cRFPCstJyxyX7oBJqVZ99Gb6SUpamujtD</span>（已写入 repo + commit + 部署 slot，任何人可读；本轮更新 tx <span className="font-mono text-[11px] break-all">5MFxytt6BUUmMhCSqQ3kLs3h61xCFFp7yhLNmTDAs6H1TLowVSUjCGYGGj1UQAyFicbwpY7j8Lbntm87DhzfbQio</span>）</div>
+        <div><span className="font-semibold">构建产物</span>　537,728 B · sha256 <span className="font-mono break-all">ef90eeb55f6e242c39ac799e0e509f04750bfe5d5b8ab4f4c94a8a65558b8563</span></div>
+        <div><span className="font-semibold">链上 program hash</span>　<span className="font-mono break-all">8d14f1fe0b0da34a20af4c6ac11178752df850542a86ce92b510ab7f9419c994</span></div>
+        <div><span className="font-semibold">结论</span>　构建产物 hash = 链上 program hash → <span className="font-semibold">比对通过</span>；本轮是四号世界（2026-12-06 devnet 重置）首发，链上跑了 bootstrap 9 条断言（母/子 DBC 参数、leftoverReceiver、pool creator、<span className="font-mono">Config.dammMigrationConfig</span>）全 PASS；完整回归（T1–T4 / B-3）在主网前重跑</div>
+        <div><span className="font-semibold">部署交易</span>　<span className="font-mono text-[11px] break-all">2n2qHVaBe5eFtuoPPPxmEaaXVNoPmrf8MHDwEftDJrtzyitvmstYzDnjB8xp6zEcKshRDkqgnzZyjYWJBBWXVhLy</span>（slot 530124176，四号世界首次部署）</div>
+        <div><span className="font-semibold">升级交易</span>　<span className="font-mono text-[11px] break-all">Xctm6hK5nmAbB6Ep17E6bDxktHJhsB8jwi4YZdup5mMUJSMBZv7zYvnpPhzYpAMeqJ6KCqmJgDqABSZCEgjNRac</span>（slot 530138527，换成本轮可验证构建产物）</div>
+        <div><span className="font-semibold">链上验证记录</span>　PDA <span className="font-mono break-all">GxtMby7rLeAEgcj7LUU8pPad4tqhZGU5EjgnXHn3VJe3</span>（已写入 repo + commit + 部署 slot，任何人可读；本轮更新 tx <span className="font-mono text-[11px] break-all">24zift2YjXG5UuarnxTzwhjiWTkscMHXCwMxTq1KveQAWzCvKQaY7RSD9zhNxV82R45qC8Uoyh3Fwc2SxqhpseaT</span>）</div>
       </div>
       <div className="mt-3 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
         <div className="font-mono break-all">solana-verify get-executable-hash target/deploy/flp_treasury.so</div>
-        <div className="font-mono break-all">solana-verify get-program-hash -u devnet CcCALrx…HGkdC</div>
-        <div className="font-mono break-all">solana-verify verify-from-repo --arch v3 --commit-hash c960554 --library-name flp_treasury --program-id CcCALrx…HGkdC https://github.com/rocakere/flp-treasury-public</div>
+        <div className="font-mono break-all">solana-verify get-program-hash -u devnet 9CV11M…Ey5j</div>
+        <div className="font-mono break-all">solana-verify verify-from-repo --arch v3 --commit-hash e261c5d --library-name flp_treasury --program-id 9CV11M…Ey5j https://github.com/rocakere/flp-treasury-public</div>
       </div>
       <p className="mt-3 text-xs leading-6 text-black/50">
         说明：devnet 的 upgrade authority 仍是团队热钥，所以 devnet 证明的是“字节可复现”，不等于“权限已放弃”。solana-verify 的远程 worker 目前只接主网，devnet 因此走“本地确定性重建 + 链上字节比对 + 链上验证 PDA”三件套；主网会跑 remote job 并公布结果。主网顺序固定：同 ID 部署 → 跑绿标 → 烧 upgrade authority 为 none，届时再补 Solscan 截图。
@@ -188,7 +188,7 @@ function ZhBody() {
       <h2 className="mt-12 text-xl font-bold text-black">六、如何自证</h2>
       <div className="mt-4 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
         <div className="font-mono">solana program show CcCALrx…HGkdC　# 主网烧权后应显示 Authority: none</div>
-        <div className="font-mono">solana-verify get-program-hash -u devnet CcCALrx…HGkdC　# 应为 849ab51e…</div>
+        <div className="font-mono">solana-verify get-program-hash -u devnet 9CV11M…Ey5j　# 应为 8d14f1fe…</div>
         <div className="font-mono">grep -c &quot;    pub fn &quot; programs/flp-treasury/src/lib.rs　# 预期：25</div>
         <div className="font-mono">grep -n &quot;require_keys_eq!(&quot; programs/flp-treasury/src/lib.rs　# 每个 set_* 都由 require_keys_eq! 卡签名</div>
       </div>
@@ -297,19 +297,19 @@ function EnBody() {
         Freeze the source, rebuild it in solana-verify&apos;s deterministic Docker image, upgrade the chain program to <em>that</em> artifact, then compare the <strong>on-chain bytes</strong> with the <strong>build output</strong>. Only an exact byte match counts. This is the direct answer to &quot;open source as marketing&quot;: not a repo link, a byte-level match.
       </p>
       <div className="mt-4 space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs leading-6 text-emerald-900">
-        <div><span className="font-semibold">Source commit</span>　<span className="font-mono">c960554</span> (B-1: distributor gate + on-chain slippage floor on burn; B-2: claim_pool_fee comment 0.25%→0.4%; byte-identical to private repo <span className="font-mono">e252e1f</span>)</div>
+        <div><span className="font-semibold">Source commit</span>　<span className="font-mono">e261c5d</span> (world 4: DAMM migration config moved into <span className="font-mono">Config.dammMigrationConfig</span>, program id switched to 9CV11M; same source as private repo <span className="font-mono">1e6de13</span>)</div>
         <div><span className="font-semibold">Build image</span>　solanafoundation/solana-verifiable-build (Solana v4.2.0, <span className="font-mono">--arch v3</span>; devnet agave 4.4.2 rejects SBPF v0 deployments)</div>
-        <div><span className="font-semibold">Build artifact</span>　535,800 B · sha256 <span className="font-mono break-all">7A58B2BA73DF183124E81CED72831CC1B178F2D1659748066A371E884DAA366E</span></div>
-        <div><span className="font-semibold">On-chain program hash</span>　<span className="font-mono break-all">849ab51e682abe5f264d125d79543fb7d6f85522e34b325a87f75983e2132d67</span></div>
-        <div><span className="font-semibold">Result</span>　build hash = on-chain hash → <span className="font-semibold">match</span>; local anchor test 7/7, devnet T1–T4 all green (two positive top-up rounds + cap/cooldown negatives + creator binding + slippage floor) plus B-3 four assertions (stranger payer rejected / min_fair_out=0 rejected / below on-chain floor rejected / keeper-equivalent positive with supply decrease == total_burned increase); the 22 read-only assertions are a separate scope, excluding T1–T4/B-3</div>
-        <div><span className="font-semibold">Deploy tx</span>　<span className="font-mono text-[11px] break-all">t9H6f8cDhZxuCkmmF9bsSA4Rbaf6YWcJz4EyusAirW7XQarmVjthFBhiVrAFQmxD7YdvUPKbgm7QvL57h8BV88J</span> (slot 528337045)</div>
-        <div><span className="font-semibold">Upgrade tx</span>　<span className="font-mono text-[11px] break-all">5i8sg1CiSdZEhAkmwPBQ7BSZKrEd6X8r1d3FXCrswo7spCrV7L6pvoGP7PGMPvyNRodwfJYEx7ne4StLwK1ygfjJ</span> (slot 529357558, aligned to the verifiable build)</div>
-        <div><span className="font-semibold">On-chain record</span>　verify PDA <span className="font-mono break-all">1k1uxK5yG7cRFPCstJyxyX7oBJqVZ99Gb6SUpamujtD</span> (repo + commit + deployed slot, readable by anyone; refreshed this round by tx <span className="font-mono text-[11px] break-all">5MFxytt6BUUmMhCSqQ3kLs3h61xCFFp7yhLNmTDAs6H1TLowVSUjCGYGGj1UQAyFicbwpY7j8Lbntm87DhzfbQio</span>)</div>
+        <div><span className="font-semibold">Build artifact</span>　537,728 B · sha256 <span className="font-mono break-all">ef90eeb55f6e242c39ac799e0e509f04750bfe5d5b8ab4f4c94a8a65558b8563</span></div>
+        <div><span className="font-semibold">On-chain program hash</span>　<span className="font-mono break-all">8d14f1fe0b0da34a20af4c6ac11178752df850542a86ce92b510ab7f9419c994</span></div>
+        <div><span className="font-semibold">Result</span>　build hash = on-chain hash → <span className="font-semibold">match</span>; this is the world-4 first deploy (devnet reset 2026-12-06), where the on-chain bootstrap ran 9 assertions (mother/child DBC params, leftoverReceiver, pool creator, <span className="font-mono">Config.dammMigrationConfig</span>) and all passed; the full regression (T1–T4 / B-3) is re-run before mainnet</div>
+        <div><span className="font-semibold">Deploy tx</span>　<span className="font-mono text-[11px] break-all">2n2qHVaBe5eFtuoPPPxmEaaXVNoPmrf8MHDwEftDJrtzyitvmstYzDnjB8xp6zEcKshRDkqgnzZyjYWJBBWXVhLy</span> (slot 530124176, world-4 first deploy)</div>
+        <div><span className="font-semibold">Upgrade tx</span>　<span className="font-mono text-[11px] break-all">Xctm6hK5nmAbB6Ep17E6bDxktHJhsB8jwi4YZdup5mMUJSMBZv7zYvnpPhzYpAMeqJ6KCqmJgDqABSZCEgjNRac</span> (slot 530138527, replaced with this round&apos;s verifiable artifact)</div>
+        <div><span className="font-semibold">On-chain record</span>　verify PDA <span className="font-mono break-all">GxtMby7rLeAEgcj7LUU8pPad4tqhZGU5EjgnXHn3VJe3</span> (repo + commit + deployed slot, readable by anyone; refreshed this round by tx <span className="font-mono text-[11px] break-all">24zift2YjXG5UuarnxTzwhjiWTkscMHXCwMxTq1KveQAWzCvKQaY7RSD9zhNxV82R45qC8Uoyh3Fwc2SxqhpseaT</span>)</div>
       </div>
       <div className="mt-3 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
         <div className="font-mono break-all">solana-verify get-executable-hash target/deploy/flp_treasury.so</div>
-        <div className="font-mono break-all">solana-verify get-program-hash -u devnet CcCALrx…HGkdC</div>
-        <div className="font-mono break-all">solana-verify verify-from-repo --arch v3 --commit-hash c960554 --library-name flp_treasury --program-id CcCALrx…HGkdC https://github.com/rocakere/flp-treasury-public</div>
+        <div className="font-mono break-all">solana-verify get-program-hash -u devnet 9CV11M…Ey5j</div>
+        <div className="font-mono break-all">solana-verify verify-from-repo --arch v3 --commit-hash e261c5d --library-name flp_treasury --program-id 9CV11M…Ey5j https://github.com/rocakere/flp-treasury-public</div>
       </div>
       <p className="mt-3 text-xs leading-6 text-black/50">
         Note: the Devnet upgrade authority is still a team hot key, so Devnet proves <em>byte reproducibility</em>, not <em>renounced authority</em>. solana-verify&apos;s remote worker currently accepts mainnet only, so Devnet uses three pieces: local deterministic rebuild + on-chain byte comparison + an on-chain verify PDA. Mainnet will run the remote job and publish the result. Mainnet order is fixed: deploy at the same ID → run the green check → burn the upgrade authority to <code>none</code>, with a Solscan screenshot attached here.
@@ -329,7 +329,7 @@ function EnBody() {
       <h2 className="mt-12 text-xl font-bold text-black">6. Verify It Yourself</h2>
       <div className="mt-4 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
         <div className="font-mono">solana program show CcCALrx…HGkdC　# Authority: none after mainnet renounce</div>
-        <div className="font-mono">solana-verify get-program-hash -u devnet CcCALrx…HGkdC　# expect 849ab51e…</div>
+        <div className="font-mono">solana-verify get-program-hash -u devnet 9CV11M…Ey5j　# expect 8d14f1fe…</div>
         <div className="font-mono">grep -c &quot;    pub fn &quot; programs/flp-treasury/src/lib.rs　# expect 25</div>
         <div className="font-mono">grep -n &quot;require_keys_eq!(&quot; programs/flp-treasury/src/lib.rs　# every set_* is signature-gated</div>
       </div>
