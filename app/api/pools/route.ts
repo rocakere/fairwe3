@@ -76,7 +76,7 @@ type PlatformPayload = {
   /** SOL/USD 汇率（Jupiter，24h 刷新）；拿不到为 null */
   solUsd: number | null;
   solUsdAt: number | null;
-  stats: { launched: number | null; raisedSol: number | null; poolCount: number; totalRaised: number };
+  stats: { launched: number | null; raisedSol: number | null; poolCount: number; totalRaised: number; migratedCount: number };
   platform: {
     totalBurned: number;
     totalDividends: number;
@@ -373,7 +373,7 @@ function emptyPayload(net: NetworkId, cfg: NetworkInfo): PlatformPayload {
     pools: [],
     solUsd: null,
     solUsdAt: null,
-    stats: { launched: null, raisedSol: null, poolCount: 0, totalRaised: 0 },
+    stats: { launched: null, raisedSol: null, poolCount: 0, totalRaised: 0, migratedCount: 0 },
     platform: {
       totalBurned: 0,
       totalDividends: 0,
@@ -594,7 +594,8 @@ async function buildPayload(net: NetworkId, cfg: NetworkInfo): Promise<PlatformP
     pools,
     solUsd,
     solUsdAt: solUsd ? solUsdStarted : null,
-    stats: { launched, raisedSol, poolCount: pools.length, totalRaised: pools.reduce((s, p) => s + p.quoteReserve, 0) },
+    // migratedCount：连续 3 天 ≥150 即触发上 Redis 缓存的观测指标（OPS 容量预案）。
+    stats: { launched, raisedSol, poolCount: pools.length, totalRaised: pools.reduce((s, p) => s + p.quoteReserve, 0), migratedCount: migratedPools.length },
     platform,
     fetchedAt: Date.now(),
   };
