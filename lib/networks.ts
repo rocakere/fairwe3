@@ -11,8 +11,11 @@ export type NetworkInfo = {
   /** 空字符串 = 该网络还没部署合约，页面会拦住发射。 */
   programId: string;
   statsPda: string;
-  /** DBC partner config；空 = 不建曲线池，只建币。 */
+  /** DBC partner config（子币）；空 = 不建曲线池，只建币。 */
   dbcConfig: string;
+  /** DBC partner config（母币 FAIR）。与 dbcConfig 分离：母币池挂这张，子币池挂 dbcConfig。
+   *  /api/pools 需两张合并查询，否则切到子币 config 会丢母币。devnet 暂母子同表（去重）。 */
+  motherDbcConfig: string;
 };
 
 export const NETWORKS: Record<NetworkId, NetworkInfo> = {
@@ -25,7 +28,8 @@ export const NETWORKS: Record<NetworkId, NetworkInfo> = {
       process.env.NEXT_PUBLIC_PROGRAM_ID ||
       '3uvGiB1BshLcuLBtGk6bJceYGoYruPo3mxLs39tc4vGT',
     statsPda: process.env.NEXT_PUBLIC_STATS_LOCALNET || '5uaGmaVsmVFLytgpK9FeNfGMPTLM1Z4igVV6Wp3eDuG5',
-    dbcConfig: process.env.NEXT_PUBLIC_DBC_CONFIG_LOCALNET || '',
+    dbcConfig: process.env.NEXT_PUBLIC_DBC_CONFIG_LOCALNET || '79CzKzFedEn5bK5t2BNHm6xNrZo21bg5PpwswrspEk21',
+    motherDbcConfig: process.env.NEXT_PUBLIC_DBC_MOTHER_CONFIG_LOCALNET || 'AEPmsk2LY9JBT9rFvUGvyJrs226ASfcpyCcytnbBrAHB',
   },
   devnet: {
     id: 'devnet',
@@ -46,6 +50,11 @@ export const NETWORKS: Record<NetworkId, NetworkInfo> = {
       process.env.NEXT_PUBLIC_DBC_CONFIG_DEVNET ||
       process.env.NEXT_PUBLIC_DBC_CONFIG ||
       'DX6h7GhU6MZDALX34PgoAmPCnZeiqctEPk51Ca243Sjv',
+    motherDbcConfig:
+      process.env.NEXT_PUBLIC_DBC_MOTHER_CONFIG_DEVNET ||
+      process.env.NEXT_PUBLIC_DBC_CONFIG_DEVNET ||
+      process.env.NEXT_PUBLIC_DBC_CONFIG ||
+      'DX6h7GhU6MZDALX34PgoAmPCnZeiqctEPk51Ca243Sjv',
   },
   mainnet: {
     id: 'mainnet',
@@ -54,6 +63,7 @@ export const NETWORKS: Record<NetworkId, NetworkInfo> = {
     programId: process.env.NEXT_PUBLIC_PROGRAM_ID_MAINNET || '',
     statsPda: process.env.NEXT_PUBLIC_STATS_MAINNET || '',
     dbcConfig: process.env.NEXT_PUBLIC_DBC_CONFIG_MAINNET || '',
+    motherDbcConfig: process.env.NEXT_PUBLIC_DBC_MOTHER_CONFIG_MAINNET || '',
   },
 };
 

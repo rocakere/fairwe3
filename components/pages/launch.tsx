@@ -128,6 +128,8 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
         devBuySol: devBuy,
         programId: network.programId,
         dbcConfig: network.dbcConfig,
+        motherDbcConfig: network.motherDbcConfig,
+        isMother: false, // 公开页只发子币；母币 FAIR 走一次性管理脚本（motherDbcConfig 已透传备用）
         onStep: (s) => setStage(s),
       });
       setMint(out.mint);

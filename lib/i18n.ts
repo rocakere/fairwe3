@@ -234,7 +234,7 @@ const zh = {
       },
       {
         q: '新币是怎么发的？要不要先买？',
-        a: '走链上曲线首发，发币方不需要先垫建池资金，不设预售、白名单、额度或内部价，没有提前购买通道，发行总量固定 10 亿枚、不可增发、不可调整。\n\nFAIR 为平台币，为覆盖审计、前端托管与初期开发，10 亿预留 5% 给开发者，前 180 天全部锁定，之后每 30 天释放总量 10%，共 10 期、第 16 个月释放完毕，剩余 9.5 亿按 75/25 进曲线与迁移（曲线 7.125 亿、迁移池 2.375 亿）。平台发的子币，10 亿总量，0 预留，按 76.25%/23.75% 进曲线与迁移（曲线 7.625 亿 / 迁移池 2.375 亿）。',
+        a: '走链上曲线首发，发币方不需要先垫建池资金，不设预售、白名单、额度或内部价，没有提前购买通道，发行总量固定 10 亿枚、不可增发、不可调整。\n\nFAIR 为平台币，为覆盖审计、前端托管与初期开发，10 亿预留 5% 给开发者，前 180 天全部锁定，之后每 30 天释放总量 10%，共 10 期、第 16 个月释放完毕，总量按 65/30/5 进曲线、迁移与预留（曲线 6.5 亿、迁移池 3 亿、预留 5,000 万）。平台发的子币，10 亿总量，0 预留，按 70%/30% 进曲线与迁移（曲线 7 亿 / 迁移池 3 亿）。',
       },
       {
         q: '成交费怎么收、怎么分配？',
@@ -531,7 +531,7 @@ const en: typeof zh = {
       },
       {
         q: 'How is a new token launched? Do I need to buy first?',
-        a: 'Through an on-chain bonding curve first: the issuer never funds the pool upfront, and there is no presale, allowlist, cap or insider price, nor any early-buy channel. Total supply is fixed at 1,000,000,000 — no minting more, no adjustment.\n\nFAIR is the platform token. To cover audit, frontend hosting and early development, 5% of the 1B is reserved for the developer: fully locked for the first 180 days, then 10% of total released every 30 days across 10 periods, finishing in month 16. The remaining 950M splits 75/25 into curve and migration (712.5M curve, 237.5M migration pool). Child tokens launched by the platform also total 1B with zero reserve, splitting 76.25%/23.75% (762.5M curve / 237.5M migration pool).',
+        a: 'Through an on-chain bonding curve first: the issuer never funds the pool upfront, and there is no presale, allowlist, cap or insider price, nor any early-buy channel. Total supply is fixed at 1,000,000,000 — no minting more, no adjustment.\n\nFAIR is the platform token. To cover audit, frontend hosting and early development, 5% of the 1B is reserved for the developer: fully locked for the first 180 days, then 10% of total released every 30 days across 10 periods, finishing in month 16. The total splits 65/30/5 into curve, migration and reserve (650M curve, 300M migration pool, 50M reserve). Child tokens launched by the platform also total 1B with zero reserve, splitting 70%/30% (700M curve / 300M migration pool).',
       },
       {
         q: 'How is the trading fee charged and allocated?',

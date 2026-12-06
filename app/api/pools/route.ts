@@ -395,6 +395,9 @@ async function buildPayload(net: NetworkId, cfg: NetworkInfo): Promise<PlatformP
   const client = new DynamicBondingCurveClient(conn, 'confirmed');
   const flpId = new PublicKey(flpProgramId(net));
   const dbcConfig = new PublicKey(cfg.dbcConfig);
+  // 母币池挂独立 MOTHER config；与子币同表时（devnet）为 null，避免重复查询。
+  const motherConfig =
+    cfg.motherDbcConfig && cfg.motherDbcConfig !== cfg.dbcConfig ? new PublicKey(cfg.motherDbcConfig) : null;
 
   const [configPda] = PublicKey.findProgramAddressSync([Buffer.from('config')], flpId);
   const [divPda] = PublicKey.findProgramAddressSync([Buffer.from('dividend_vault')], flpId);
@@ -405,7 +408,7 @@ async function buildPayload(net: NetworkId, cfg: NetworkInfo): Promise<PlatformP
 
   // 平台配置、三个金库、统计账户、池子列表、config 参数、汇率 —— 全部并行，一个 RTT。
   // 改造前池子列表要 1 次 getProgramAccounts + 每个池一次 getPool，串行跑完几百秒。
-  const [configInfo, statsInfo, dv, ov, lv, accs, cfgState, solUsd] = await Promise.all([
+  const [configInfo, statsInfo, dv, ov, lv, accs, cfgState, solUsd, motherAccs, motherCfgState] = await Promise.all([
     conn.getAccountInfo(configPda),
     cfg.statsPda ? conn.getAccountInfo(new PublicKey(cfg.statsPda)) : Promise.resolve(null),
     conn.getAccountInfo(divPda),
@@ -414,6 +417,8 @@ async function buildPayload(net: NetworkId, cfg: NetworkInfo): Promise<PlatformP
     client.state.getPoolsByConfig(dbcConfig),
     client.state.getPoolConfig(dbcConfig).catch(() => null),
     getSolUsd(),
+    motherConfig ? client.state.getPoolsByConfig(motherConfig) : Promise.resolve([]),
+    motherConfig ? client.state.getPoolConfig(motherConfig).catch(() => null) : Promise.resolve(null),
   ]);
 
   let fairMint = '';
@@ -452,12 +457,14 @@ async function buildPayload(net: NetworkId, cfg: NetworkInfo): Promise<PlatformP
   }
 
   const threshold = cfgState ? Number(cfgState.migrationQuoteThreshold?.toString?.() ?? 0) : 0;
+  const motherThreshold = motherCfgState ? Number(motherCfgState.migrationQuoteThreshold?.toString?.() ?? 0) : threshold;
+  const motherKeys = new Set(motherAccs.map((a) => a.publicKey.toBase58()));
 
   // getPoolsByConfig 会把 virtualPool 与 transferHookPool 两路都返回；按 pubkey 去重，
-  // 避免极端情况下同一个池子出现两次。
+  // 避免极端情况下同一个池子出现两次。母子两张 config 的池合并（否则切子币 config 丢母币）。
   const seen = new Set<string>();
   const rows: Array<{ key: PublicKey; ps: (typeof accs)[number]['account']['poolState'] }> = [];
-  for (const acc of accs) {
+  for (const acc of [...accs, ...motherAccs]) {
     const key = acc.publicKey.toBase58();
     if (seen.has(key)) continue;
     seen.add(key);
@@ -526,14 +533,16 @@ async function buildPayload(net: NetworkId, cfg: NetworkInfo): Promise<PlatformP
       uri: md.uri,
       quoteReserve,
       baseReserve,
-      threshold,
-      progress: threshold > 0 ? Math.min(1, quoteReserve / threshold) : 0,
+      threshold: motherKeys.has(key.toBase58()) ? motherThreshold : threshold,
+      progress: (motherKeys.has(key.toBase58()) ? motherThreshold : threshold) > 0
+        ? Math.min(1, quoteReserve / (motherKeys.has(key.toBase58()) ? motherThreshold : threshold))
+        : 0,
       isMigrated: migrated,
       activationPoint,
       isMother: fairMint !== '' && mint === fairMint,
       priceSol,
       priceUsd: null,
-      ownerConfig: cfg.dbcConfig,
+      ownerConfig: motherKeys.has(key.toBase58()) ? (cfg.motherDbcConfig || cfg.dbcConfig) : cfg.dbcConfig,
       dammPool: '',
       dammQuoteReserve: null,
       supply,

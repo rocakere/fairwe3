@@ -25,7 +25,7 @@ function ZhBody() {
     ['迁移后池费抽成', '0.5% 中协议固定抽 20%（0.1%），其余 80%（0.4%）归协议永久锁定 LP'],
     ['分红触发', '分红金库累计 20 SOL 即可发起一轮，与时间周期无关；快照后持币者自行申领，单次金额取决于当期交易量与税收规模'],
     ['开发者预留', '仅 FAIR 母币：固定 5%（50,000,000 枚），创世即锁定归属 dev_vault，迁移完成时一次性到账；到账后 180 天 cliff，之后每 30 天释放 10%，第 480 天（约 16 个月）释放完毕；平台后续发射的新币无任何预留'],
-    ['发行方式', '链上曲线首发：FAIR 母币总量 10 亿枚，5%（5,000 万枚）创世即锁定、迁移时到账，剩余 9.5 亿枚按 75% 曲线 / 25% 迁移池切分（曲线可售 7.125 亿、迁移池 2.375 亿）；平台后续新币复用同一套曲线与税权拆分，各自独立 mint；母币与子币均无深度储备、无预售、无私募、无白名单'],
+    ['发行方式', '链上曲线首发：FAIR 母币总量 10 亿枚，5%（5,000 万枚）创世即锁定、迁移时到账，剩余 9.5 亿枚与预留合计按总量 65% 曲线 / 30% 迁移池 / 5% 预留切分（曲线可售 6.5 亿、迁移池 3 亿、预留 5,000 万）；平台后续新币复用同一套曲线与税权拆分，各自独立 mint；母币与子币均无深度储备、无预售、无私募、无白名单'],
   ];
 
   return (
@@ -144,7 +144,7 @@ function ZhBody() {
 
       <h3 className="mt-8 font-semibold text-black">2.8 FAIR 母币的开发者预留</h3>
       <p className="mt-2 text-sm leading-7 text-black/70">
-        FAIR 是 FLP 的母币，总量 10 亿枚。与平台后续发行的所有新币不同，FAIR 为覆盖审计、前端托管与初期开发，预留 <span className="font-semibold text-black">5%（50,000,000 枚）</span>给开发者；这 5% 只有一份，剩余 9.5 亿枚按 75 / 25 切分为曲线可售 7.125 亿与迁移池 2.375 亿。
+        FAIR 是 FLP 的母币，总量 10 亿枚。与平台后续发行的所有新币不同，FAIR 为覆盖审计、前端托管与初期开发，预留 <span className="font-semibold text-black">5%（50,000,000 枚）</span>给开发者；这 5% 只有一份，总量按 65 / 30 / 5 切分为曲线可售 6.5 亿、迁移池 3 亿与预留 5,000 万。
       </p>
       <p className="mt-3 text-sm leading-7 text-black/70">
         5% 不是发币后再转，而是<span className="font-semibold text-black">创世即锁定归属</span>：曲线池的 <span className="font-mono text-xs">leftover</span> 参数在创建时就指向链上的 <span className="font-mono text-xs">dev_vault</span> 账户（PDA：<span className="font-mono text-xs">[b&quot;dev_vault&quot;]</span>），5,000 万枚从第一笔交易起就写在链上归它所有；迁移完成时由 DBC 的 leftover 机制一次性铸入该 PDA 的代币账户（dev_ata），数量足额 50,000,000 枚，到账不扣税。此后它只能通过 <span className="font-mono text-xs">claim_dev_vested</span> 指令流向初始化时写死的收款地址——该地址写入合约配置后不可更改，任何人（包括开发者本人）都无法把钱改投他处，第三方也可以代为触发释放，资金去向由合约固定。
@@ -191,7 +191,7 @@ function ZhBody() {
             {[
               ['总量', '1,000,000,000 FAIR（固定）', '1,000,000,000（固定）'],
               ['开发者预留', '固定 5%（50,000,000 枚），创世锁定归属 dev_vault、迁移时一次性到账；到账后 180 天 cliff + 10 期月度释放，第 480 天释放完毕', '0（无任何预留，项目方不持币）'],
-              ['供给切分', '5% 锁定 / 余 9.5 亿按 75% 曲线 + 25% 迁移池（7.125 亿 / 2.375 亿）', '0 预留：10 亿全部进曲线与迁移，76.25% 曲线 / 23.75% 迁移池（7.625 亿 / 2.375 亿）'],
+              ['供给切分', '5% 锁定 / 65% 曲线 + 30% 迁移池（6.5 亿 / 3 亿）', '0 预留：70% 曲线 / 30% 迁移池（7 亿 / 3 亿）'],
               ['曲线阶段费率（SOL 侧结算）', '1.5%（协议抽 20%，项目方 80%）', '1.5%（协议抽 20%，创作者 80%）'],
               ['迁移后池费率（SOL 侧结算）', '0.5%（OnlyB）', '0.5%（OnlyB）'],
               ['费用分配', '销毁 40% / 分红 30% / 加池 20% / 运营 10%', '创作者 85% / 回购销毁 FAIR 10% / FAIR 加池 5%'],
@@ -274,13 +274,13 @@ function ZhBody() {
         <table className="w-full text-sm">
           <tbody>
             {[
-              ['曲线发售数量', '712,500,000 枚（占总量 71.25%，即扣掉 5% 后的 75%）'],
-              ['起始 FDV', '约 225 SOL（按 SOL = $68 计约 $15,300，开盘单价约 $0.0000153）'],
-              ['曲线总募资', '约 401.0366 SOL（等于迁移阈值，达到即毕业，非人为设定）'],
-              ['迁移进池数量', '237,500,000 枚（23.75%）+ 约 401.0366 SOL'],
-              ['主池实收', '237,025,001 枚 + 400.2345 SOL（扣除 DBC 协议 0.2% 迁移费后）'],
-              ['迁移费', 'DBC 协议固定 0.2%（双向）：代币侧约 475,000 枚、SOL 侧约 0.80 SOL，不可关闭；FAIR 不额外收费'],
-              ['主池开盘价', '约 1.69e-6 SOL/枚（约 $0.000115，FDV 约 1,690 SOL），为起始价的约 7 倍，与曲线迁移价完全连续'],
+              ['曲线发售数量', '650,000,000 枚（占总量 65%）'],
+              ['起始 FDV', '约 284.02 SOL（按 SOL = $68 计约 $19,313，开盘单价约 $0.0000193）'],
+              ['曲线总募资', '400 SOL（整数迁移阈值，达到即毕业）'],
+              ['迁移进池数量', '300,000,000 枚（30%）+ 400 SOL'],
+              ['主池实收', '299,400,000 枚 + 399.2 SOL（扣除 DBC 协议 0.2% 迁移费后）'],
+              ['迁移费', 'DBC 协议固定 0.2%（双向）：代币侧 600,000 枚、SOL 侧 0.8 SOL，不可关闭；FAIR 不额外收费'],
+              ['主池开盘价', '约 1.33333e-6 SOL/枚（约 $0.0000907，FDV 约 1,333.33 SOL），为起始价的约 4.694 倍，与曲线迁移价完全连续'],
               ['曲线手续费', '1.5%（协议固定抽 20% 即 0.3%，其余 1.2% 归项目方，不叠加）'],
               ['深度储备', '0 枚进池；开发者预留 5%（50,000,000 枚）创世锁定、迁移时一次性到账 dev_vault，不进池、不抛售'],
               ['交易池手续费', '0.5%（OnlyB，仅 SOL 侧）'],
@@ -294,19 +294,19 @@ function ZhBody() {
         </table>
       </div>
       <p className="mt-3 text-sm leading-7 text-black/70">
-        曲线卖满后自动迁移成交易池，流动性就是曲线筹到的 SOL，发币方不需要先垫付建池资金。供给怎么切由参数写死，不靠人定：<span className="font-semibold text-black">totalTokenSupply = 1,000,000,000</span>、<span className="font-semibold text-black">leftover = 50,000,000</span>（5%，创世即归属 dev_vault）、<span className="font-semibold text-black">percentageSupplyOnMigration = 23.75</span>（迁移进 DAMM 的是 237,500,000 枚），曲线可售部分为 712,500,000 枚（71.25%），三者严格相加等于 10 亿枚。换一种说法：扣掉那 5% 后，剩下的 9.5 亿按 75 / 25 切分——7.125 亿走曲线、2.375 亿进迁移池。实测（本地测试网快照）：swapBaseAmount = 712,500,000 枚、migrationBaseThreshold = 237,500,000 枚、leftover = 50,000,000 枚；migrationQuoteThreshold 按可售量等比缩放至约 401.0366 SOL（SDK 实测：起始价 ≈ 0.00000018762 SOL／枚，迁移价 ≈ 0.0000016886 SOL／枚，全程约 9.00 倍，FDV ≈ 1,689 SOL）。迁移按 DBC 协议固定费率收 0.2%（双向，写死在程序里、改 config 关不掉）：代币侧扣约 475,000 枚、SOL 侧扣约 0.80 SOL，实际进池 237,025,001 枚 + 400.2345 SOL；FAIR 自身不额外收费，迁移路径上也没有转账税。预留的 5,000 万枚既不进池、也不从池里卖出，它留在 DBC 池里表现为&quot;未卖完&quot;，迁移完成后由 keeper 发一笔 <span className="font-mono text-xs">withdraw_leftover</span> 一次性提到 dev_vault，再从 dev_vault 按 180 天 cliff + 10 期月度释放。费用由 keeper 定时结算：把金库里的 SOL 按协议比例拆分到销毁、分红、加池与运营四档，全部是纯 SOL 转账。
+        曲线卖满后自动迁移成交易池，流动性就是曲线筹到的 SOL，发币方不需要先垫付建池资金。供给怎么切由参数写死，不靠人定：<span className="font-semibold text-black">totalTokenSupply = 1,000,000,000</span>、<span className="font-semibold text-black">leftover = 50,000,000</span>（5%，创世即归属 dev_vault）、<span className="font-semibold text-black">percentageSupplyOnMigration = 30</span>（迁移进 DAMM 的是 300,000,000 枚），曲线可售部分为 650,000,000 枚（65%），三者严格相加等于 10 亿枚。换一种说法：总量按 65 / 30 / 5 切分——6.5 亿走曲线、3 亿进迁移池、5,000 万预留。实测（本地测试网快照）：swapBaseAmount = 650,000,000 枚、migrationBaseThreshold = 300,000,000 枚、leftover = 50,000,000 枚；migrationQuoteThreshold = 400 SOL 整数（SDK 实测：起始价 ≈ 0.000000284024 SOL／枚，迁移价 ≈ 0.00000133333 SOL／枚，全程约 4.694 倍，FDV ≈ 1,333.33 SOL）。迁移按 DBC 协议固定费率收 0.2%（双向，写死在程序里、改 config 关不掉）：代币侧扣 600,000 枚、SOL 侧扣 0.8 SOL，实际进池 299,400,000 枚 + 399.2 SOL；FAIR 自身不额外收费，迁移路径上也没有转账税。预留的 5,000 万枚既不进池、也不从池里卖出，它留在 DBC 池里表现为&quot;未卖完&quot;，迁移完成后由 keeper 发一笔 <span className="font-mono text-xs">withdraw_leftover</span> 一次性提到 dev_vault，再从 dev_vault 按 180 天 cliff + 10 期月度释放。费用由 keeper 定时结算：把金库里的 SOL 按协议比例拆分到销毁、分红、加池与运营四档，全部是纯 SOL 转账。
       </p>
       <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-xs leading-6 text-amber-800">
-        两个必须知道的细节。第一，迁移费是 DBC 协议固定的 0.2%、双向扣取且无法关闭：实测代币侧扣 475,000.002686 枚、SOL 侧扣 0.802073 SOL，主池实收 237,025,001.340752 枚 + 400.2345 SOL；FAIR 不额外抽一分。第二，预留的 5,000 万枚在 DBC 池里长期处于&quot;未卖完&quot;状态，迁移不会把它搬进 DAMM 池，也不会被抛售——它只能由 keeper 发 <span className="font-mono text-xs">withdraw_leftover</span> 提到 dev_vault；这笔提取与池子流动性无关，不改变价格。
+        两个必须知道的细节。第一，迁移费是 DBC 协议固定的 0.2%、双向扣取且无法关闭：实测代币侧扣 600,000 枚、SOL 侧扣 0.8 SOL，主池实收 299,400,000 枚 + 399.2 SOL；FAIR 不额外抽一分。第二，预留的 5,000 万枚在 DBC 池里长期处于&quot;未卖完&quot;状态，迁移不会把它搬进 DAMM 池，也不会被抛售——它只能由 keeper 发 <span className="font-mono text-xs">withdraw_leftover</span> 提到 dev_vault；这笔提取与池子流动性无关，不改变价格。
       </div>
 
       <h4 className="mt-6 font-semibold text-black">3.4.1 迁移阶段的四条硬约束（实测）</h4>
       <p className="mt-2 text-sm leading-7 text-black/70">
-        第一，迁移费档位必须是 <span className="font-mono text-xs">Customizable</span>，它对应官方常量 <span className="font-mono text-xs break-all">A8gMrEPJkacWkcb3DGwtJwTe16HktSEfvwtuDh2MCtck</span>；档位与该地址强绑定，换成 FixedBps100 会被链上直接拒绝（<span className="font-mono text-xs">InvalidMigrationFeeOption</span>）。第二，迁移后的池费模式为 <span className="font-mono text-xs">OnlyB</span>（DBC config 传 <span className="font-mono text-xs">QuoteToken</span>，迁移后 DAMM 池 <span className="font-mono text-xs">collectFeeMode = 1</span>，费用只在 SOL 侧计收，FAIR 侧恒为零），<span className="font-mono text-xs">compounding_fee_bps = 0</span>，与转账税机制完全解耦。第三，迁移费不是 0：DBC 程序内写死 <span className="font-mono text-xs">PROTOCOL_LIQUIDITY_MIGRATION_FEE_BPS = 20</span>（0.2%，双向），实测代币侧扣 475,000.002686 枚、SOL 侧扣 0.802073 SOL，主池实收 237,025,001.340752 枚 + 400.2345 SOL。config 里的 <span className="font-mono text-xs">migrationFeePercentage = 0</span> 只能关掉给 creator 的那一部分，关不掉这 20 bps。第四，迁移前必须给曲线池的 pool authority PDA 预充 ≥0.2 SOL 支付新建池账户的租金；付款钱包只付交易费，漏充会在建池那一步以 <span className="font-mono text-xs">insufficient lamports</span> 中断。
+        第一，迁移费档位必须是 <span className="font-mono text-xs">Customizable</span>，它对应官方常量 <span className="font-mono text-xs break-all">A8gMrEPJkacWkcb3DGwtJwTe16HktSEfvwtuDh2MCtck</span>；档位与该地址强绑定，换成 FixedBps100 会被链上直接拒绝（<span className="font-mono text-xs">InvalidMigrationFeeOption</span>）。第二，迁移后的池费模式为 <span className="font-mono text-xs">OnlyB</span>（DBC config 传 <span className="font-mono text-xs">QuoteToken</span>，迁移后 DAMM 池 <span className="font-mono text-xs">collectFeeMode = 1</span>，费用只在 SOL 侧计收，FAIR 侧恒为零），<span className="font-mono text-xs">compounding_fee_bps = 0</span>，与转账税机制完全解耦。第三，迁移费不是 0：DBC 程序内写死 <span className="font-mono text-xs">PROTOCOL_LIQUIDITY_MIGRATION_FEE_BPS = 20</span>（0.2%，双向），实测代币侧扣 600,000 枚、SOL 侧扣 0.8 SOL，主池实收 299,400,000 枚 + 399.2 SOL。config 里的 <span className="font-mono text-xs">migrationFeePercentage = 0</span> 只能关掉给 creator 的那一部分，关不掉这 20 bps。第四，迁移前必须给曲线池的 pool authority PDA 预充 ≥0.2 SOL 支付新建池账户的租金；付款钱包只付交易费，漏充会在建池那一步以 <span className="font-mono text-xs">insufficient lamports</span> 中断。
       </p>
-      <h4 className="mt-6 font-semibold text-black">3.4.2 曲线收尾必须用 PartialFill</h4>
+      <h4 className="mt-6 font-semibold text-black">3.4.2 曲线收尾：PartialFill 买满 + ExactInput 微买跨阈值</h4>
       <p className="mt-2 text-sm leading-7 text-black/70">
-        曲线的容量严格等于迁移阈值——实测四条已毕业主网配置，容量与阈值的差值均为 0 lamports，这不是参数错误而是生产常态。因此最后一笔买入必然撞上容量边界，单笔精确输入永远跨不过去。收尾必须用 PartialFill 循环补单，直到迁移进度 ≥ 2；超出容量的部分按原额退回，买家不承担额外成本。
+        曲线的容量严格等于迁移阈值（整数 400 SOL = 400,000,000,000 lamports）。PartialFill 买满会停在容量边界（阈值 − 1 lamport），迁移进度永不到 2；事后改阈值字段又会破坏供给闭合（子币 leftover=0 时 InvalidTokenSupply）。正确收尾：先用 PartialFill 循环买满到容量边界，再补一笔 ExactInput 微买（实测 2 lamport 即可）跨过阈值触发毕业；config 的阈值字段保持精确整数不改。超出容量的部分按原额退回，买家不承担额外成本。
       </p>
 
       <h4 className="mt-6 font-semibold text-black">3.4.3 锁仓 LP 与池费归属</h4>
@@ -387,7 +387,7 @@ function EnBody() {
     ['Pool Fee Split', 'of the 0.5%, the protocol takes 20% (0.1%) and 80% (0.4%) goes to the permanently locked LP'],
     ['Dividend Trigger', '20 SOL in the dividend vault; payout size depends on the fee collected that period'],
     ['Developer Allocation', 'FAIR mother coin only: a fixed 5% (50,000,000 tokens), locked to dev_vault at genesis and delivered in one transfer when the curve graduates; then a 180-day cliff, 10% of the total every 30 days, fully released on day 480. Every token launched on the platform afterwards carries no allocation at all'],
-    ['Distribution', 'On-chain bonding curve launch: the FAIR mother coin has a 1B fixed supply, 5% locked to dev_vault at genesis and delivered at graduation, and the remaining 950,000,000 split 75% curve / 25% migration pool (712.5M / 237.5M); tokens launched afterwards reuse the same curve and fee split, each with its own mint. Neither the mother coin nor launched tokens carry a depth reserve, presale, private round or allowlist'],
+    ['Distribution', 'On-chain bonding curve launch: the FAIR mother coin has a 1B fixed supply, 5% locked to dev_vault at genesis and delivered at graduation, and the total split 65% curve / 30% migration pool / 5% reserve (650M / 300M / 50M); tokens launched afterwards reuse the same curve and fee split, each with its own mint. Neither the mother coin nor launched tokens carry a depth reserve, presale, private round or allowlist'],
   ];
 
   return (
@@ -509,7 +509,7 @@ function EnBody() {
 
       <h3 className="mt-8 font-semibold text-black">2.8 The FAIR Developer Allocation</h3>
       <p className="mt-2 text-sm leading-7 text-black/70">
-        FAIR is the platform&apos;s mother coin, 1 billion tokens. Unlike every token the platform launches afterwards, FAIR reserves <span className="font-semibold text-black">5% (50,000,000 tokens)</span> for the developer to cover audits, frontend hosting and initial development. That 5% exists only once; the remaining 950,000,000 are split 75 / 25 into 712.5M on the curve and 237.5M in the migration pool.
+        FAIR is the platform&apos;s mother coin, 1 billion tokens. Unlike every token the platform launches afterwards, FAIR reserves <span className="font-semibold text-black">5% (50,000,000 tokens)</span> for the developer to cover audits, frontend hosting and initial development. That 5% exists only once; the total splits 65 / 30 / 5 into 650M on the curve, 300M in the migration pool and 50M reserved.
       </p>
       <p className="mt-3 text-sm leading-7 text-black/70">
         That 5% is not transferred after the fact: it is <span className="font-semibold text-black">locked to its owner at genesis</span>. The curve&apos;s <span className="font-mono text-xs">leftover</span> parameter points at the on-chain <span className="font-mono text-xs">dev_vault</span> account (PDA <span className="font-mono text-xs">[b&quot;dev_vault&quot;]</span>) at pool creation, so from the very first trade those 50,000,000 tokens are recorded on chain as belonging to it; when the curve graduates, <span className="font-mono text-xs">withdraw_leftover</span> delivers the full 50,000,000 into that vault&apos;s token account in one transfer, untaxed. From then on it can only move through the <span className="font-mono text-xs">claim_dev_vested</span> instruction, and only to the beneficiary address fixed in the config at initialisation. That address cannot be changed afterwards: nobody, the developer included, can redirect the funds, and any third party can trigger a release — the destination is enforced by the program, not by trust.
@@ -556,7 +556,7 @@ function EnBody() {
             {[
               ['Total supply', '1,000,000,000 FAIR (fixed)', '1,000,000,000 (fixed)'],
               ['Developer allocation', 'Fixed 5% (50,000,000), locked to dev_vault at genesis and delivered at graduation; then 180-day cliff and ten monthly releases, complete on day 480', '0 (no allocation; the issuer holds no tokens)'],
-              ['Supply split', '5% locked / the other 950M as 75% curve + 25% migration pool (712.5M / 237.5M)', 'No allocation: the full 1B goes to the curve and migration pool — 76.25% curve / 23.75% pool (762.5M / 237.5M)'],
+              ['Supply split', '5% locked / 65% curve + 30% migration pool (650M / 300M)', 'No allocation: 70% curve / 30% migration pool (700M / 300M)'],
               ['Curve-stage fee (SOL side)', '1.5% (protocol 20%, project 80%)', '1.5% (protocol 20%, creator 80%)'],
               ['Post-migration pool fee (SOL side)', '0.5% (OnlyB)', '0.5% (OnlyB)'],
               ['Fee split', 'Burn 40% / Dividends 30% / Liquidity 20% / Operations 10%', 'Creator 85% / FAIR buyback-and-burn 10% / FAIR liquidity 5%'],
@@ -641,13 +641,13 @@ function EnBody() {
         <table className="w-full text-sm">
           <tbody>
             {[
-              ['Supply sellable on curve', '712,500,000 (71.25% of total, i.e. 75% of the 950M left after the 5%）'],
-              ['Starting FDV', '≈ 225 SOL (≈ $15,300 at SOL = $68, opening price ≈ $0.0000153)'],
-              ['Total raised on curve', '≈ 401.0366 SOL (equal to the migration threshold — reaching it graduates the token)'],
-              ['Migrated into pool', '237,500,000 tokens (23.75%) + ≈ 401.0366 SOL'],
-              ['Received by the pool', '237,025,001 tokens + 400.2345 SOL (after the DBC 0.2% migration fee)'],
-              ['Migration fee', 'Fixed 0.2% by the DBC program (both sides): ≈ 475,000 tokens + ≈ 0.80 SOL, cannot be disabled; FAIR charges nothing extra'],
-              ['Main pool opening price', '≈ 1.69e-6 SOL/token (≈ $0.000115, FDV ≈ 1,690 SOL) — about 7× the start price, fully continuous with the migration price'],
+              ['Supply sellable on curve', '650,000,000 (65% of total)'],
+              ['Starting FDV', '≈ 284.02 SOL (≈ $19,313 at SOL = $68, opening price ≈ $0.0000193)'],
+              ['Total raised on curve', '400 SOL (integer migration threshold — reaching it graduates the token)'],
+              ['Migrated into pool', '300,000,000 tokens (30%) + 400 SOL'],
+              ['Received by the pool', '299,400,000 tokens + 399.2 SOL (after the DBC 0.2% migration fee)'],
+              ['Migration fee', 'Fixed 0.2% by the DBC program (both sides): 600,000 tokens + 0.8 SOL, cannot be disabled; FAIR charges nothing extra'],
+              ['Main pool opening price', '≈ 1.33333e-6 SOL/token (≈ $0.0000907, FDV ≈ 1,333.33 SOL) — about 4.694× the start price, fully continuous with the migration price'],
               ['Curve swap fee', '1.5% (protocol takes a fixed 20% i.e. 0.3%, the other 1.2% goes to the project)'],
               ['Depth reserve', '0 tokens (no reserve clause; the issuer holds no supply)'],
               ['Pool swap fee', '0.5% (OnlyB, SOL side only)'],
@@ -661,19 +661,19 @@ function EnBody() {
         </table>
       </div>
       <p className="mt-3 text-sm leading-7 text-black/70">
-        When the curve sells out it migrates into a trading pool automatically, and that liquidity is the SOL the curve raised — the issuer never has to fund the pool upfront. The supply split is fixed by parameters, not by hand: <span className="font-semibold text-black">totalTokenSupply = 1,000,000,000</span>, <span className="font-semibold text-black">leftover = 50,000,000</span> (5%, owned by dev_vault from genesis), <span className="font-semibold text-black">percentageSupplyOnMigration = 23.75</span> (237,500,000 tokens go into DAMM v2), and the curve sells 712,500,000 (71.25%) — the three sum to exactly the 1B supply. Put another way: after the 5% is carved out, the remaining 950M split 75 / 25 — 712.5M on the curve, 237.5M into the migration pool. SDK-measured prices: start ≈ 0.00000018762 SOL per token, migration ≈ 0.0000016886 SOL (≈ 9.00× end to end), FDV ≈ 1,689 SOL. Migration carries the DBC program&apos;s fixed 0.2% fee, charged on both sides and hard-coded so config cannot switch it off: ≈ 475,000 tokens leave the token side and ≈ 0.80 SOL leaves the quote side, so the pool actually receives 237,025,001 tokens + 400.2345 SOL; FAIR itself charges nothing extra and there is no transfer tax anywhere in the path. The reserved 50,000,000 tokens neither enter the pool nor are sold from it; they sit in the DBC pool as &quot;unsold inventory&quot;, and after migration a keeper sends one <span className="font-mono text-xs">withdraw_leftover</span> that moves the full 50,000,000 to dev_vault, which then releases them on the 180-day cliff plus ten monthly tranches. Fees are settled by a keeper: the SOL in the treasury is split by protocol ratio into burn, dividend, liquidity and operations, all as plain SOL transfers.
+        When the curve sells out it migrates into a trading pool automatically, and that liquidity is the SOL the curve raised — the issuer never has to fund the pool upfront. The supply split is fixed by parameters, not by hand: <span className="font-semibold text-black">totalTokenSupply = 1,000,000,000</span>, <span className="font-semibold text-black">leftover = 50,000,000</span> (5%, owned by dev_vault from genesis), <span className="font-semibold text-black">percentageSupplyOnMigration = 30</span> (300,000,000 tokens go into DAMM v2), and the curve sells 650,000,000 (65%) — the three sum to exactly the 1B supply. Put another way: the total splits 65 / 30 / 5 — 650M on the curve, 300M into the migration pool, 50M reserved. SDK-measured prices: start ≈ 0.000000284024 SOL per token, migration ≈ 0.00000133333 SOL (≈ 4.694× end to end), FDV ≈ 1,333.33 SOL. Migration carries the DBC program&apos;s fixed 0.2% fee, charged on both sides and hard-coded so config cannot switch it off: 600,000 tokens leave the token side and 0.8 SOL leaves the quote side, so the pool actually receives 299,400,000 tokens + 399.2 SOL; FAIR itself charges nothing extra and there is no transfer tax anywhere in the path. The reserved 50,000,000 tokens neither enter the pool nor are sold from it; they sit in the DBC pool as &quot;unsold inventory&quot;, and after migration a keeper sends one <span className="font-mono text-xs">withdraw_leftover</span> that moves the full 50,000,000 to dev_vault, which then releases them on the 180-day cliff plus ten monthly tranches. Fees are settled by a keeper: the SOL in the treasury is split by protocol ratio into burn, dividend, liquidity and operations, all as plain SOL transfers.
       </p>
       <div className="mt-3 rounded-lg border border-amber-300 bg-amber-50 px-4 py-3 text-xs leading-6 text-amber-800">
-        Two details worth knowing. First, the migration fee is the DBC program&apos;s fixed 0.2%, taken on both sides and impossible to disable: 475,000.002686 tokens and 0.802073 SOL were deducted in testing, leaving the pool 237,025,001.340752 tokens + 400.2345 SOL; FAIR takes nothing extra. Second, the reserved 50,000,000 tokens stay &quot;unsold&quot; in the DBC pool until graduation; migration does not sweep them into the DAMM pool and nothing sells them — they can only be moved to dev_vault by the keeper&apos;s <span className="font-mono text-xs">withdraw_leftover</span>, which has no effect on pool liquidity and does not move the price.
+        Two details worth knowing. First, the migration fee is the DBC program&apos;s fixed 0.2%, taken on both sides and impossible to disable: 600,000 tokens and 0.8 SOL were deducted in testing, leaving the pool 299,400,000 tokens + 399.2 SOL; FAIR takes nothing extra. Second, the reserved 50,000,000 tokens stay &quot;unsold&quot; in the DBC pool until graduation; migration does not sweep them into the DAMM pool and nothing sells them — they can only be moved to dev_vault by the keeper&apos;s <span className="font-mono text-xs">withdraw_leftover</span>, which has no effect on pool liquidity and does not move the price.
       </div>
 
       <h4 className="mt-6 font-semibold text-black">3.4.1 Four Hard Constraints at Migration (measured)</h4>
       <p className="mt-2 text-sm leading-7 text-black/70">
-        First, the migration fee tier must be <span className="font-mono text-xs">Customizable</span>, whose official constant is <span className="font-mono text-xs break-all">A8gMrEPJkacWkcb3DGwtJwTe16HktSEfvwtuDh2MCtck</span>; the tier is bound to that address, and FixedBps100 is rejected on chain (<span className="font-mono text-xs">InvalidMigrationFeeOption</span>). Second, the post-migration pool runs in <span className="font-mono text-xs">OnlyB</span> mode (DBC config <span className="font-mono text-xs">QuoteToken</span>, DAMM <span className="font-mono text-xs">collectFeeMode = 1</span>) with <span className="font-mono text-xs">compounding_fee_bps = 0</span>, fully decoupled from any transfer-tax mechanism. Third, the migration fee is not zero: the program hard-codes <span className="font-mono text-xs">PROTOCOL_LIQUIDITY_MIGRATION_FEE_BPS = 20</span> (0.2%, both sides). Measured: 475,000.002686 tokens and 0.802073 SOL deducted, pool receives 237,025,001.340752 tokens + 400.2345 SOL. The <span className="font-mono text-xs">migrationFeePercentage = 0</span> in config only removes the creator side; it cannot switch off those 20 bps. Fourth, the curve pool&apos;s authority PDA must be pre-funded with ≥0.2 SOL before migration to pay rent for the accounts created during pool initialisation; the paying wallet only covers the transaction fee, and skipping this aborts the migration with <span className="font-mono text-xs">insufficient lamports</span>.
+        First, the migration fee tier must be <span className="font-mono text-xs">Customizable</span>, whose official constant is <span className="font-mono text-xs break-all">A8gMrEPJkacWkcb3DGwtJwTe16HktSEfvwtuDh2MCtck</span>; the tier is bound to that address, and FixedBps100 is rejected on chain (<span className="font-mono text-xs">InvalidMigrationFeeOption</span>). Second, the post-migration pool runs in <span className="font-mono text-xs">OnlyB</span> mode (DBC config <span className="font-mono text-xs">QuoteToken</span>, DAMM <span className="font-mono text-xs">collectFeeMode = 1</span>) with <span className="font-mono text-xs">compounding_fee_bps = 0</span>, fully decoupled from any transfer-tax mechanism. Third, the migration fee is not zero: the program hard-codes <span className="font-mono text-xs">PROTOCOL_LIQUIDITY_MIGRATION_FEE_BPS = 20</span> (0.2%, both sides). Measured: 600,000 tokens and 0.8 SOL deducted, pool receives 299,400,000 tokens + 399.2 SOL. The <span className="font-mono text-xs">migrationFeePercentage = 0</span> in config only removes the creator side; it cannot switch off those 20 bps. Fourth, the curve pool&apos;s authority PDA must be pre-funded with ≥0.2 SOL before migration to pay rent for the accounts created during pool initialisation; the paying wallet only covers the transaction fee, and skipping this aborts the migration with <span className="font-mono text-xs">insufficient lamports</span>.
       </p>
-      <h4 className="mt-6 font-semibold text-black">3.4.2 The Curve Must Be Finished with PartialFill</h4>
+      <h4 className="mt-6 font-semibold text-black">3.4.2 Finishing the Curve: PartialFill to Capacity + an ExactInput Micro-Buy</h4>
       <p className="mt-2 text-sm leading-7 text-black/70">
-        Curve capacity equals the migration threshold exactly — across four graduated mainnet configs the capacity/threshold difference was 0 lamports, which is normal production behaviour rather than a misconfigured parameter. The final buy therefore always hits the capacity ceiling and a single exact-in swap can never cross it. Completion requires looping PartialFill fills until migration progress ≥ 2; anything above capacity is returned in full and the buyer pays nothing extra.
+        Curve capacity equals the migration threshold exactly (integer 400 SOL = 400,000,000,000 lamports). Looping PartialFill fills stops at the capacity ceiling (threshold − 1 lamport) and migration progress never reaches 2; editing the threshold field afterwards breaks supply closure (InvalidTokenSupply when the child&apos;s leftover is 0). The correct finish: loop PartialFill to the capacity ceiling, then add one ExactInput micro-buy (2 lamports sufficed in testing) to cross the threshold and trigger graduation; the config threshold field stays an exact integer. Anything above capacity is returned in full and the buyer pays nothing extra.
       </p>
 
       <h4 className="mt-6 font-semibold text-black">3.4.3 Locked LP and Who Receives the Pool Fee</h4>

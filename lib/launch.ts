@@ -48,8 +48,12 @@ export type LaunchParams = {
   devBuySol?: number;
   /** 当前网络上的程序地址（随网络切换传入）。 */
   programId: string;
-  /** 当前网络的 DBC partner config；空 = 跳过建池与首买。 */
+  /** 当前网络的 DBC partner config（子币）；空 = 跳过建池与首买。 */
   dbcConfig: string;
+  /** 母币 FAIR 的 DBC config（与子币分离）。isMother=true 时建池用这张。 */
+  motherDbcConfig?: string;
+  /** 显式母币分支：true = 本次发射母币 FAIR，用 motherDbcConfig；默认 false = 子币。 */
+  isMother?: boolean;
   /** 进度回调，给页面显示当前在做哪一步。 */
   onStep?: (step: LaunchStep) => void;
 };
@@ -98,7 +102,8 @@ export async function launchToken(
   // "Allocate: account … already in use"（实测 custom error 0x0，三次）。
     // decimals / fee / maxFee / metadata 全部取自 DBC config（实测复现：6 位、
   // 150bps、maxFee=10 SOL、withdrawWithheldAuthority = 协议 config PDA）。
-  const useDbc = Boolean(params.dbcConfig);
+  const effDbcConfig = params.isMother && params.motherDbcConfig ? params.motherDbcConfig : params.dbcConfig;
+  const useDbc = Boolean(effDbcConfig);
   // ---- init_token_config 必须与 mint 的创建落在同一笔交易里 ----
   // mint 一旦上链而登记还没落，任何人都能抢先把自己的钱包登记成 `creator`（token_cfg
   // 只能初始化一次），此后这位用户 0.5% 里的 85% 全部流向抢跑者。把「建 mint/建池」与
@@ -139,7 +144,7 @@ export async function launchToken(
       n: number | string,
     ) => { toString(): string };
     const dbc = new dbcSdk.DynamicBondingCurveClient(connection, 'confirmed');
-    const dbcConfig = new PublicKey(params.dbcConfig);
+    const dbcConfig = new PublicKey(effDbcConfig);
     const devBuyLamports = lamports(params.devBuySol ?? 0);
     // 建池与首买同一笔成交，池价还是开盘价，没有可被抢跑的窗口
     // `as unknown as` 只用来桥接 BN 在 anchor 的 CommonJS 导出与 SDK 的 .d.ts 类型，
