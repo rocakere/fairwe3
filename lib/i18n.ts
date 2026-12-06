@@ -342,7 +342,7 @@ const en: typeof zh = {
     title1: 'Launch a token',
     title2: 'with the rules',
     titleGrad: 'burned in.',
-    subtitle: 'A Solana launch standard where fee routing, auto-burn, holder dividends and LP lock are compile-time constants — not promises in a Telegram.',
+    subtitle: 'A Solana launch standard where fee routing, auto-burn, fee share to holders and LP lock are compile-time constants — not promises in a Telegram.',
     chips: ['Source-verifiable build', 'No mint · no freeze', 'LP locked in PDA'],
     ctaLaunch: 'Launch a token',
     ctaWhitepaper: 'Read the whitepaper',
@@ -368,9 +368,9 @@ const en: typeof zh = {
     howSub: 'Every step below is a program instruction, not an operator action.',
     steps: [
       { t: 'Create', d: 'One click pins supply, curve and pool. Creation and first buy land in a single Jito bundle.' },
-      { t: 'Fees split', d: 'Tax is routed 40/30/20/10 to burn, dividends, liquidity and operations — by code.' },
+      { t: 'Fees split', d: 'Tax is routed 40/30/20/10 to burn, holder fee share, liquidity and operations — by code.' },
       { t: 'Buy back & burn', d: 'Timed burns at a fixed ratio keep deflation predictable and provable on chain.' },
-      { t: 'Dividends', d: 'A Merkle tree is built from holdings; holders claim SOL directly on this site.' },
+      { t: 'Fee share', d: 'A Merkle tree is built from holdings; holders claim SOL directly on this site.' },
     ],
 
     tokEyebrow: 'Tokenomics',
@@ -380,7 +380,7 @@ const en: typeof zh = {
     tokCenterSub: 'Fee routing',
     tokLegend: [
       { t: 'Buyback & burn', d: 'The contract buys back and burns automatically', p: '40%' },
-      { t: 'Holder dividends', d: 'Merkle claim, paid out by holdings', p: '30%' },
+      { t: 'Fee share to holders', d: 'Merkle claim, paid out by holdings', p: '30%' },
       { t: 'Liquidity', d: 'Injected into the liquidity pool and locked permanently', p: '20%' },
       { t: 'Operations', d: '2-of-3 multisig, address rotatable', p: '10%' },
     ],
@@ -398,9 +398,9 @@ const en: typeof zh = {
     advEyebrow: 'Core advantages',
     advTitle: 'What the contract does',
     cards: [
-      { t: 'Fee recycling', d: 'Collected tax is split automatically to liquidity, dividends and operations. No manual withdrawal path exists.', m: 'See the split table' },
+      { t: 'Fee recycling', d: 'Collected tax is split automatically to liquidity, holder fee share and operations. No manual withdrawal path exists.', m: 'See the split table' },
       { t: 'Auto burn', d: 'Timed burns at a fixed ratio, executed by the program. Supply shrinks on a schedule you can predict.', m: 'View burn history' },
-      { t: 'Holder dividends', d: 'A Merkle claim table is generated from FAIR holdings — holders claim SOL here.', m: 'Check my claim' },
+      { t: 'Fee share to holders', d: 'A Merkle claim table is generated from FAIR holdings — holders claim SOL here.', m: 'Check my claim' },
       { t: 'LP locked permanently', d: 'Liquidity from the initial pool and every later top-up is locked in a program PDA. There is no unlock instruction, no migrate instruction, no reprice entry. The single most common rug vector is removed by construction.', m: 'See the lock proof' },
     ],
 
