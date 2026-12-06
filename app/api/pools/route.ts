@@ -1,94 +1,35 @@
 import { NextResponse } from 'next/server';
-import { Connection, PublicKey, type FetchFn } from '@solana/web3.js';
+import { Connection, PublicKey, type AccountInfo, type FetchFn } from '@solana/web3.js';
 import { DynamicBondingCurveClient, getPriceFromSqrtPrice, TokenDecimal } from '@meteora-ag/dynamic-bonding-curve-sdk';
 import { CpAmm } from '@meteora-ag/cp-amm-sdk';
-import { DEFAULT_NETWORK, NETWORKS, isNetworkId, serverRpcFor, type NetworkId } from '@/lib/networks';
+import { DEFAULT_NETWORK, NETWORKS, isNetworkId, serverRpcFor, type NetworkId, type NetworkInfo } from '@/lib/networks';
 import { getSolUsd } from '@/lib/sol-usd';
 import { fetchMetadata } from '@/lib/safe-metadata-fetch';
+import { getDammPoolMany, getMetaMany, putDammPoolMany, putMetaMany, type TokenMeta } from '@/lib/pool-cache';
 
 
 export const maxDuration = 30;
 
 const WSOL = new PublicKey('So11111111111111111111111111111111111111112');
 
-/** Meteora DBC 程序（devnet / mainnet 同址）。 */
-const DBC_PROGRAM_ID = new PublicKey('dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN');
-/** DBC Pool 账户大小（实测 devnet 上的池子都是 424 字节）。 */
-const DBC_POOL_SIZE = 424;
 /** Meteora DAMM v2（CP-AMM）程序，毕业后池子搬到这里。 */
 const CP_AMM_PROGRAM_ID = new PublicKey('cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn1sGG');
 const CP_AMM_POOL_SIZE = 1112;
 const CP_AMM_TOKEN_A_MINT_OFFSET = 168;
 
-/**
- * 迁移后 DBC Pool 里的 `dammV2Pool` 字段仍为 null，只能反过来在 CP-AMM 程序里按 base mint 找池。
- * 只有已迁移的池才会调用（数量很少），结果按 mint 缓存 5 分钟。
- */
-const dammPoolCache = new Map<string, { at: number; pool: string }>();
-async function findDammPool(conn: Connection, mint: string): Promise<string> {
-  const hit = dammPoolCache.get(mint);
-  if (hit && Date.now() - hit.at < 300_000) return hit.pool;
-  try {
-    const accs = await conn.getProgramAccounts(CP_AMM_PROGRAM_ID, {
-      filters: [
-        { dataSize: CP_AMM_POOL_SIZE },
-        { memcmp: { offset: CP_AMM_TOKEN_A_MINT_OFFSET, bytes: mint } },
-      ],
-      dataSlice: { offset: 0, length: 0 },
-    });
-    const pool = accs[0]?.pubkey.toBase58() ?? '';
-    dammPoolCache.set(mint, { at: Date.now(), pool });
-    return pool;
-  } catch {
-    return '';
-  }
-}
+/** 进程内缓存 60 秒：边缘缓存没命中的那些请求靠它兜住。 */
+const CACHE_TTL_MS = 60_000;
+/** 过期后 5 分钟内仍然先吐旧数据、后台再刷，避免用户等一次全量扫描。 */
+const STALE_TTL_MS = 300_000;
+/** 元数据抓取的总预算：超时就先空着，下一轮刷新再补，绝不把路由拖到超时。 */
+const META_BUDGET_MS = 6_000;
+/** 抓失败的 mint 10 分钟内不再重试，防止死链每轮都拖慢刷新。 */
+const META_MISS_TTL_MS = 600_000;
 
-/**
- * 毕业后的真实价格：曲线池迁移后 DBC 里的储备数字就不再反映成交价了，
- * 要到 CP-AMM 池里按 SOL 储备 / 代币储备 算。结果按池缓存 5 分钟。
- */
-const dammPriceCache = new Map<string, { at: number; priceSol: number; wsol: number; tok: number }>();
-async function dammPriceSol(conn: Connection, pool: string): Promise<number | null> {
-  const hit = dammPriceCache.get(pool);
-  if (hit && Date.now() - hit.at < 300_000) return hit.priceSol;
-  try {
-    const st = await new CpAmm(conn).fetchPoolState(new PublicKey(pool));
-    const aIsWsol = st.tokenAMint.equals(WSOL);
-    const wsol = Number((aIsWsol ? st.tokenAAmount : st.tokenBAmount).toString());
-    const tok = Number((aIsWsol ? st.tokenBAmount : st.tokenAAmount).toString());
-    const priceSol = tok > 0 ? wsol / 1e9 / (tok / 1e6) : 0; // 模板固定 6 位小数
-    dammPriceCache.set(pool, { at: Date.now(), priceSol, wsol, tok });
-    return priceSol;
-  } catch {
-    return null;
-  }
-}
-/** 毕业后流动性要用 DAMM 池的实时 SOL 储备；曲线池 quoteReserve 迁移后就冻结了。 */
-const dammLiqCache = new Map<string, { at: number; wsol: number }>();
-async function dammQuoteReserve(conn: Connection, pool: string): Promise<number | null> {
-  const hit = dammLiqCache.get(pool);
-  if (hit && Date.now() - hit.at < 60_000) return hit.wsol;
-  try {
-    const st = await new CpAmm(conn).fetchPoolState(new PublicKey(pool));
-    const wsolVault = st.tokenAMint.equals(WSOL) ? st.tokenAVault : st.tokenBVault;
-    const bal = await conn.getTokenAccountBalance(wsolVault);
-    const wsol = Number(bal.value.amount);
-    dammLiqCache.set(pool, { at: Date.now(), wsol });
-    return wsol;
-  } catch {
-    return null;
-  }
-}
+const CACHE_HEADER = 'public, s-maxage=60, stale-while-revalidate=300';
+const NO_STORE = 'no-store';
 
-/** 每个网络的 FLP 程序地址（PDA 依赖它，所以要跟着网络变）。 */
-function flpProgramId(net: NetworkId): string {
-  return (
-    (net === 'mainnet' ? process.env.NEXT_PUBLIC_PROGRAM_ID_MAINNET : '') ||
-    NETWORKS[net].programId ||
-    ''
-  );
-}
+const EMPTY_META: TokenMeta = { name: '', symbol: '', image: '', website: '', twitter: '', telegram: '' };
 
 type PoolCard = {
   pool: string;
@@ -148,10 +89,6 @@ type PlatformPayload = {
   fetchedAt: number;
 };
 
-/** 进程内缓存：公共 RPC 的全量扫描很贵，60 秒内复用一份。 */
-let cache: { key: string; at: number; data: PlatformPayload } | null = null;
-const CACHE_TTL_MS = 60_000;
-
 /**
  * 可选代理：只有在环境里显式给了 `SOLANA_FETCH_PROXY` 时才会走代理。
  * Vercel 上不需要（也不设置）这个变量，本地开发绕墙联调时才有用。
@@ -210,13 +147,157 @@ function metadataFromMint(data: Buffer): { name: string; symbol: string; uri: st
   return { ...fallback, uri: uriFromMint(data) };
 }
 
-async function readMeta(uri: string): Promise<{ name: string; symbol: string; image: string; website: string; twitter: string; telegram: string }> {
-  if (!uri) return { name: '', symbol: '', image: '', website: '', twitter: '', telegram: '' };
+async function readMeta(uri: string): Promise<TokenMeta> {
+  if (!uri) return EMPTY_META;
   try {
-    const j = (await fetchMetadata(uri)) as { name?: string; symbol?: string; image?: string; website?: string; twitter?: string; telegram?: string };
-    return { name: String(j.name ?? ''), symbol: String(j.symbol ?? ''), image: String(j.image ?? ''), website: String(j.website ?? ''), twitter: String(j.twitter ?? ''), telegram: String(j.telegram ?? '') };
+    const j = (await fetchMetadata(uri)) as Partial<TokenMeta>;
+    return {
+      name: String(j.name ?? ''),
+      symbol: String(j.symbol ?? ''),
+      image: String(j.image ?? ''),
+      website: String(j.website ?? ''),
+      twitter: String(j.twitter ?? ''),
+      telegram: String(j.telegram ?? ''),
+    };
   } catch {
-    return { name: '', symbol: '', image: '', website: '', twitter: '', telegram: '' };
+    return EMPTY_META;
+  }
+}
+
+/** `getMultipleAccounts` 每批最多 100 个键，超了要自己切。 */
+async function getMultipleAccountsInfoBatched(
+  conn: Connection,
+  keys: PublicKey[],
+  size = 100,
+): Promise<Array<AccountInfo<Buffer> | null>> {
+  const out: Array<AccountInfo<Buffer> | null> = [];
+  for (let i = 0; i < keys.length; i += size) {
+    const infos = await conn.getMultipleAccountsInfo(keys.slice(i, i + size));
+    out.push(...infos);
+  }
+  return out;
+}
+
+/** 定长并发的 map：迁移池反查、元数据抓取都用它，避免一次性打爆 RPC。 */
+async function mapWithConcurrency<T, R>(items: T[], limit: number, fn: (item: T) => Promise<R>): Promise<R[]> {
+  const out = new Array<R>(items.length);
+  let cursor = 0;
+  const workers = Array.from({ length: Math.max(1, Math.min(limit, items.length)) }, async () => {
+    while (cursor < items.length) {
+      const index = cursor++;
+      out[index] = await fn(items[index]);
+    }
+  });
+  await Promise.all(workers);
+  return out;
+}
+
+/** 每个网络的 FLP 程序地址（PDA 依赖它，所以要跟着网络变）。 */
+function flpProgramId(net: NetworkId): string {
+  return (
+    (net === 'mainnet' ? process.env.NEXT_PUBLIC_PROGRAM_ID_MAINNET : '') ||
+    NETWORKS[net].programId ||
+    ''
+  );
+}
+
+/**
+ * 元数据抓取：并发 8，总预算 6 秒，成功的一次性 mset 进 Redis。
+ * 冷启动后第一轮补齐，之后基本不再产生外网请求（metadata 是不可变的）。
+ */
+const metaMiss = new Map<string, number>();
+
+async function fillMeta(
+  mints: string[],
+  uriByMint: Map<string, string>,
+  into: Map<string, TokenMeta>,
+): Promise<void> {
+  const now = Date.now();
+  const pending = mints.filter((mint) => {
+    const missAt = metaMiss.get(mint);
+    return !missAt || now - missAt > META_MISS_TTL_MS;
+  });
+  if (!pending.length) return;
+
+  const deadline = Date.now() + META_BUDGET_MS;
+  const fresh: Array<[string, TokenMeta]> = [];
+  let cursor = 0;
+
+  const worker = async () => {
+    while (cursor < pending.length && Date.now() < deadline) {
+      const mint = pending[cursor++];
+      const uri = uriByMint.get(mint) ?? '';
+      if (!uri) continue;
+      const meta = await readMeta(uri);
+      if (meta.name || meta.symbol || meta.image) {
+        into.set(mint, meta);
+        fresh.push([mint, meta]);
+      } else {
+        metaMiss.set(mint, Date.now());
+        if (metaMiss.size > 5000) {
+          const oldest = metaMiss.keys().next().value;
+          if (oldest !== undefined) metaMiss.delete(oldest);
+        }
+      }
+    }
+  };
+
+  await Promise.all(Array.from({ length: Math.min(8, pending.length) }, worker));
+  await putMetaMany(fresh);
+}
+
+/**
+ * 迁移后的 DAMM v2 池里的 `dammV2Pool` 字段仍为 null，只能反过来在 CP-AMM 程序里按 base mint 找池。
+ * 结果落 Upstash（迁移后地址不变），找不到时进程内缓存 5 分钟。
+ */
+const dammPoolMiss = new Map<string, { at: number; pool: string }>();
+async function findDammPool(conn: Connection, mint: string): Promise<string> {
+  const hit = dammPoolMiss.get(mint);
+  if (hit && Date.now() - hit.at < 300_000) return hit.pool;
+  try {
+    const accs = await conn.getProgramAccounts(CP_AMM_PROGRAM_ID, {
+      filters: [
+        { dataSize: CP_AMM_POOL_SIZE },
+        { memcmp: { offset: CP_AMM_TOKEN_A_MINT_OFFSET, bytes: mint } },
+      ],
+      dataSlice: { offset: 0, length: 0 },
+    });
+    const pool = accs[0]?.pubkey.toBase58() ?? '';
+    dammPoolMiss.set(mint, { at: Date.now(), pool });
+    return pool;
+  } catch {
+    return '';
+  }
+}
+
+type DammState = { at: number; priceSol: number; wsol: number };
+
+/**
+ * 一次 fetchPoolState 同时给价格和流动性。
+ * 改造前这两条走的是两次独立请求，而且流动性读的是金库余额、价格读的是池内储备，
+ * 极端情况下两者对不上——现在统一以池内储备为准，价格与流动性必然自洽。
+ */
+const dammStateCache = new Map<string, DammState>();
+const DAMM_STATE_TTL_MS = 60_000;
+
+async function readDammState(cpamm: CpAmm, pool: string, baseDecimals: number): Promise<DammState | null> {
+  const hit = dammStateCache.get(pool);
+  if (hit && Date.now() - hit.at < DAMM_STATE_TTL_MS) return hit;
+  try {
+    const st = await cpamm.fetchPoolState(new PublicKey(pool));
+    const aIsWsol = st.tokenAMint.equals(WSOL);
+    const wsol = Number((aIsWsol ? st.tokenAAmount : st.tokenBAmount).toString());
+    const tok = Number((aIsWsol ? st.tokenBAmount : st.tokenAAmount).toString());
+    const priceSol = tok > 0 ? wsol / 1e9 / (tok / 10 ** baseDecimals) : 0;
+    const value = { at: Date.now(), priceSol, wsol };
+    dammStateCache.set(pool, value);
+    if (dammStateCache.size > 2000) {
+      const oldest = dammStateCache.keys().next().value;
+      if (oldest !== undefined) dammStateCache.delete(oldest);
+    }
+    return value;
+  } catch {
+    return null;
   }
 }
 
@@ -226,7 +307,62 @@ export async function GET(req: Request) {
   const net: NetworkId = isNetworkId(raw) ? raw : DEFAULT_NETWORK;
   const cfg = NETWORKS[net];
 
-  const empty: PlatformPayload = {
+  if (!cfg.programId || !cfg.dbcConfig) {
+    return json(emptyPayload(net, cfg));
+  }
+
+  const now = Date.now();
+
+  // 新鲜：直接吐
+  if (cache && cache.key === net && now - cache.at < CACHE_TTL_MS) {
+    return json(cache.data);
+  }
+
+  // 过期但还在宽限期内：先吐旧的，后台补一份新的，用户不等
+  if (cache && cache.key === net && now - cache.at < STALE_TTL_MS) {
+    void refresh(net, cfg).catch(() => {});
+    return json(cache.data);
+  }
+
+  try {
+    return json(await refresh(net, cfg));
+  } catch (e) {
+    return NextResponse.json(
+      { ...emptyPayload(net, cfg), reason: (e as Error).message },
+      { status: 200, headers: { 'Cache-Control': NO_STORE } },
+    );
+  }
+}
+
+let cache: { key: string; at: number; data: PlatformPayload } | null = null;
+let inflight: { key: string; p: Promise<PlatformPayload> } | null = null;
+
+/** 同一实例同一网络只允许一笔刷新在飞，防止冷启动瞬间并发请求各自全量扫一遍。 */
+function refresh(key: string, cfg: NetworkInfo): Promise<PlatformPayload> {
+  if (inflight && inflight.key === key) return inflight.p;
+
+  const slot: { key: string; p: Promise<PlatformPayload> } = {
+    key,
+    p: Promise.resolve() as unknown as Promise<PlatformPayload>,
+  };
+  slot.p = buildPayload(key as NetworkId, cfg)
+    .then((data) => {
+      cache = { key, at: Date.now(), data };
+      return data;
+    })
+    .finally(() => {
+      if (inflight === slot) inflight = null;
+    });
+  inflight = slot;
+  return slot.p;
+}
+
+function json(data: PlatformPayload) {
+  return NextResponse.json(data, { headers: { 'Cache-Control': CACHE_HEADER } });
+}
+
+function emptyPayload(net: NetworkId, cfg: NetworkInfo): PlatformPayload {
+  return {
     net,
     ok: false,
     reason: cfg.dbcConfig ? undefined : 'no dbc config for this network',
@@ -249,174 +385,208 @@ export async function GET(req: Request) {
     },
     fetchedAt: Date.now(),
   };
-  if (!cfg.programId || !cfg.dbcConfig) return NextResponse.json(empty);
+}
 
-  if (cache && cache.key === net && Date.now() - cache.at < CACHE_TTL_MS) {
-    return NextResponse.json(cache.data);
+async function buildPayload(net: NetworkId, cfg: NetworkInfo): Promise<PlatformPayload> {
+  const rpc = serverRpcFor(net) || cfg.rpc;
+  if (!rpc) throw new Error(`missing env SOLANA_RPC_${net.toUpperCase()} or HELIUS key`);
+
+  const conn = await makeConnection(rpc);
+  const client = new DynamicBondingCurveClient(conn, 'confirmed');
+  const flpId = new PublicKey(flpProgramId(net));
+  const dbcConfig = new PublicKey(cfg.dbcConfig);
+
+  const [configPda] = PublicKey.findProgramAddressSync([Buffer.from('config')], flpId);
+  const [divPda] = PublicKey.findProgramAddressSync([Buffer.from('dividend_vault')], flpId);
+  const [opsPda] = PublicKey.findProgramAddressSync([Buffer.from('ops_vault')], flpId);
+  const [liqPda] = PublicKey.findProgramAddressSync([Buffer.from('liq_vault')], flpId);
+
+  const solUsdStarted = Date.now();
+
+  // 平台配置、三个金库、统计账户、池子列表、config 参数、汇率 —— 全部并行，一个 RTT。
+  // 改造前池子列表要 1 次 getProgramAccounts + 每个池一次 getPool，串行跑完几百秒。
+  const [configInfo, statsInfo, dv, ov, lv, accs, cfgState, solUsd] = await Promise.all([
+    conn.getAccountInfo(configPda),
+    cfg.statsPda ? conn.getAccountInfo(new PublicKey(cfg.statsPda)) : Promise.resolve(null),
+    conn.getAccountInfo(divPda),
+    conn.getAccountInfo(opsPda),
+    conn.getAccountInfo(liqPda),
+    client.state.getPoolsByConfig(dbcConfig),
+    client.state.getPoolConfig(dbcConfig).catch(() => null),
+    getSolUsd(),
+  ]);
+
+  let fairMint = '';
+  const platform: PlatformPayload['platform'] = {
+    totalBurned: 0,
+    totalDividends: 0,
+    dividendRound: 0,
+    fairAddedToPools: 0,
+    vaults: { dividend: '', ops: '', liq: '' },
+    vaultLamports: { dividend: 0, ops: 0, liq: 0 },
+    fairCurveBound: false,
+  };
+
+  if (configInfo) {
+    const b = Buffer.from(configInfo.data);
+    fairMint = new PublicKey(b.subarray(8, 40)).toBase58();
+    platform.dividendRound = u64(b, 139);
+    platform.fairAddedToPools = 0; // 字段已从 Config 移除，UI 未使用
+    platform.totalDividends = u64(b, 147);
+    platform.totalBurned = u64(b, 155);
+    platform.fairCurveBound = !new PublicKey(b.subarray(259, 291)).equals(PublicKey.default);
+    platform.vaults = { dividend: divPda.toBase58(), ops: opsPda.toBase58(), liq: liqPda.toBase58() };
+    platform.vaultLamports = {
+      dividend: dv?.lamports ?? 0,
+      ops: ov?.lamports ?? 0,
+      liq: lv?.lamports ?? 0,
+    };
   }
 
-  const rpc = serverRpcFor(net as NetworkId) || cfg.rpc;
-  if (!rpc) throw new Error(`missing env SOLANA_RPC_${net.toUpperCase()} or HELIUS key`);
-  try {
-    const conn = await makeConnection(rpc);
-    const client = new DynamicBondingCurveClient(conn, 'confirmed');
-    const flpId = new PublicKey(flpProgramId(net));
-    const dbcConfig = new PublicKey(cfg.dbcConfig);
+  let launched: number | null = null;
+  let raisedSol: number | null = null;
+  if (statsInfo) {
+    const b = Buffer.from(statsInfo.data);
+    launched = u64(b, 8);
+    raisedSol = u64(b, 16) / 1e9;
+  }
 
-    // ---- 平台配置（母币 mint / 累计销毁 / 累计分红 / 三个金库）----
-    const [configPda] = PublicKey.findProgramAddressSync([Buffer.from('config')], flpId);
-    const configInfo = await conn.getAccountInfo(configPda);
-    let fairMint = '';
-    const platform: PlatformPayload['platform'] = {
-      totalBurned: 0,
-      totalDividends: 0,
-      dividendRound: 0,
-      fairAddedToPools: 0,
-      vaults: { dividend: '', ops: '', liq: '' },
-      vaultLamports: { dividend: 0, ops: 0, liq: 0 },
-      fairCurveBound: false,
+  const threshold = cfgState ? Number(cfgState.migrationQuoteThreshold?.toString?.() ?? 0) : 0;
+
+  // getPoolsByConfig 会把 virtualPool 与 transferHookPool 两路都返回；按 pubkey 去重，
+  // 避免极端情况下同一个池子出现两次。
+  const seen = new Set<string>();
+  const rows: Array<{ key: PublicKey; ps: (typeof accs)[number]['account']['poolState'] }> = [];
+  for (const acc of accs) {
+    const key = acc.publicKey.toBase58();
+    if (seen.has(key)) continue;
+    seen.add(key);
+    rows.push({ key: acc.publicKey, ps: acc.account.poolState });
+  }
+
+  // mint 账户（供应量 / 精度 / Token-2022 metadata 扩展）批量读，100 个一批。
+  const mints = Array.from(new Set(rows.map((row) => row.ps.baseMint.toBase58())));
+  const mintInfos = await getMultipleAccountsInfoBatched(conn, mints.map((mint) => new PublicKey(mint)));
+  const mintByMint = new Map<string, AccountInfo<Buffer> | null>();
+  mints.forEach((mint, i) => mintByMint.set(mint, mintInfos[i] ?? null));
+
+  const mdByMint = new Map<string, { name: string; symbol: string; uri: string }>();
+  for (const mint of mints) {
+    const info = mintByMint.get(mint);
+    mdByMint.set(mint, info ? metadataFromMint(Buffer.from(info.data)) : { name: '', symbol: '', uri: '' });
+  }
+
+  // metadata json：进程内 / Redis 命中的直接用，缺的按预算并发补，补齐后 mset 回 Redis。
+  const metaByMint = await getMetaMany(mints);
+  const uriByMint = new Map<string, string>();
+  const pending: string[] = [];
+  for (const mint of mints) {
+    if (metaByMint.has(mint)) continue;
+    const uri = mdByMint.get(mint)?.uri ?? '';
+    if (!uri) continue;
+    uriByMint.set(mint, uri);
+    pending.push(mint);
+  }
+  await fillMeta(pending, uriByMint, metaByMint);
+
+  const pools: PoolCard[] = rows.map(({ key, ps }) => {
+    const mint = ps.baseMint.toBase58();
+    const creator = ps.creator.toBase58();
+    const quoteReserve = Number(ps.quoteReserve?.toString?.() ?? 0);
+    const baseReserve = Number(ps.baseReserve?.toString?.() ?? 0);
+    const activationPoint = Number(ps.activationPoint?.toString?.() ?? 0);
+
+    const mintInfo = mintByMint.get(mint);
+    const mintData = mintInfo?.data ? Buffer.from(mintInfo.data) : null;
+    const md = mdByMint.get(mint) ?? { name: '', symbol: '', uri: '' };
+    const meta = metaByMint.get(mint) ?? EMPTY_META;
+
+    // SPL mint 布局：supply 在 36..44（u64 LE），decimals 在 44。模板固定 6 位，但不写死，读链上为准。
+    const decimals = mintData && mintData.length >= 45 ? mintData[44] : 6;
+    const supply = mintData && mintData.length >= 44 ? Number(mintData.readBigUInt64LE(36)) : 0;
+
+    const wholeBase = baseReserve / 10 ** decimals;
+    // 曲线阶段价格＝边际价 (sqrtPrice/2^64)^2 × 小数位差（SDK helper）。储备比 quoteReserve/baseReserve
+    // 只在毕业后 DAMM 恒定乘积池才等于现货价（下方迁移分支覆盖）；曲线阶段用储备比会在 0% 进度算出≈0，
+    // 与链上起始价不符（2026-12-05 修复）。
+    const migrated = Number(ps.isMigrated?.toString?.() ?? 0) === 1;
+    const priceSol = migrated
+      ? (wholeBase > 0 ? quoteReserve / 1e9 / wholeBase : 0)
+      : ps.sqrtPrice
+        ? Number(getPriceFromSqrtPrice(ps.sqrtPrice, decimals as TokenDecimal, 9).toString())
+        : 0;
+
+    return {
+      pool: key.toBase58(),
+      mint,
+      creator,
+      name: md.name || meta.name || (mint === fairMint ? 'FAIR' : mint.slice(0, 6)),
+      symbol: md.symbol || meta.symbol || (mint === fairMint ? 'FAIR' : mint.slice(0, 4)),
+      image: meta.image,
+      uri: md.uri,
+      quoteReserve,
+      baseReserve,
+      threshold,
+      progress: threshold > 0 ? Math.min(1, quoteReserve / threshold) : 0,
+      isMigrated: migrated,
+      activationPoint,
+      isMother: fairMint !== '' && mint === fairMint,
+      priceSol,
+      priceUsd: null,
+      ownerConfig: cfg.dbcConfig,
+      dammPool: '',
+      dammQuoteReserve: null,
+      supply,
+      decimals,
+      website: meta.website,
+      twitter: meta.twitter,
+      telegram: meta.telegram,
     };
-    if (configInfo) {
-      const b = Buffer.from(configInfo.data);
-      fairMint = new PublicKey(b.subarray(8, 40)).toBase58();
-      platform.dividendRound = u64(b, 139);
-      platform.fairAddedToPools = 0; // 字段已从 Config 移除，UI 未使用
-      platform.totalDividends = u64(b, 147);
-      platform.totalBurned = u64(b, 155);
-      platform.fairCurveBound = !new PublicKey(b.subarray(259, 291)).equals(PublicKey.default);
-      const divPda = PublicKey.findProgramAddressSync([Buffer.from('dividend_vault')], flpId)[0];
-      const opsPda = PublicKey.findProgramAddressSync([Buffer.from('ops_vault')], flpId)[0];
-      const liqPda = PublicKey.findProgramAddressSync([Buffer.from('liq_vault')], flpId)[0];
-      platform.vaults = { dividend: divPda.toBase58(), ops: opsPda.toBase58(), liq: liqPda.toBase58() };
-      const [dv, ov, lv] = await Promise.all([
-        conn.getAccountInfo(divPda),
-        conn.getAccountInfo(opsPda),
-        conn.getAccountInfo(liqPda),
-      ]);
-      platform.vaultLamports = {
-        dividend: dv?.lamports ?? 0,
-        ops: ov?.lamports ?? 0,
-        liq: lv?.lamports ?? 0,
-      };
-    }
+  });
 
-    // ---- 统计账户 ----
-    let launched: number | null = null;
-    let raisedSol: number | null = null;
-    if (cfg.statsPda) {
-      const si = await conn.getAccountInfo(new PublicKey(cfg.statsPda));
-      if (si) {
-        const b = Buffer.from(si.data);
-        launched = u64(b, 8);
-        raisedSol = u64(b, 16) / 1e9;
+  // 已迁移的池补上 DAMM v2 池地址，前端才能给出毕业后买卖入口；价格也改按池内储备算
+  const migratedPools = pools.filter((p) => p.isMigrated);
+  if (migratedPools.length) {
+    const known = await getDammPoolMany(migratedPools.map((p) => p.mint));
+    const cpamm = new CpAmm(conn);
+    const found: Array<[string, string]> = [];
+
+    await mapWithConcurrency(migratedPools, 5, async (p) => {
+      let dammPool = known.get(p.mint) ?? '';
+      if (!dammPool) {
+        dammPool = await findDammPool(conn, p.mint);
+        if (dammPool) found.push([p.mint, dammPool]);
       }
-    }
+      p.dammPool = dammPool;
+      if (!dammPool) return;
 
-    // ---- 该 config 下的所有曲线池 ----
-    const accs = await conn.getProgramAccounts(DBC_PROGRAM_ID, {
-      filters: [{ dataSize: DBC_POOL_SIZE }, { memcmp: { offset: 72, bytes: dbcConfig.toBase58() } }],
+      const state = await readDammState(cpamm, dammPool, p.decimals);
+      if (!state) return;
+      if (state.priceSol > 0) p.priceSol = state.priceSol;
+      p.dammQuoteReserve = state.wsol;
     });
 
-    const cfgState = await client.state.getPoolConfig(dbcConfig).catch(() => null);
-    const threshold = cfgState ? Number(cfgState.migrationQuoteThreshold?.toString?.() ?? 0) : 0;
-
-    // SOL/USD 汇率（24h 一次），拿不到就只显示 SOL
-    const solUsdStarted = Date.now();
-    const solUsd = await getSolUsd();
-
-    const pools: PoolCard[] = [];
-    for (const acc of accs) {
-      const b = Buffer.from(acc.account.data);
-      const mint = new PublicKey(b.subarray(136, 168));
-      const creator = new PublicKey(b.subarray(104, 136));
-      const st = await client.state.getPool(acc.pubkey).catch(() => null);
-      if (!st) continue;
-      const ps = st.poolState;
-      const quoteReserve = Number(ps.quoteReserve?.toString?.() ?? 0);
-      const baseReserve = Number(ps.baseReserve?.toString?.() ?? 0);
-      const activationPoint = Number(ps.activationPoint?.toString?.() ?? 0);
-
-      const mintInfo = await conn.getAccountInfo(mint);
-      const mintData = mintInfo ? Buffer.from(mintInfo.data) : null;
-      // name / symbol 直接从 mint 的 Metadata 扩展里读；uri 指向的 JSON 只是图片来源
-      const md = mintData ? metadataFromMint(mintData) : { name: '', symbol: '', uri: '' };
-      const meta = await readMeta(md.uri);
-
-      // SPL mint 布局：supply 在 36..44（u64 LE），decimals 在 44。模板固定 6 位，但不写死，读链上为准。
-      const mintDecimals = mintData && mintData.length >= 45 ? mintData[44] : 6;
-      const mintSupply = mintData && mintData.length >= 44 ? Number(mintData.readBigUInt64LE(36)) : 0;
-
-      const decimals = mintDecimals;
-      const wholeBase = baseReserve / 10 ** decimals;
-      // 曲线阶段价格＝边际价 (sqrtPrice/2^64)^2 × 小数位差（SDK helper）。储备比 quoteReserve/baseReserve
-      // 只在毕业后 DAMM 恒定乘积池才等于现货价（下方迁移分支覆盖）；曲线阶段用储备比会在 0% 进度算出≈0，
-      // 与链上起始价不符（2026-12-05 修复）。
-      const migratedNow = Number(ps.isMigrated?.toString?.() ?? 0) === 1;
-      const priceSol = migratedNow
-        ? (wholeBase > 0 ? quoteReserve / 1e9 / wholeBase : 0)
-        : ps.sqrtPrice
-          ? Number(getPriceFromSqrtPrice(ps.sqrtPrice, decimals as TokenDecimal, 9).toString())
-          : 0;
-
-      pools.push({
-        pool: acc.pubkey.toBase58(),
-        mint: mint.toBase58(),
-        creator: creator.toBase58(),
-        name: md.name || meta.name || (mint.toBase58() === fairMint ? 'FAIR' : mint.toBase58().slice(0, 6)),
-        symbol: md.symbol || meta.symbol || (mint.toBase58() === fairMint ? 'FAIR' : mint.toBase58().slice(0, 4)),
-        image: meta.image,
-        uri: md.uri,
-        quoteReserve,
-        baseReserve,
-        threshold,
-        progress: threshold > 0 ? Math.min(1, quoteReserve / threshold) : 0,
-        isMigrated: Number(ps.isMigrated?.toString?.() ?? 0) === 1,
-        activationPoint,
-        isMother: fairMint !== '' && mint.toBase58() === fairMint,
-        priceSol,
-        priceUsd: null,
-        ownerConfig: cfg.dbcConfig,
-        dammPool: '',
-        dammQuoteReserve: null,
-        supply: mintSupply,
-        decimals: mintDecimals,
-        website: meta.website,
-        twitter: meta.twitter,
-        telegram: meta.telegram,
-      });
-    }
-
-    // 已迁移的池补上 DAMM v2 池地址，前端才能给出毕业后买卖入口；价格也改按池内储备算
-    for (const p of pools) {
-      if (!p.isMigrated) continue;
-      p.dammPool = await findDammPool(conn, p.mint);
-      const px = p.dammPool ? await dammPriceSol(conn, p.dammPool) : null;
-      if (px && px > 0) p.priceSol = px;
-      p.dammQuoteReserve = p.dammPool ? await dammQuoteReserve(conn, p.dammPool) : null;
-    }
-    for (const p of pools) p.priceUsd = solUsd && p.priceSol > 0 ? p.priceSol * solUsd : null;
-
-    // 新的在前；母币钉在列表末尾之外的独立字段里，不在列表里重复
-    pools.sort((a, b) => b.activationPoint - a.activationPoint);
-
-    const motherPool = pools.find((p) => p.isMother);
-    const data: PlatformPayload = {
-      net,
-      ok: true,
-      fairMint,
-      fairPool: motherPool?.pool ?? '',
-      dbcConfig: cfg.dbcConfig,
-      threshold,
-      pools,
-      solUsd,
-      solUsdAt: solUsd ? solUsdStarted : null,
-      stats: { launched, raisedSol, poolCount: pools.length, totalRaised: pools.reduce((s, p) => s + p.quoteReserve, 0) },
-      platform,
-      fetchedAt: Date.now(),
-    };
-    cache = { key: net, at: Date.now(), data };
-    return NextResponse.json(data);
-  } catch (e) {
-    return NextResponse.json({ ...empty, reason: (e as Error).message }, { status: 200 });
+    await putDammPoolMany(found);
   }
+
+  for (const p of pools) p.priceUsd = solUsd && p.priceSol > 0 ? p.priceSol * solUsd : null;
+
+  // 新的在前；母币钉在列表末尾之外的独立字段里，不在列表里重复
+  pools.sort((a, b) => b.activationPoint - a.activationPoint);
+
+  const motherPool = pools.find((p) => p.isMother);
+  return {
+    net,
+    ok: true,
+    fairMint,
+    fairPool: motherPool?.pool ?? '',
+    dbcConfig: cfg.dbcConfig,
+    threshold,
+    pools,
+    solUsd,
+    solUsdAt: solUsd ? solUsdStarted : null,
+    stats: { launched, raisedSol, poolCount: pools.length, totalRaised: pools.reduce((s, p) => s + p.quoteReserve, 0) },
+    platform,
+    fetchedAt: Date.now(),
+  };
 }
