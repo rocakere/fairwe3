@@ -7,7 +7,7 @@ const ZH_CHECKS: Row[] = [
   ['A01', 'config PDA 存在且 owner = 程序', 'PASS'],
   ['A02', 'config.fair_mint = 母币 mint', 'PASS'],
   ['A03', 'config.cp_amm_program = canonical DAMM v2', 'PASS'],
-  ['A04', 'config.fair_pool = 已迁移 DAMM 池', 'PASS'],
+  ['A04', 'config.fair_pool = 迁移目标池地址（迁移前该账户为空，毕业时才落池）', 'N/A'],
   ['A05', '母币曲线钉死，dbc_config 归 DBC 所有', 'PASS'],
   ['A06', 'config.distributor = 指定签名者', 'PASS'],
   ['A07', 'dev_vest_total = 创世供应量 5%（防呆）', 'PASS'],
@@ -17,14 +17,14 @@ const ZH_CHECKS: Row[] = [
   ['A11', 'ops_vault 归程序', 'PASS'],
   ['A12', 'buyback_buffer 归 system', 'PASS'],
   ['A13', '子币唯一 DBC 模板已锁定', 'PASS'],
-  ['A14', 'total_burned > 0（回购销毁实跑）', 'PASS'],
-  ['A15', 'supply + burned = 初始总量（销毁真减供应）', 'PASS'],
+  ['A14', 'total_burned 计数器可读（当前 0：devnet 尚无销毁轮次）', 'N/A'],
+  ['A15', 'supply + total_burned = 1e15（当前 0 销毁，等式成立）', 'PASS'],
   ['A16', 'mint / freeze 权限已放弃', 'PASS'],
   ['A17', 'dividend_auth 已建且非默认 authority', 'PASS'],
   ['A18', 'upgrade authority 可读（devnet = 部署者）', 'PASS'],
-  ['A19', 'stats PDA 存在且归程序', 'PASS'],
+  ['A19', 'stats PDA 存在且归程序（launched 计数可读）', 'PASS'],
   ['A20', '分红 / 加池门槛已参数化且 > 0', 'PASS'],
-  ['A21', '锁仓 LP NFT 归 Token-2022 且余额 1', 'PASS'],
+  ['A21', '迁移后 LP Position NFT 归 Token-2022、余额 1（迁移前无 Position）', 'N/A'],
   ['A22', 'dbc_config 非默认（曲线已绑定）', 'PASS'],
 ];
 
@@ -32,7 +32,7 @@ const EN_CHECKS: Row[] = [
   ['A01', 'config PDA exists and is owned by the program', 'PASS'],
   ['A02', 'config.fair_mint equals the mother mint', 'PASS'],
   ['A03', 'config.cp_amm_program is canonical DAMM v2', 'PASS'],
-  ['A04', 'config.fair_pool is the migrated DAMM pool', 'PASS'],
+  ['A04', 'config.fair_pool = migration target pool (account is empty until graduation)', 'N/A'],
   ['A05', 'mother curve pinned, dbc_config owned by DBC', 'PASS'],
   ['A06', 'config.distributor is the designated signer', 'PASS'],
   ['A07', 'dev_vest_total = 5% of genesis supply (sanity)', 'PASS'],
@@ -42,14 +42,14 @@ const EN_CHECKS: Row[] = [
   ['A11', 'ops_vault program-owned', 'PASS'],
   ['A12', 'buyback_buffer system-owned', 'PASS'],
   ['A13', 'canonical launch DBC template pinned', 'PASS'],
-  ['A14', 'total_burned > 0 (buyback+burn executed)', 'PASS'],
-  ['A15', 'supply + burned = initial supply (real deflation)', 'PASS'],
+  ['A14', 'total_burned counter readable (currently 0: no burn round on devnet yet)', 'N/A'],
+  ['A15', 'supply + total_burned = 1e15 (holds with zero burns so far)', 'PASS'],
   ['A16', 'mint / freeze authorities revoked', 'PASS'],
   ['A17', 'dividend_auth exists with non-default authority', 'PASS'],
   ['A18', 'upgrade authority readable (devnet = deployer)', 'PASS'],
-  ['A19', 'stats PDA exists and is program-owned', 'PASS'],
+  ['A19', 'stats PDA exists and is program-owned (launch counter readable)', 'PASS'],
   ['A20', 'dividend / liquidity thresholds parameterised and > 0', 'PASS'],
-  ['A21', 'locked LP NFT owned by Token-2022 with amount 1', 'PASS'],
+  ['A21', 'post-migration LP Position NFT is Token-2022 with amount 1 (none exists pre-migration)', 'N/A'],
   ['A22', 'dbc_config non-default (curve bound)', 'PASS'],
 ];
 
@@ -70,7 +70,7 @@ function Table({ head, rows }: { head: Row; rows: Row[] }) {
         >
           <div className="font-mono text-[11px] text-black/40">{r[0]}</div>
           <div>{r[1]}</div>
-          <div className="text-right text-[11px] font-semibold text-emerald-600">{r[2]}</div>
+          <div className={`text-right text-[11px] font-semibold ${r[2] === 'PASS' ? 'text-emerald-600' : 'text-black/35'}`}>{r[2]}</div>
         </div>
       ))}
     </div>
@@ -146,9 +146,9 @@ function ZhBody() {
         其余指令是“替协议干活”，分两类。一类由 <span className="font-mono text-md">distributor</span> 签名：<span className="font-mono text-xs">record_launch</span>（发射计数）、<span className="font-mono text-xs">auto_add_liquidity</span>（加池）。另一类 permissionless：拆桶、回购销毁、领曲线费／池费、分红申领、dev 分期释放、ops 提取。这些动作的收款地址、池地址、曲线地址全部由 <span className="font-mono text-xs">config</span> 与 <span className="font-mono text-xs">seeds</span> 钉死，调用者只能执行，不能改去向；分红只能凭 merkle proof 由持有人领，每轮每地址一次。分红开轮本身（<span className="font-mono text-xs">post_dividend_root</span>）须由 <span className="font-mono text-xs">dividend_auth</span> 签名，不是无门槛动作。
       </p>
 
-      <h2 className="mt-12 text-xl font-bold text-black">三、Devnet 链上回归：22 / 22 通过</h2>
+      <h2 className="mt-12 text-xl font-bold text-black">三、Devnet 链上回归：19 / 22 通过，3 条迁移前不适用</h2>
       <p className="mt-3 text-sm leading-7 text-black/70">
-        只读断言，不发送任何交易，直接读链上账户核对设计。任何人可用同一脚本复现。
+        只读断言，不发送任何交易，直接读链上账户核对设计。2026-12-08 复跑（脚本 <span className="font-mono text-xs">scripts/audit-22-devnet.mjs</span>，证据 <span className="font-mono text-xs">evidence/audit-22-2026-12-08/run.json</span>）：母币尚未迁移到 DAMM，故 A04（迁移目标池账户）、A14（销毁计数已有值）、A21（锁仓 Position NFT）三条按事实标为不适用；其余 19 条今日读数为 PASS。
       </p>
       <Table head={['编号', '断言', '结果']} rows={ZH_CHECKS} />
 
@@ -288,9 +288,9 @@ function EnBody() {
         Everything else does the protocol&apos;s work, in two classes. Distributor-signed: <span className="font-mono text-xs">record_launch</span> (launch counter) and <span className="font-mono text-xs">auto_add_liquidity</span> (top-up). Dividend authority is initialised atomically with config. Permissionless: fee splitting, buyback-burn, curve/pool fee claims, dividend claims, dev tranche release, ops withdrawal. Every destination is pinned by <span className="font-mono text-xs">config</span> and <span className="font-mono text-xs">seeds</span> — a caller can execute, never redirect. Dividends are Merkle-proof claims, once per round per address, and opening a round (<span className="font-mono text-xs">post_dividend_root</span>) still requires <span className="font-mono text-xs">dividend_auth</span> to sign.
       </p>
 
-      <h2 className="mt-12 text-xl font-bold text-black">3. Devnet On-Chain Regression: 22 / 22 Passed</h2>
+      <h2 className="mt-12 text-xl font-bold text-black">3. Devnet On-Chain Regression: 19 / 22 passed, 3 not applicable pre-migration</h2>
       <p className="mt-3 text-sm leading-7 text-black/70">
-        Read-only assertions — no transactions sent, only account state compared against the design. Anyone can rerun the same script.
+        Read-only assertions — no transactions sent, only account state compared against the design. Rerun on 2026-12-08 (<span className="font-mono text-xs">scripts/audit-22-devnet.mjs</span>, evidence <span className="font-mono text-xs">evidence/audit-22-2026-12-08/run.json</span>): the mother coin has not graduated to DAMM yet, so A04 (migration target pool account), A14 (a non-zero burn counter) and A21 (the locked LP position NFT) are marked not applicable; the other 19 read PASS today.
       </p>
       <Table head={['ID', 'Assertion', 'Result']} rows={EN_CHECKS} />
 
