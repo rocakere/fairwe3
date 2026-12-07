@@ -181,7 +181,7 @@ export default function HomeContent({ lang }: { lang: Lang }) {
   return (
     <div className="flp-dark">
       {/* ============ 已发币动态条 ============ */}
-      <LaunchTicker pools={p?.pools ?? []} lang={lang} net={network.id} />
+      <LaunchTicker pools={p?.pools ?? []} lang={lang} />
 
       {/* ============ HERO ============ */}
       <section className="relative overflow-hidden pb-12 pt-9 md:pb-16 md:pt-12">

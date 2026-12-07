@@ -1,5 +1,4 @@
 'use client';
-import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { fmtUsd } from '@/lib/usd';
 import { pathFor, type Lang } from '@/lib/i18n';
@@ -15,66 +14,21 @@ export type TickerPool = {
   priceUsd: number | null;
 };
 
-/** 一次最多给几个池子算涨跌幅：每个都要扫一次链上成交，池子多时全算会把首页拖慢。 */
-const MAX_CHG = 16;
-/** 并发上限：服务端 /api/candles 一次要扫链，别一口气全打过去。 */
-const CONCURRENCY = 4;
-
 /**
- * 首页顶部"已发币"动态条：符号 · 现价 · 24h 涨跌幅（绿涨红跌）。
- * 涨跌幅由 /api/candles 的 1h 线取最近 24h 窗口的首开 vs 末收现算，拿不到就显示 —，不编数。
+ * 首页顶部"已发币"动态条：符号 · 现价。
+ * 价格全部来自 /api/pools 的现成字段，不再为涨跌幅单独扫链——
+ * 原来那条 /api/candles 每个池要拉 100 笔交易，只为算出一个百分比，已下线。
  */
 export default function LaunchTicker({
   pools,
   lang,
-  net,
 }: {
   pools: TickerPool[];
   lang: Lang;
-  net: string;
 }) {
-  const [chg, setChg] = useState<Record<string, number | null>>({});
-
-  useEffect(() => {
-    let dead = false;
-    const list = pools.slice(0, MAX_CHG);
-    const since = Math.floor(Date.now() / 1000) - 86400;
-
-    const one = async (p: TickerPool) => {
-      const pool = p.isMigrated && p.dammPool ? p.dammPool : p.pool;
-      let v: number | null = null;
-      try {
-        const r = await fetch(`/api/candles?pool=${pool}&mint=${p.mint}&interval=1h&net=${net}`);
-        const j = await r.json();
-        const cs = (j.candles ?? []).filter((k: { time: number }) => k.time >= since);
-        if (cs.length >= 2) {
-          const o = cs[0].open;
-          const c = cs[cs.length - 1].close;
-          v = o > 0 ? ((c - o) / o) * 100 : null;
-        }
-      } catch {
-        v = null;
-      }
-      // 逐个回填，先算出来的先亮，不用等全部算完
-      if (!dead) setChg((prev) => ({ ...prev, [p.pool]: v }));
-    };
-
-    (async () => {
-      for (let i = 0; i < list.length; i += CONCURRENCY) {
-        await Promise.all(list.slice(i, i + CONCURRENCY).map(one));
-      }
-    })();
-
-    return () => {
-      dead = true;
-    };
-  }, [pools, net]);
-
   const label = lang === 'en' ? 'LAUNCHED' : '已发币';
 
   const chip = (p: TickerPool) => {
-    const c = chg[p.pool];
-    const up = (c ?? 0) >= 0;
     const sym = p.symbol && p.symbol !== '—' ? p.symbol : p.name && p.name !== '—' ? p.name : p.mint.slice(0, 4);
     return (
       <Link
@@ -91,11 +45,6 @@ export default function LaunchTicker({
               : lang === 'en'
                 ? 'no trades'
                 : '未开盘'}
-        </span>
-        <span
-          className={`font-semibold tabular-nums ${c == null ? 'text-white/30' : up ? 'text-[#14F195]' : 'text-[#FF5C7A]'}`}
-        >
-          {c == null ? '—' : `${up ? '+' : ''}${c.toFixed(2)}%`}
         </span>
       </Link>
     );

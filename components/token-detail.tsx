@@ -40,7 +40,7 @@ export default function TokenDetail({ mint, lang }: { mint: string; lang: Lang }
   const load = useCallback(() => {
     fetch(`/api/pools?net=${network.id}`).then((r) => r.json()).then(setData).catch(() => setData(null));
   }, [network.id]);
-  useEffect(() => { load(); const id = window.setInterval(load, 45_000); return () => window.clearInterval(id); }, [load]);
+  useEffect(() => { load(); const id = window.setInterval(load, 120_000); return () => window.clearInterval(id); }, [load]);
 
   useEffect(() => {
     connection.getParsedAccountInfo(new PublicKey(mint)).then((r) => {

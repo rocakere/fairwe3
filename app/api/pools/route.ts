@@ -17,16 +17,16 @@ const CP_AMM_PROGRAM_ID = new PublicKey('cpamdpZCGKUy5JxQXB4dcpGPiikHawvSWAd6mEn
 const CP_AMM_POOL_SIZE = 1112;
 const CP_AMM_TOKEN_A_MINT_OFFSET = 168;
 
-/** 进程内缓存 60 秒：边缘缓存没命中的那些请求靠它兜住。 */
-const CACHE_TTL_MS = 60_000;
-/** 过期后 5 分钟内仍然先吐旧数据、后台再刷，避免用户等一次全量扫描。 */
-const STALE_TTL_MS = 300_000;
+/** 进程内缓存 5 分钟：边缘缓存没命中的那些请求靠它兜住。 */
+const CACHE_TTL_MS = 300_000;
+/** 过期后 15 分钟内仍然先吐旧数据、后台再刷，避免用户等一次全量扫描。 */
+const STALE_TTL_MS = 900_000;
 /** 元数据抓取的总预算：超时就先空着，下一轮刷新再补，绝不把路由拖到超时。 */
 const META_BUDGET_MS = 6_000;
 /** 抓失败的 mint 10 分钟内不再重试，防止死链每轮都拖慢刷新。 */
 const META_MISS_TTL_MS = 600_000;
 
-const CACHE_HEADER = 'public, s-maxage=60, stale-while-revalidate=300';
+const CACHE_HEADER = 'public, s-maxage=300, stale-while-revalidate=600';
 const NO_STORE = 'no-store';
 
 const EMPTY_META: TokenMeta = { name: '', symbol: '', image: '', website: '', twitter: '', telegram: '' };
