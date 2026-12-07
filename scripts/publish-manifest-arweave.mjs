@@ -28,16 +28,17 @@ const ANCHORS = {
     mother_mint: '5nKKvSCyDpjKanz9RwpmCZxzo7rVez4x9MeD2yit9ZEd',
     config_pda: 'DCrcwig7pCZ4rfXjiZGkk13Z9b1X2Ke7TtuEZBkxG7nc',
     stats_pda: '5sWRLAoBSg8CmrtRCfV4ehXXSWvtiu8zDKJRrLALD4dX',
-    executable_hash: 'd548f4c8c26dce9b8064b57d0b20b3a67270eda711194674db86ad219755c729',
-    build_sha256: '43ff42ecae781bded57d415e63cc7b3d39dcbace3ef0478612a9f5bb97f892e6',
-    source_commit: '79b4ba6',
-    source_private_commit: '03285bc',
-    // world-5 is a first deploy, not an upgrade: there is no upgrade tx.
-    // verify_pda/verify_tx carry the on-chain verification record minted 2026-12-07.
+    executable_hash: '417cc63cf130cc1ce3d79063497642bda5cbdc9f394277ee8b1adaeff24b9afc',
+    build_sha256: '232b6c2a80bd32cf5accff5691f3623075fdd357457598af676e221878cc9094',
+    build_size_bytes: 542248,
+    source_commit: '66eff0d',
+    source_private_commit: '79a1d1f',
+    // world-5 was deployed at slot 530381576 and then upgraded at the same ID to the
+    // rent-live bytes (slot 530500968). verify_pda/verify_tx carry the on-chain record.
     verify_pda: '3XmTi8ve3GS6TC1GCSLNNUDQ6DVhM24m1hQ7PmAt2PKU',
-    verify_tx: '1j3nMNysgTGHjbgCcbg3ijTVCcFm1nkQ2vW9369p2LAzBfr7oPyPSmVK6WT1wjoUtVyaM4UygAoA7X2DQ2Afnbc',
-    upgrade_tx: 'none: initial deploy at slot 530381576, no upgrade instruction exists',
-    status: 'world-5-devnet-verified',
+    verify_tx: '5pUDyw9w5eci85ou8fGrJZEsEwgwis6A8XUET5FoAXpwzDhZ4zB6gJa41mEmKJ35GmYSt8pk1fQyYpMokiJ8BdMC',
+    upgrade_tx: '2i28pLpE5g8oZftCyX7bSZqSNWoQyi8XUrFEwwzPrCVctdrWoJp9LAazjvrGvvbrrpxjVCNMyw2vP8p61X55y4MN',
+    status: 'world-5-devnet-verified-rent-live',
   },
   // mainnet: fill at launch (program/mint/pdas/hash/commit/verify pda), then re-run this script.
   mainnet: null,

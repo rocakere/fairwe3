@@ -157,19 +157,19 @@ function ZhBody() {
         冻结算源后用 solana-verify 的确定性 Docker 镜像重建，再把重建产物升级上链，最后比对<strong>链上字节</strong>与<strong>构建产物</strong>的哈希——两者一致才算绿标。这一条专门用来排除“开源只是营销”的质疑：不是挂个仓库，而是字节级对上。
       </p>
       <div className="mt-4 space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs leading-6 text-emerald-900">
-        <div><span className="font-semibold">源码 commit</span>　<span className="font-mono">79b4ba6</span>（五号世界：fair_pool 预派生 + 曲线费临时 WSOL ATA 幂等重建，program id 切 481b8pBn）</div>
-        <div><span className="font-semibold">构建镜像</span>　solanafoundation/solana-verifiable-build（Solana v4.2.0，<span className="font-mono">--arch v3</span>；devnet agave 4.4.2 已禁 SBPF v0 部署）</div>
-        <div><span className="font-semibold">构建产物</span>　539,688 B · sha256 <span className="font-mono break-all">43ff42ecae781bded57d415e63cc7b3d39dcbace3ef0478612a9f5bb97f892e6</span></div>
-        <div><span className="font-semibold">链上 program hash</span>　<span className="font-mono break-all">d548f4c8c26dce9b8064b57d0b20b3a67270eda711194674db86ad219755c729</span></div>
-        <div><span className="font-semibold">结论</span>　构建产物 hash = 链上 program hash → <span className="font-semibold">比对通过</span>；本轮是五号世界（2026-12-07 devnet 重建）首发，链上跑了 bootstrap 9 条断言（母/子 DBC 参数、leftoverReceiver、pool creator、<span className="font-mono">Config.dammMigrationConfig</span>、<span className="font-mono">fair_pool</span> 预派生）全 PASS；四段回归（曲线期 / 子币迁移池费 / 母币全链路）在同一份 Docker 字节上全绿</div>
+        <div><span className="font-semibold">源码 commit</span>　<span className="font-mono">66eff0d</span>（五号世界同 ID 升级：租金下限改为每次读 Rent sysvar，删掉两处过期写死常量 890,880 / 2,039,280；其余逻辑与 79b4ba6 一致）</div>
+        <div><span className="font-semibold">构建镜像</span>　solanafoundation/solana-verifiable-build（Solana v4.2.0，SBPF v3；devnet agave 4.4.2 已禁 SBPF v0 部署）</div>
+        <div><span className="font-semibold">构建产物</span>　542,248 B · sha256 <span className="font-mono break-all">232b6c2a80bd32cf5accff5691f3623075fdd357457598af676e221878cc9094</span></div>
+        <div><span className="font-semibold">链上 program hash</span>　<span className="font-mono break-all">417cc63cf130cc1ce3d79063497642bda5cbdc9f394277ee8b1adaeff24b9afc</span></div>
+        <div><span className="font-semibold">结论</span>　构建产物 hash = 链上 program hash → <span className="font-semibold">比对通过</span>；本轮把 66eff0d 的源码在 4.2.0 镜像里整仓重建，重建出的 hash 与链上字节一致。升级本身是五号世界同 ID 替换字节（program id / config / stats / 各金库 / DBC 与 DAMM config 全未变），升级后四条领费路径、分账与本地验证器四段回归在同一份 Docker 字节上重跑全绿</div>
         <div><span className="font-semibold">部署交易</span>　<span className="font-mono text-[11px] break-all">5MQrg41Q5xAYoNTJ5mo3AkFYkAbKvnkLV9Q39jDa8LtxxHLB76AF3e2ML6LVznakUR1wuhdqFb5xjWWswAKeodzB</span>（slot 530381576，五号世界首次部署）</div>
-        <div><span className="font-semibold">升级交易</span>　<span className="font-mono text-[11px] break-all">—</span>（五号世界首次部署即最终产物，无升级）</div>
-        <div><span className="font-semibold">链上验证记录</span>　PDA <span className="font-mono break-all">GxtMby7rLeAEgcj7LUU8pPad4tqhZGU5EjgnXHn3VJe3</span>（已写入 repo + commit + 部署 slot，任何人可读；本轮更新 tx <span className="font-mono text-[11px] break-all">24zift2YjXG5UuarnxTzwhjiWTkscMHXCwMxTq1KveQAWzCvKQaY7RSD9zhNxV82R45qC8Uoyh3Fwc2SxqhpseaT</span>）</div>
+        <div><span className="font-semibold">升级交易</span>　<span className="font-mono text-[11px] break-all">2i28pLpE5g8oZftCyX7bSZqSNWoQyi8XUrFEwwzPrCVctdrWoJp9LAazjvrGvvbrrpxjVCNMyw2vP8p61X55y4MN</span>（slot 530500968，同 ID 升级到上表这份字节）</div>
+        <div><span className="font-semibold">链上验证记录</span>　PDA <span className="font-mono break-all">3XmTi8ve3GS6TC1GCSLNNUDQ6DVhM24m1hQ7PmAt2PKU</span>（写入 repo + commit 66eff0d + 部署 slot 530500968 + <span className="font-mono">--library-name flp_treasury</span>；记录里未存 arch 参数，链上字节本身是 SBPF v3。本轮更新 tx <span className="font-mono text-[11px] break-all">5pUDyw9w5eci85ou8fGrJZEsEwgwis6A8XUET5FoAXpwzDhZ4zB6gJa41mEmKJ35GmYSt8pk1fQyYpMokiJ8BdMC</span>）</div>
       </div>
       <div className="mt-3 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
         <div className="font-mono break-all">solana-verify get-executable-hash target/deploy/flp_treasury.so</div>
         <div className="font-mono break-all">solana-verify get-program-hash -u devnet 481b8pBn…M69PY</div>
-        <div className="font-mono break-all">solana-verify verify-from-repo --arch v3 --commit-hash 79b4ba6 --library-name flp_treasury --program-id 481b8pBn…M69PY https://github.com/rocakere/flp-treasury-public</div>
+        <div className="font-mono break-all">solana-verify verify-from-repo --arch v3 --commit-hash 66eff0d --library-name flp_treasury --program-id 481b8pBn…M69PY https://github.com/rocakere/flp-treasury-public</div>
       </div>
       <p className="mt-3 text-xs leading-6 text-black/50">
         说明：devnet 的 upgrade authority 仍是团队热钥，所以 devnet 证明的是“字节可复现”，不等于“权限已放弃”。solana-verify 的远程 worker 目前只接主网，devnet 因此走“本地确定性重建 + 链上字节比对 + 链上验证 PDA”三件套；主网会跑 remote job 并公布结果。主网顺序固定：同 ID 部署 → 跑绿标 → 烧 upgrade authority 为 none，届时再补 Solscan 截图。
@@ -189,7 +189,7 @@ function ZhBody() {
       <h2 className="mt-12 text-xl font-bold text-black">六、如何自证</h2>
       <div className="mt-4 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
         <div className="font-mono">solana program show 481b8pB…M69PY　# 主网烧权后应显示 Authority: none</div>
-        <div className="font-mono">solana-verify get-program-hash -u devnet 481b8pBn…M69PY　# 应为 d548f4c8…</div>
+        <div className="font-mono">solana-verify get-program-hash -u devnet 481b8pBn…M69PY　# 应为 417cc63c…</div>
         <div className="font-mono">grep -c &quot;    pub fn &quot; programs/flp-treasury/src/lib.rs　# 预期：25</div>
         <div className="font-mono">grep -n &quot;require_keys_eq!(&quot; programs/flp-treasury/src/lib.rs　# 每个 set_* 都由 require_keys_eq! 卡签名</div>
       </div>
@@ -197,18 +197,18 @@ function ZhBody() {
       <h2 className="mt-12 text-xl font-bold text-black">七、带外锚（数据链锚定 manifest）</h2>
       <div className="mt-4 space-y-3 text-sm leading-7 text-black/70">
         <p>
-          官网与 DNS 都可能被劫持，但这份经 Irys 数据链锚定的 manifest 不可篡改。签名前请把钱包弹窗里的程序 ID 与 manifest 中的
+          官网与 DNS 都可能被劫持，但这份直传 Arweave L1 落块的 manifest 不可篡改。签名前请把钱包弹窗里的程序 ID 与 manifest 中的
           <span className="font-mono"> program_id </span>核对；不一致就停止签名。
         </p>
         <div className="space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
           <div>
             锚定地址（主网关）：
-            <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/2Cxb1M6tXhtkrORt06UuffZjZ6-_yC7OBkpOR7wf-9I" target="_blank" rel="noopener noreferrer">
-              https://arweave.net/2Cxb1M6tXhtkrORt06UuffZjZ6-_yC7OBkpOR7wf-9I
+            <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/d6BwyEznwP_XQrY4_n7Nca5K7-nlDDn_S5jpkqEWXTI" target="_blank" rel="noopener noreferrer">
+              https://arweave.net/d6BwyEznwP_XQrY4_n7Nca5K7-nlDDn_S5jpkqEWXTI
             </a>
           </div>
-          <div>manifest sha256：<span className="break-all font-mono">6b458bf700003973448e21737c77568ca21cccaa1ed2b1767568517323571ea0</span></div>
-          <div>当前锚定网络：devnet（含 program / mint / config / stats / 构建哈希 / commit / verify PDA）。主网 manifest 在主网发射时以同一脚本重新发布，本页同步更新。</div>
+          <div>manifest sha256：<span className="break-all font-mono">5d9322d37676ba166d88144400e67c3e767ea1ab768dbfe2ef1cf94aa911f476</span></div>
+          <div>当前锚定网络：devnet（含 program / mint / config / stats / 构建哈希 / commit / verify PDA / 升级交易）。主网 manifest 在主网发射时以同一脚本重新发布，本页同步更新。</div>
         </div>
         <p>
           另有代码层防线：页面每次加载都由 PROGRAM_ID 现场推导 config/stats PDA，与配置值及链上 owner 比对；任何不一致会全站红条并停止一切签名交互。
@@ -299,19 +299,19 @@ function EnBody() {
         Freeze the source, rebuild it in solana-verify&apos;s deterministic Docker image, upgrade the chain program to <em>that</em> artifact, then compare the <strong>on-chain bytes</strong> with the <strong>build output</strong>. Only an exact byte match counts. This is the direct answer to &quot;open source as marketing&quot;: not a repo link, a byte-level match.
       </p>
       <div className="mt-4 space-y-2 rounded-xl border border-emerald-200 bg-emerald-50 p-4 text-xs leading-6 text-emerald-900">
-        <div><span className="font-semibold">Source commit</span>　<span className="font-mono">79b4ba6</span> (world 5: pre-derived <span className="font-mono">fair_pool</span> check + idempotent temp WSOL ATA on curve-fee claim; program id switched to 481b8pBn)</div>
-        <div><span className="font-semibold">Build image</span>　solanafoundation/solana-verifiable-build (Solana v4.2.0, <span className="font-mono">--arch v3</span>; devnet agave 4.4.2 rejects SBPF v0 deployments)</div>
-        <div><span className="font-semibold">Build artifact</span>　539,688 B · sha256 <span className="font-mono break-all">43ff42ecae781bded57d415e63cc7b3d39dcbace3ef0478612a9f5bb97f892e6</span></div>
-        <div><span className="font-semibold">On-chain program hash</span>　<span className="font-mono break-all">d548f4c8c26dce9b8064b57d0b20b3a67270eda711194674db86ad219755c729</span></div>
-        <div><span className="font-semibold">Result</span>　build hash = on-chain hash → <span className="font-semibold">match</span>; this is the world-5 first deploy (devnet rebuilt 2026-12-07), where the on-chain bootstrap ran 9 assertions (mother/child DBC params, leftoverReceiver, pool creator, <span className="font-mono">Config.dammMigrationConfig</span>, pre-derived <span className="font-mono">fair_pool</span>) and all passed; all four regression segments ran green against the identical Docker bytecode</div>
+        <div><span className="font-semibold">Source commit</span>　<span className="font-mono">66eff0d</span> (world 5, same-ID upgrade: rent floors now read live from the Rent sysvar, the two stale constants 890,880 / 2,039,280 are gone; everything else matches 79b4ba6)</div>
+        <div><span className="font-semibold">Build image</span>　solanafoundation/solana-verifiable-build (Solana v4.2.0, SBPF v3; devnet agave 4.4.2 rejects SBPF v0 deployments)</div>
+        <div><span className="font-semibold">Build artifact</span>　542,248 B · sha256 <span className="font-mono break-all">232b6c2a80bd32cf5accff5691f3623075fdd357457598af676e221878cc9094</span></div>
+        <div><span className="font-semibold">On-chain program hash</span>　<span className="font-mono break-all">417cc63cf130cc1ce3d79063497642bda5cbdc9f394277ee8b1adaeff24b9afc</span></div>
+        <div><span className="font-semibold">Result</span>　build hash = on-chain hash → <span className="font-semibold">match</span>; the full 66eff0d repo was rebuilt in the 4.2.0 image this round and reproduced exactly the deployed bytecode. The upgrade replaced bytes at the same program ID (program id / config / stats / all vaults / DBC and DAMM configs unchanged); all four fee paths, the split legs and the four local-validator regression segments were re-run green on the same Docker bytecode</div>
         <div><span className="font-semibold">Deploy tx</span>　<span className="font-mono text-[11px] break-all">5MQrg41Q5xAYoNTJ5mo3AkFYkAbKvnkLV9Q39jDa8LtxxHLB76AF3e2ML6LVznakUR1wuhdqFb5xjWWswAKeodzB</span> (slot 530381576, world-5 first deploy)</div>
-        <div><span className="font-semibold">Upgrade tx</span>　<span className="font-mono text-[11px] break-all">—</span> (world-5 首次部署即最终产物，无升级)</div>
-        <div><span className="font-semibold">On-chain record</span>　verify PDA <span className="font-mono break-all">GxtMby7rLeAEgcj7LUU8pPad4tqhZGU5EjgnXHn3VJe3</span> (repo + commit + deployed slot, readable by anyone; refreshed this round by tx <span className="font-mono text-[11px] break-all">24zift2YjXG5UuarnxTzwhjiWTkscMHXCwMxTq1KveQAWzCvKQaY7RSD9zhNxV82R45qC8Uoyh3Fwc2SxqhpseaT</span>)</div>
+        <div><span className="font-semibold">Upgrade tx</span>　<span className="font-mono text-[11px] break-all">2i28pLpE5g8oZftCyX7bSZqSNWoQyi8XUrFEwwzPrCVctdrWoJp9LAazjvrGvvbrrpxjVCNMyw2vP8p61X55y4MN</span> (slot 530500968, same-ID upgrade to the bytes above)</div>
+        <div><span className="font-semibold">On-chain record</span>　verify PDA <span className="font-mono break-all">3XmTi8ve3GS6TC1GCSLNNUDQ6DVhM24m1hQ7PmAt2PKU</span> (repo + commit 66eff0d + deployed slot 530500968 + <span className="font-mono">--library-name flp_treasury</span>; the arch flag is not stored in this record — the bytes themselves are SBPF v3; refreshed by tx <span className="font-mono text-[11px] break-all">5pUDyw9w5eci85ou8fGrJZEsEwgwis6A8XUET5FoAXpwzDhZ4zB6gJa41mEmKJ35GmYSt8pk1fQyYpMokiJ8BdMC</span>)</div>
       </div>
       <div className="mt-3 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
         <div className="font-mono break-all">solana-verify get-executable-hash target/deploy/flp_treasury.so</div>
         <div className="font-mono break-all">solana-verify get-program-hash -u devnet 481b8pBn…M69PY</div>
-        <div className="font-mono break-all">solana-verify verify-from-repo --arch v3 --commit-hash 79b4ba6 --library-name flp_treasury --program-id 481b8pBn…M69PY https://github.com/rocakere/flp-treasury-public</div>
+        <div className="font-mono break-all">solana-verify verify-from-repo --arch v3 --commit-hash 66eff0d --library-name flp_treasury --program-id 481b8pBn…M69PY https://github.com/rocakere/flp-treasury-public</div>
       </div>
       <p className="mt-3 text-xs leading-6 text-black/50">
         Note: the Devnet upgrade authority is still a team hot key, so Devnet proves <em>byte reproducibility</em>, not <em>renounced authority</em>. solana-verify&apos;s remote worker currently accepts mainnet only, so Devnet uses three pieces: local deterministic rebuild + on-chain byte comparison + an on-chain verify PDA. Mainnet will run the remote job and publish the result. Mainnet order is fixed: deploy at the same ID → run the green check → burn the upgrade authority to <code>none</code>, with a Solscan screenshot attached here.
@@ -331,7 +331,7 @@ function EnBody() {
       <h2 className="mt-12 text-xl font-bold text-black">6. Verify It Yourself</h2>
       <div className="mt-4 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
         <div className="font-mono">solana program show 481b8pB…M69PY　# Authority: none after mainnet renounce</div>
-        <div className="font-mono">solana-verify get-program-hash -u devnet 481b8pBn…M69PY　# expect d548f4c8…</div>
+        <div className="font-mono">solana-verify get-program-hash -u devnet 481b8pBn…M69PY　# expect 417cc63c…</div>
         <div className="font-mono">grep -c &quot;    pub fn &quot; programs/flp-treasury/src/lib.rs　# expect 25</div>
         <div className="font-mono">grep -n &quot;require_keys_eq!(&quot; programs/flp-treasury/src/lib.rs　# every set_* is signature-gated</div>
       </div>
@@ -339,18 +339,18 @@ function EnBody() {
       <h2 className="mt-12 text-xl font-bold text-black">7. Out-of-Band Anchor (data-chain anchored manifest)</h2>
       <div className="mt-4 space-y-3 text-sm leading-7 text-black/70">
         <p>
-          The website and DNS can both be hijacked; this manifest, anchored via the Irys data chain, cannot be altered. Before signing, compare the program ID in your wallet popup with
+          The website and DNS can both be hijacked; this manifest, pinned directly to Arweave L1, cannot be altered. Before signing, compare the program ID in your wallet popup with
           <span className="font-mono"> program_id </span>in the manifest; stop if they differ.
         </p>
         <div className="space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
           <div>
             Anchor URL (primary gateway):{' '}
-            <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/2Cxb1M6tXhtkrORt06UuffZjZ6-_yC7OBkpOR7wf-9I" target="_blank" rel="noopener noreferrer">
-              https://arweave.net/2Cxb1M6tXhtkrORt06UuffZjZ6-_yC7OBkpOR7wf-9I
+            <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/d6BwyEznwP_XQrY4_n7Nca5K7-nlDDn_S5jpkqEWXTI" target="_blank" rel="noopener noreferrer">
+              https://arweave.net/d6BwyEznwP_XQrY4_n7Nca5K7-nlDDn_S5jpkqEWXTI
             </a>
           </div>
-          <div>manifest sha256: <span className="break-all font-mono">6b458bf700003973448e21737c77568ca21cccaa1ed2b1767568517323571ea0</span></div>
-          <div>Anchored network today: devnet (program / mint / config / stats / build hash / commit / verify PDA). The mainnet manifest is republished with the same script at mainnet launch; this page updates accordingly.</div>
+          <div>manifest sha256: <span className="break-all font-mono">5d9322d37676ba166d88144400e67c3e767ea1ab768dbfe2ef1cf94aa911f476</span></div>
+          <div>Anchored network today: devnet (program / mint / config / stats / build hash / commit / verify PDA / upgrade tx). The mainnet manifest is republished with the same script at mainnet launch; this page updates accordingly.</div>
         </div>
         <p>
           A code-layer guard runs on every page load: config/stats PDAs are derived on the fly from PROGRAM_ID and compared against the configured values and the on-chain owner; any mismatch shows a site-wide red banner and disables all signing.
