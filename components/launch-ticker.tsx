@@ -6,8 +6,6 @@ import { pathFor, type Lang } from '@/lib/i18n';
 export type TickerPool = {
   mint: string;
   pool: string;
-  dammPool: string;
-  isMigrated: boolean;
   name: string;
   symbol: string;
   priceSol: number;
