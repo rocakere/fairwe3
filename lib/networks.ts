@@ -35,26 +35,22 @@ export const NETWORKS: Record<NetworkId, NetworkInfo> = {
     id: 'devnet',
     label: 'Devnet',
     rpc: process.env.SOLANA_RPC_DEVNET || '',
-    // Devnet 已重置为全新程序 ID（2026-12-06，四号 9CV11M），与 localnet 不再同套；写成兜底值，
-    // 避免 Vercel 变量没生效时页面误判"该网络还没部署合约"而拦住发射。
+    // Devnet 已切到五号世界（2026-12-07，481b8pBn）；旧四号 9CV11Mup 已 close，不要再用。
     programId:
       process.env.NEXT_PUBLIC_PROGRAM_ID_DEVNET ||
-      '9CV11MupjwxtFfgm5tF47XR85eBRoceBSJvTFSeXEy5j',
+      '481b8pBnm5wf3Zsku11LFW7SeSw5dnigE5oFYjMv69PY',
     statsPda:
       process.env.NEXT_PUBLIC_STATS_DEVNET ||
-      'EErkZ9CGffZ3t9YUoTVm18diWYgZBhR13WS2ZT7HyeVs',
-    // Devnet 的曲线参数表是公开信息，写成兜底值可以避免"变量没配好就发不出曲线池"这个坑。
-    // 四号世界锁版：子币 70/30/0、阈值 400 SOL；该 config 即合约 launch_dbc_config，
-    // bind_token_curve 强制校验，前端建池必须用它（base58 大小写敏感）。
+      '5sWRLAoBSg8CmrtRCfV4ehXXSWvtiu8zDKJRrLALD4dX',
+    // 五号世界锁版：子币 70/30/0、阈值 400 SOL。两张表母子分离：
+    // dbcConfig 是子币（contract launch_dbc_config，bind_token_curve 强校验）；
+    // motherDbcConfig 是母币 FAIR 专用表。
     dbcConfig:
       process.env.NEXT_PUBLIC_DBC_CONFIG_DEVNET ||
-      process.env.NEXT_PUBLIC_DBC_CONFIG ||
-      '8sac74fsZ8P5aW3893noCdubbvyfrwftTBt13xWxg3zt',
+      'G11CkkSzLYWDCdcwDUyfcUYHLKShciCdTms46t4W44bz',
     motherDbcConfig:
       process.env.NEXT_PUBLIC_DBC_MOTHER_CONFIG_DEVNET ||
-      process.env.NEXT_PUBLIC_DBC_CONFIG_DEVNET ||
-      process.env.NEXT_PUBLIC_DBC_CONFIG ||
-      '7xbMSVc89w216pmn5h9cyfgEnVRBzuWoiVQm6j4MkKHq',
+      'Hrmv2rkczo9DQWqfujAxFfH5UCxcyfwdbTA1JF4uGpQ8',
   },
   mainnet: {
     id: 'mainnet',
