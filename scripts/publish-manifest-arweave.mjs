@@ -21,18 +21,23 @@ if (!keyPath) {
 }
 const secret = Uint8Array.from(JSON.parse(fs.readFileSync(keyPath, 'utf8')));
 
-// ---- anchor constants (devnet, B-1 batch verified green 2026-12-04, SBPF v3 / --arch v3) ----
+// ---- anchor constants (devnet, world-5 verified green 2026-12-07, SBPF v3 / --arch v3) ----
 const ANCHORS = {
   devnet: {
-    program_id: 'CcCALrx4pQTRBLAjssUXYrDV65qiyU7kZFLyJm7HGkdC',
-    mother_mint: '4ynTn4fRqUvi6b3ZQTmToQfWGSXhNUoWmsjrheHKdcz7',
-    config_pda: 'B2odaJdum7Nx9P4myUKykeXzegtzZxwFvuhG8krN91N2',
-    stats_pda: '3NH4AGNRYFFM2gXifrujSRU51Sm9NywPDMqwJCGRrLja',
-    executable_hash: '849ab51e682abe5f264d125d79543fb7d6f85522e34b325a87f75983e2132d67',
-    build_sha256: '7A58B2BA73DF183124E81CED72831CC1B178F2D1659748066A371E884DAA366E',
-    source_commit: 'c960554',
-    verify_pda: '1k1uxK5yG7cRFPCstJyxyX7oBJqVZ99Gb6SUpamujtD',
-    upgrade_tx: '5i8sg1CiSdZEhAkmwPBQ7BSZKrEd6X8r1d3FXCrswo7spCrV7L6pvoGP7PGMPvyNRodwfJYEx7ne4StLwK1ygfjJ',
+    program_id: '481b8pBnm5wf3Zsku11LFW7SeSw5dnigE5oFYjMv69PY',
+    mother_mint: '5nKKvSCyDpjKanz9RwpmCZxzo7rVez4x9MeD2yit9ZEd',
+    config_pda: 'DCrcwig7pCZ4rfXjiZGkk13Z9b1X2Ke7TtuEZBkxG7nc',
+    stats_pda: '5sWRLAoBSg8CmrtRCfV4ehXXSWvtiu8zDKJRrLALD4dX',
+    executable_hash: 'd548f4c8c26dce9b8064b57d0b20b3a67270eda711194674db86ad219755c729',
+    build_sha256: '43ff42ecae781bded57d415e63cc7b3d39dcbace3ef0478612a9f5bb97f892e6',
+    source_commit: '79b4ba6',
+    source_private_commit: '03285bc',
+    // world-5 is a first deploy, not an upgrade: there is no upgrade tx.
+    // verify_pda/verify_tx carry the on-chain verification record minted 2026-12-07.
+    verify_pda: '3XmTi8ve3GS6TC1GCSLNNUDQ6DVhM24m1hQ7PmAt2PKU',
+    verify_tx: '1j3nMNysgTGHjbgCcbg3ijTVCcFm1nkQ2vW9369p2LAzBfr7oPyPSmVK6WT1wjoUtVyaM4UygAoA7X2DQ2Afnbc',
+    upgrade_tx: 'none: initial deploy at slot 530381576, no upgrade instruction exists',
+    status: 'world-5-devnet-verified',
   },
   // mainnet: fill at launch (program/mint/pdas/hash/commit/verify pda), then re-run this script.
   mainnet: null,
@@ -62,13 +67,13 @@ const manifest = {
   source_repo: 'https://github.com/rocakere/flp-treasury-public',
   site_repo: 'https://github.com/rocakere/flp-backers',
   published_at: new Date().toISOString(),
-  usage: 'Before signing, compare the program ID shown in your wallet popup with program_id in this manifest. This document is anchored directly on Arweave L1 (mined, permanent) and cannot be altered; if the website or DNS is ever compromised, this anchor remains the source of truth.',
+  usage: 'Before signing, compare the program ID shown in your wallet popup with program_id in this manifest. This file describes the world-5 devnet program (deployed slot 530381576). Reproducibility chain: lib.rs sha256 65d0f77c… is byte-identical in the public repo (79b4ba6) and the private repo (03285bc); solana-verify build under container solana-verifiable-build:4.2.0 produced build_sha256 43ff42ec… twice independently, and the on-chain executable hash equals executable_hash d548f4c8… (check with `solana-verify get-program-hash -u devnet 481b8pBnm5wf3Zsku11LFW7SeSw5dnigE5oFYjMv69PY`). verify_pda holds the on-chain verification record whose git url, commit 79b4ba6, --library-name flp_treasury and --arch v3 all match; verify_tx is the transaction that uploaded it. The public remote build worker only serves mainnet, so on devnet the build reproduction is proven by the two independent Docker builds above rather than by a worker signature. upgrade_tx records that no upgrade exists: world-5 is an initial deploy, not an upgrade. This document is anchored on Arweave and cannot be altered; if the website or DNS is ever compromised, this anchor remains the source of truth.',
 };
 const bytes = Buffer.from(JSON.stringify(manifest, null, 2) + '\n', 'utf8');
 const sha = crypto.createHash('sha256').update(bytes).digest('hex');
 
 const irys = new NodeIrys({
-  url: 'https://uploader.irys.xyz',
+  url: process.env.IRYS_URL || 'https://uploader.irys.xyz',
   token: 'solana',
   key: secret,
   config: { providerUrl: (process.env.SOLANA_RPC_MAINNET || process.env.RPC || '') },

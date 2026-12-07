@@ -3,7 +3,7 @@
   "project": "FAIR (flp-treasury) fair-launch protocol",
   "domain": "https://fairbackers.com",
   "network": "devnet",
-  "status": "world-5-devnet-verified; arweave re-anchor + verify_pda pending",
+  "status": "world-5-devnet-verified; arweave re-anchor pending",
   "program_id": "481b8pBnm5wf3Zsku11LFW7SeSw5dnigE5oFYjMv69PY",
   "mother_mint": "5nKKvSCyDpjKanz9RwpmCZxzo7rVez4x9MeD2yit9ZEd",
   "config_pda": "DCrcwig7pCZ4rfXjiZGkk13Z9b1X2Ke7TtuEZBkxG7nc",
@@ -16,13 +16,13 @@
   "build_sha256": "43ff42ecae781bded57d415e63cc7b3d39dcbace3ef0478612a9f5bb97f892e6",
   "build_size_bytes": 539688,
   "source_commit": "79b4ba6",
-  "source_private_commit": null,
-  "verify_pda": null,
-  "verify_tx": null,
-  "upgrade_tx": null,
+  "source_private_commit": "03285bc",
+  "verify_pda": "3XmTi8ve3GS6TC1GCSLNNUDQ6DVhM24m1hQ7PmAt2PKU",
+  "verify_tx": "1j3nMNysgTGHjbgCcbg3ijTVCcFm1nkQ2vW9369p2LAzBfr7oPyPSmVK6WT1wjoUtVyaM4UygAoA7X2DQ2Afnbc",
+  "upgrade_tx": "none: initial deploy at slot 530381576, no upgrade instruction exists",
   "logo_arweave": "https://arweave.net/LJNyhU963qib46UmeoPJ_qNZPZWB5RiPC6FJGbvwjeE",
   "source_repo": "https://github.com/rocakere/flp-treasury-public",
   "site_repo": "https://github.com/rocakere/flp-backers",
   "published_at": null,
-  "usage": "Before signing, compare the program ID shown in your wallet popup with program_id in this manifest. Hash and verify fields reflect the world-5 devnet rebuild (solana-verify --arch v3, container 4.2.0). verify_pda / verify_tx / upgrade_tx are intentionally null until the world-5 anchor objects are minted; do not treat them as verified. This copy replaces the world-4 anchor of 2026-12-06 (that program was closed on 2026-12-07)."
+  "usage": "Before signing, compare the program ID shown in your wallet popup with program_id in this manifest. This file describes the world-5 devnet program (deployed slot 530381576). Reproducibility chain: lib.rs sha256 65d0f77c… is byte-identical in the public repo (79b4ba6) and the private repo (03285bc); solana-verify build under container solana-verifiable-build:4.2.0 produced build_sha256 43ff42ec… twice independently, and the on-chain executable hash equals executable_hash d548f4c8… (check with `solana-verify get-program-hash -u devnet 481b8pBnm5wf3Zsku11LFW7SeSw5dnigE5oFYjMv69PY`). verify_pda holds the on-chain verification record whose git url, commit 79b4ba6, --library-name flp_treasury and --arch v3 all match; verify_tx is the transaction that uploaded it. The public remote build worker only serves mainnet, so on devnet the build reproduction is proven by the two independent Docker builds above rather than by a worker signature. upgrade_tx records that no upgrade exists: world-5 is an initial deploy, not an upgrade. This copy replaces the world-4 anchor of 2026-12-06 (that program was closed on 2026-12-07)."
 }

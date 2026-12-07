@@ -188,7 +188,7 @@ function ZhBody() {
 
       <h2 className="mt-12 text-xl font-bold text-black">六、如何自证</h2>
       <div className="mt-4 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
-        <div className="font-mono">solana program show CcCALrx…HGkdC　# 主网烧权后应显示 Authority: none</div>
+        <div className="font-mono">solana program show 481b8pB…M69PY　# 主网烧权后应显示 Authority: none</div>
         <div className="font-mono">solana-verify get-program-hash -u devnet 481b8pBn…M69PY　# 应为 d548f4c8…</div>
         <div className="font-mono">grep -c &quot;    pub fn &quot; programs/flp-treasury/src/lib.rs　# 预期：25</div>
         <div className="font-mono">grep -n &quot;require_keys_eq!(&quot; programs/flp-treasury/src/lib.rs　# 每个 set_* 都由 require_keys_eq! 卡签名</div>
@@ -330,7 +330,7 @@ function EnBody() {
 
       <h2 className="mt-12 text-xl font-bold text-black">6. Verify It Yourself</h2>
       <div className="mt-4 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
-        <div className="font-mono">solana program show CcCALrx…HGkdC　# Authority: none after mainnet renounce</div>
+        <div className="font-mono">solana program show 481b8pB…M69PY　# Authority: none after mainnet renounce</div>
         <div className="font-mono">solana-verify get-program-hash -u devnet 481b8pBn…M69PY　# expect d548f4c8…</div>
         <div className="font-mono">grep -c &quot;    pub fn &quot; programs/flp-treasury/src/lib.rs　# expect 25</div>
         <div className="font-mono">grep -n &quot;require_keys_eq!(&quot; programs/flp-treasury/src/lib.rs　# every set_* is signature-gated</div>
