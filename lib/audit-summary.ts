@@ -7,9 +7,9 @@ export const AUDIT = {
   /** 程序指令数（grep -c "pub fn"） */
   instructions: 25,
   /** 可验证构建产物的 sha256（program .so 的 on-chain hash） */
-  programHash: '849ab51e682abe5f264d125d79543fb7d6f85522e34b325a87f75983e2132d67',
+  programHash: 'd548f4c8c26dce9b8064b57d0b20b3a67270eda711194674db86ad219755c729',
   /** 与上面哈希对应的源码 commit（site 页脚也展示这个值） */
-  sourceCommit: 'c960554',
-  /** Irys 数据链锚点清单（arweave.net 原生 L1 留主网阶段） */
-  manifest: 'https://arweave.net/lf11ewbe9S8Y7dqeTA0W5tpoeWSuYPbHO1w8c3OEB6Y',
+  sourceCommit: '79b4ba6',
+  /** Arweave L1 锚点清单（world-5 manifest，2026-12-07 直传落块） */
+  manifest: 'https://arweave.net/2Cxb1M6tXhtkrORt06UuffZjZ6-_yC7OBkpOR7wf-9I',
 } as const;
