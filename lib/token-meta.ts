@@ -15,7 +15,7 @@ const CACHE_MAX = 500;
 const cache = new Map<string, { at: number; value: TokenMeta | null }>();
 
 /** 从 Token-2022 mint 账户里取出 metadata 的 uri（兜底：在原始字节里正则找 URL）。 */
-function uriFromMint(data: Buffer): string {
+export function uriFromMint(data: Buffer): string {
   const s = data.toString('utf8');
   const m = s.match(/https?:\/\/[^\s"'\x00-\x1f\\]+/);
   return m ? m[0] : '';
@@ -27,7 +27,7 @@ function uriFromMint(data: Buffer): string {
  * 扩展 TLV 从 166 起（type u16, len u16, body）。
  * 18 = MetadataPointer，19 = TokenMetadata；TokenMetadata body = updateAuthority(32) mint(32) name symbol uri（各带 u32 长度前缀）。
  */
-function metadataFromMint(data: Buffer): { name: string; symbol: string; uri: string } {
+export function metadataFromMint(data: Buffer): { name: string; symbol: string; uri: string } {
   const fallback = { name: '', symbol: '', uri: '' };
   try {
     if (data.length < 167 || data[165] !== 1) return { ...fallback, uri: uriFromMint(data) };

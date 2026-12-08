@@ -6,6 +6,7 @@ import { DEFAULT_NETWORK, NETWORKS, isNetworkId, serverRpcFor, type NetworkId, t
 import { getSolUsd } from '@/lib/sol-usd';
 import { fetchMetadata } from '@/lib/safe-metadata-fetch';
 import { getDammPoolMany, getMetaMany, putDammPoolMany, putMetaMany, type TokenMeta } from '@/lib/pool-cache';
+import { metadataFromMint } from '@/lib/token-meta';
 
 
 export const maxDuration = 30;
@@ -107,45 +108,7 @@ async function makeConnection(rpc: string): Promise<Connection> {
 
 const u64 = (b: Buffer, off: number) => Number(b.readBigUInt64LE(off));
 
-/** 从 Token-2022 mint 账户里取出 metadata 的 uri（兜底：在原始字节里正则找 URL）。 */
-function uriFromMint(data: Buffer): string {
-  const s = data.toString('utf8');
-  const m = s.match(/https?:\/\/[^\s"'\x00-\x1f\\]+/);
-  return m ? m[0] : '';
-}
-
-/**
- * Token-2022 的 Metadata 扩展：name / symbol / uri 直接写在 mint 账户里。
- * 布局：82 字节 mint 基础态 → 1 字节 account_type(1=Mint) → 若干 TLV（type u16, len u16, body）。
- * TokenMetadata 的 type = 18，body = updateAuthority(32) mint(32) name symbol uri，三个字符串各带 u32 长度前缀。
- */
-function metadataFromMint(data: Buffer): { name: string; symbol: string; uri: string } {
-  const fallback = { name: '', symbol: '', uri: '' };
-  try {
-    if (data.length < 83 || data[82] !== 1) return { ...fallback, uri: uriFromMint(data) };
-    let off = 83;
-    while (off + 4 <= data.length) {
-      const type = data.readUInt16LE(off);
-      const len = data.readUInt16LE(off + 2);
-      const body = off + 4;
-      if (type === 18 && body + 64 <= data.length) {
-        let p = body + 64; // 跳过 updateAuthority + mint
-        const str = () => {
-          const n = data.readUInt32LE(p);
-          p += 4;
-          const s = data.subarray(p, p + n).toString('utf8').replace(/\0+$/, '');
-          p += n;
-          return s;
-        };
-        return { name: str(), symbol: str(), uri: str() };
-      }
-      off = body + len;
-    }
-  } catch {
-    /* 解析失败就走兜底 */
-  }
-  return { ...fallback, uri: uriFromMint(data) };
-}
+// mint 元数据解析只有一份实现（lib/token-meta.ts），列表与详情页共用，避免两处 offset 漂移。
 
 async function readMeta(uri: string): Promise<TokenMeta> {
   if (!uri) return EMPTY_META;
