@@ -10,9 +10,12 @@ const ALLOWED_HOSTS = new Set([
   "cf-ipfs.com",
 ]);
 
+/** arweave.net 现在会 302 到 `https://<txid>.arweave.net/<txid>`，一级子域名同样是官方网关。 */
+const ARWEAVE_SUBDOMAIN = /^[a-z0-9_-]{1,64}\.arweave\.net$/i;
+
 function allowedHost(hostname: string): boolean {
   const host = hostname.toLowerCase();
-  return ALLOWED_HOSTS.has(host) || host.endsWith(".public.blob.vercel-storage.com");
+  return ALLOWED_HOSTS.has(host) || ARWEAVE_SUBDOMAIN.test(host) || host.endsWith(".public.blob.vercel-storage.com");
 }
 
 function privateIp(ip: string): boolean {
@@ -42,6 +45,29 @@ async function validateUrl(raw: string): Promise<URL> {
   return url;
 }
 
+/** arweave.net 的 302 只在 body 里给跳转目标（有时是 JSON，有时是纯文本），Location 头为空。 */
+async function redirectTarget(response: Response): Promise<string | null> {
+  const header = response.headers.get("location");
+  if (header) return header;
+  let text = "";
+  try {
+    text = await response.text();
+  } catch {
+    return null;
+  }
+  if (text) {
+    try {
+      const j = JSON.parse(text) as { location?: unknown; body?: unknown };
+      if (typeof j.location === "string" && j.location) return j.location;
+      if (typeof j.body === "string") text = j.body;
+    } catch {
+      /* 纯文本，直接在下面正则里捞 */
+    }
+  }
+  const m = text.match(/(?:https?:)?\/\/[a-z0-9_-]{1,64}\.arweave\.net\/\S+/i);
+  return m ? m[0] : null;
+}
+
 /** Fetch only trusted public metadata hosts, validate every redirect and cap the body. */
 export async function fetchMetadata(uri: string, timeoutMs = 3500): Promise<unknown> {
   let current = new URL(uri);
@@ -57,7 +83,7 @@ export async function fetchMetadata(uri: string, timeoutMs = 3500): Promise<unkn
         cache: "no-store",
       });
       if (response.status >= 300 && response.status < 400) {
-        const location = response.headers.get("location");
+        const location = await redirectTarget(response);
         if (!location) throw new Error("metadata redirect has no location");
         current = new URL(location, current);
         continue;
