@@ -35,22 +35,21 @@ export const NETWORKS: Record<NetworkId, NetworkInfo> = {
     id: 'devnet',
     label: 'Devnet',
     rpc: process.env.SOLANA_RPC_DEVNET || '',
-    // Devnet 已切到五号世界（2026-12-07，481b8pBn）；旧四号 9CV11Mup 已 close，不要再用。
+    // Devnet 已切到六号世界（2026-12-09，fairMPLfy）；五号 481b8pBn 及更早的世界全部作废。
     programId:
       process.env.NEXT_PUBLIC_PROGRAM_ID_DEVNET ||
-      '481b8pBnm5wf3Zsku11LFW7SeSw5dnigE5oFYjMv69PY',
-    statsPda:
-      process.env.NEXT_PUBLIC_STATS_DEVNET ||
-      '5sWRLAoBSg8CmrtRCfV4ehXXSWvtiu8zDKJRrLALD4dX',
-    // 五号世界锁版：子币 70/30/0、阈值 400 SOL。两张表母子分离：
-    // dbcConfig 是子币（contract launch_dbc_config，bind_token_curve 强校验）；
-    // motherDbcConfig 是母币 FAIR 专用表。
+      'fairMPLfy3SzF2zXoM326YFg4K4dku3b79Nq44JJd7f',
+    // v1 没有独立的 stats 账户：发币数在 config.token_count 上，页面统计走 /api/pools 聚合。
+    // 留空 = 跳过 stats PDA 校验，不做假地址。
+    statsPda: process.env.NEXT_PUBLIC_STATS_DEVNET || '',
+    // 六号世界锁版：子币 70/30/0、母币 65/30/5、阈值整数 400 SOL。两张表母子分离：
+    // dbcConfig 是子币表；motherDbcConfig 是母币 FAIR 专用表。
     dbcConfig:
       process.env.NEXT_PUBLIC_DBC_CONFIG_DEVNET ||
-      'G11CkkSzLYWDCdcwDUyfcUYHLKShciCdTms46t4W44bz',
+      'CSYNvL2FJWmkkZVGFz9qGpubjUyFnQJAzXBWVcWG8Chj',
     motherDbcConfig:
       process.env.NEXT_PUBLIC_DBC_MOTHER_CONFIG_DEVNET ||
-      'Hrmv2rkczo9DQWqfujAxFfH5UCxcyfwdbTA1JF4uGpQ8',
+      '2Uatppyvad9H5BJRHMfQZygoXqFNBnAwmHW6VyY2pF4R',
   },
   mainnet: {
     id: 'mainnet',

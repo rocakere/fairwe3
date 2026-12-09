@@ -177,10 +177,10 @@ export default function Footer() {
           </span>
           <span className="flex flex-wrap items-center gap-x-4 gap-y-1.5 font-mono text-[12.5px] text-white/40 md:justify-end">
             <a
-              href={`${REPO_CONTRACT}/commit/${AUDIT.sourceCommit}`}
+              href={REPO_CONTRACT}
               target="_blank"
               rel="noopener noreferrer"
-              title={`${REPO_CONTRACT}/commit/${AUDIT.sourceCommit}`}
+              title={`${REPO_CONTRACT} · commit ${AUDIT.sourceCommit}（v1 源码尚未推仓）`}
               className="transition-colors hover:text-white"
             >
               {t.buildLabel} <span className="text-white/70">{AUDIT.sourceCommit}</span>

@@ -2,14 +2,14 @@
 // 注意：/audit 页（components/pages/audit.tsx）里的数字是本文件的镜像，
 // 任何一次重新回归 / 重新构建后，两边必须一起改，否则首页会与审计页不一致。
 export const AUDIT = {
-  /** Devnet 只读回归断言：22 条全通过 */
-  assertions: 22,
+  /** Devnet 只读回归断言：20 条全通过（六号世界，2026-12-09） */
+  assertions: 20,
   /** 程序指令数（grep -c "pub fn"） */
   instructions: 25,
-  /** 可验证构建产物的 sha256（program .so 的 on-chain hash） */
-  programHash: '417cc63cf130cc1ce3d79063497642bda5cbdc9f394277ee8b1adaeff24b9afc',
-  /** 与上面哈希对应的源码 commit（site 页脚也展示这个值） */
-  sourceCommit: '66eff0d',
-  /** Arweave L1 锚点清单（world-5 rent-live manifest，2026-12-08 直传落块） */
-  manifest: 'https://arweave.net/d6BwyEznwP_XQrY4_n7Nca5K7-nlDDn_S5jpkqEWXTI',
+  /** 部署字节码的 sha256（target/deploy/fair_core.so） */
+  programHash: 'a2d25cb06369dc97636fc7935ba436503fc31a8fffc095c9913b3c9b74fec0f1',
+  /** 与上面字节码对应的源码 commit（v1 尚未推公开仓，页脚只展示不深链） */
+  sourceCommit: '8f21457',
+  /** 母币清单 fair.json（Arweave L1，2026-12-09 落块 2059024） */
+  manifest: 'https://arweave.net/8kKv5HDEn774EQQyUmsf1FY_O-AHE-RpSh9XwRfMT2o',
 } as const;

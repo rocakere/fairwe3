@@ -7,7 +7,8 @@ import { launchToken, probeLaunch, type LaunchStep } from '@/lib/launch';
 import { useNetwork } from '@/components/solana-provider';
 import { reserveMintLease, finishMintLease, type MintLease } from '@/lib/mint-lease-client';
 
-type TaxDest = 'creator' | 'fair_vault' | 'program';
+// 85% 出口：0 创作者钱包 / 1 FAIR 加池金库 / 2 创作者程序账户。发币时定死，之后没有 setter。
+type ExitChoice = 'creator' | 'fair_vault' | 'program';
 type Stage = 'upload' | LaunchStep;
 
 export default function LaunchContent({ lang }: { lang: Lang }) {
@@ -24,7 +25,7 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
   const [error, setError] = useState('');
   const [reconciled, setReconciled] = useState(false);
   const [routeAck, setRouteAck] = useState(false);
-  const [info, setInfo] = useState<{ pool?: string; buySignature?: string; skipped?: boolean; routeFailed?: boolean }>({});
+  const [info, setInfo] = useState<{ pool?: string; buySignature?: string }>({});
   const [form, setForm] = useState({
     name: '',
     symbol: '',
@@ -34,8 +35,8 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
     telegram: '',
     description: '',
     devBuy: '',
-    taxDestination: 'creator' as TaxDest,
-    feeRouteAddr: '',
+    exitChoice: 'creator' as ExitChoice,
+    exitProgramAddr: '',
   });
 
   const handleChange = (
@@ -59,8 +60,6 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
     switch (s) {
       case 'upload':
         return t.stepUpload;
-      case 'mint':
-        return t.stepMint;
       case 'register':
         return t.stepRegister;
       case 'pool':
@@ -77,10 +76,20 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
     if (guard === 'tampered' || guard === 'checking') return setError(`链上地址尚未通过校验，已停止签名 / address verification required: ${guardDetail}`);
     if (!form.name.trim() || !form.symbol.trim()) return setError(t.alertName);
     if (!form.image) return setError(t.alertImage);
-    if (form.taxDestination === 'program') {
-      const addr = form.feeRouteAddr.trim();
+    let exitProgram: string | undefined;
+    if (form.exitChoice === 'program') {
+      const addr = form.exitProgramAddr.trim();
       if (!addr) return setError(t.alertRouteEmpty);
-      try { new PublicKey(addr); } catch { return setError(t.alertRouteBad); }
+      let pk: PublicKey;
+      try { pk = new PublicKey(addr); } catch { return setError(t.alertRouteBad); }
+      // 链上会再核一次；这里先拦，免得白烧手续费。四条与合约一致：
+      // 非 System 持有、非可执行、不归本协议、已付租金。
+      const acc = await connection.getAccountInfo(pk, 'confirmed');
+      if (!acc) return setError(t.alertRouteBad);
+      if (acc.owner.toBase58() === '11111111111111111111111111111111') return setError(t.alertRouteBad);
+      if (acc.executable) return setError(t.alertRouteBad);
+      if (acc.owner.toBase58() === network.programId) return setError(t.alertRouteBad);
+      exitProgram = pk.toBase58();
     }
     const devBuy = form.devBuy.trim() === '' ? 0 : Number(form.devBuy);
     if (!Number.isFinite(devBuy) || devBuy < 0) return setError(t.alertDevBuy);
@@ -123,17 +132,15 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
         symbol: form.symbol.trim(),
         uri,
         mintLease: lease,
-        taxDest: form.taxDestination === 'fair_vault' ? 1 : 0,
-        feeRouteDest: form.taxDestination === 'program' ? form.feeRouteAddr.trim() : undefined,
+        exitMode: form.exitChoice === 'program' ? 2 : form.exitChoice === 'fair_vault' ? 1 : 0,
+        exitProgram,
         devBuySol: devBuy,
         programId: network.programId,
         dbcConfig: network.dbcConfig,
-        motherDbcConfig: network.motherDbcConfig,
-        isMother: false, // 公开页只发子币；母币 FAIR 走一次性管理脚本（motherDbcConfig 已透传备用）
         onStep: (s) => setStage(s),
       });
       setMint(out.mint);
-      setInfo({ pool: out.pool, buySignature: out.buySignature, skipped: out.poolSkipped, routeFailed: out.routeFailed });
+      setInfo({ pool: out.pool, buySignature: out.buySignature });
       await finishMintLease(lease.leaseId, 'commit');
       lease = null;
       leaseRef.current = null;
@@ -295,16 +302,16 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
 
         <div>
           <label className={label}>{t.fDir}</label>
-          <select name="taxDestination" value={form.taxDestination} onChange={handleChange} className={field}>
+          <select name="exitChoice" value={form.exitChoice} onChange={handleChange} className={field}>
             <option value="creator">{t.dirCreator}</option>
             <option value="fair_vault">{t.dirVault}</option>
             <option value="program">{t.dirProgram}</option>
           </select>
-          {form.taxDestination === 'program' ? (
+          {form.exitChoice === 'program' ? (
             <>
               <input
-                name="feeRouteAddr"
-                value={form.feeRouteAddr}
+                name="exitProgramAddr"
+                value={form.exitProgramAddr}
                 onChange={handleChange}
                 placeholder={t.fRouteAddr}
                 className={`${field} mt-2 font-mono text-xs`}
@@ -361,8 +368,7 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
                 {t.buySig}: {info.buySignature}
               </div>
             )}
-            {info.skipped && <div className="mt-2 text-amber-700">{t.poolSkipped}</div>}
-            {info.routeFailed && <div className="mt-2 text-amber-700">{t.routeWarn}</div>}
+            <div className="mt-2 text-black/45">{t.routeWarn}</div>
             {reconciled && (
               <div className="mt-2 text-amber-700">
                 链上已存在该 mint 与池：本次报错未造成重复发射，无需重发。
@@ -373,7 +379,7 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
 
         <button
           onClick={submit}
-          disabled={!connected || busy || (form.taxDestination === 'program' && !routeAck)}
+          disabled={!connected || busy || (form.exitChoice === 'program' && !routeAck)}
           className="w-full rounded bg-purple-600 py-3 font-bold text-white transition hover:bg-purple-700 disabled:bg-black/20"
         >
           {busy ? t.btnBusy : connected ? t.btnLaunch : t.btnConnect}
