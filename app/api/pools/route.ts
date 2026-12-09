@@ -397,12 +397,14 @@ async function buildPayload(net: NetworkId, cfg: NetworkInfo): Promise<PlatformP
 
   if (configInfo) {
     const b = Buffer.from(configInfo.data);
-    fairMint = new PublicKey(b.subarray(8, 40)).toBase58();
-    platform.dividendRound = u64(b, 139);
-    platform.fairAddedToPools = 0; // 字段已从 Config 移除，UI 未使用
-    platform.totalDividends = u64(b, 147);
-    platform.totalBurned = u64(b, 155);
-    platform.fairCurveBound = !new PublicKey(b.subarray(259, 291)).equals(PublicKey.default);
+    // v1 Config 布局（state.rs 字段顺序）：admin 8..40、pending_admin 40..72、mother_mint 72..104。
+    // 版本0 这里是 admin 在 8..40，照抄会把 admin 钱包当成母币显示（2026-12-09 修）。
+    fairMint = new PublicKey(b.subarray(72, 104)).toBase58();
+    // v1 没有累计计数器：轮次/累计分红以 DividendRound 账户为准，这里不做假账，报 0。
+    platform.dividendRound = 0;
+    platform.fairAddedToPools = 0;
+    platform.totalDividends = 0;
+    platform.totalBurned = 0;
     platform.vaults = { dividend: divPda.toBase58(), ops: opsPda.toBase58(), liq: liqPda.toBase58() };
     platform.vaultLamports = {
       dividend: dv?.lamports ?? 0,
@@ -414,9 +416,38 @@ async function buildPayload(net: NetworkId, cfg: NetworkInfo): Promise<PlatformP
   let launched: number | null = null;
   let raisedSol: number | null = null;
   if (statsInfo) {
+    // 旧世界（有独立 stats 账户）沿用老布局。
     const b = Buffer.from(statsInfo.data);
     launched = u64(b, 8);
     raisedSol = u64(b, 16) / 1e9;
+  } else if (configInfo) {
+    // 六号世界起：发币数在 config.token_count（含母币），销毁量按母币实际供应反推，
+    // 母币是否已迁移读它自己的 TokenConfig.migrated（旧 v0 的 fair_curve_bound 已不存在）。
+    const b = Buffer.from(configInfo.data);
+    const tokenCount = b.length >= 384 ? Number(b.readBigUInt64LE(376)) : 0;
+    launched = Math.max(0, tokenCount - 1);
+    raisedSol = null;
+    if (fairMint) {
+      const mintPk = new PublicKey(fairMint);
+      const [motherTc] = PublicKey.findProgramAddressSync(
+        [Buffer.from('token_config'), mintPk.toBuffer()],
+        flpId,
+      );
+      const [tcInfo, mintInfo] = await Promise.all([
+        conn.getAccountInfo(motherTc, 'confirmed'),
+        conn.getAccountInfo(mintPk, 'confirmed'),
+      ]);
+      // TokenConfig.migrated 在 548 字节处（8 判别器 + 字段顺序，见 state.rs）。
+      if (tcInfo) {
+        const tb = Buffer.from(tcInfo.data);
+        platform.fairCurveBound = tb.length > 548 && tb[548] === 1;
+      }
+      // 创世总量 1e9 × 1e6；当前供应少掉的部分就是已销毁（配送进黑洞／burn_buyback）。
+      if (mintInfo && mintInfo.data.length >= 44) {
+        const supply = Buffer.from(mintInfo.data).readBigUInt64LE(36);
+        platform.totalBurned = Math.max(0, 1_000_000_000 * 1e6 - Number(supply));
+      }
+    }
   }
 
   const threshold = cfgState ? Number(cfgState.migrationQuoteThreshold?.toString?.() ?? 0) : 0;
