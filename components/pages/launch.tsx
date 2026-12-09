@@ -149,10 +149,16 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
       // 发送结果可能未知时绝不把同一 mint 私钥重新入池；租约过期也不会重复使用。
       if (lease) await finishMintLease(lease.leaseId, 'commit');
       const msg = (e as Error).message ?? String(e);
-      // 报错后核对链上：mint/池已存在 → 提示已上链，避免重发浪费限流额度
+      // 报错后核对链上：只有 token_config 真的存在才算发射成功。
+      // 池子和 mint 可能因「建池成功、登记失败」而残留，那种情况必须报错而不是显示成功。
       if (lease) {
-        const probe = await probeLaunch(connection, lease, network.dbcConfig).catch(() => null);
-        if (probe?.mintExists && probe.poolExists) {
+        const probe = await probeLaunch(
+          connection,
+          lease,
+          network.dbcConfig,
+          network.programId,
+        ).catch(() => null);
+        if (probe?.tokenConfigExists) {
           setMint(probe.mint);
           setInfo({ pool: probe.pool });
           setReconciled(true);
@@ -161,7 +167,9 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
         }
         if (probe?.mintExists) {
           setMint(probe.mint);
-          setError(`mint 已上链、池未建成：${msg}（重试沿用同一 mint 续跑，不会重复发）`);
+          setError(
+            `只完成了建池、链上没有登记成功：${msg}（这个 mint 已占用，重试会沿用同一 mint 续跑；若一直失败说明这张曲线表或出口参数有问题）`,
+          );
           return;
         }
       }
@@ -371,7 +379,7 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
             <div className="mt-2 text-black/45">{t.routeWarn}</div>
             {reconciled && (
               <div className="mt-2 text-amber-700">
-                链上已存在该 mint 与池：本次报错未造成重复发射，无需重发。
+                界面报了错，但链上 token_config 已登记：发射其实成功，无需重发。
               </div>
             )}
           </div>

@@ -93,6 +93,13 @@ export async function launchToken(
   );
   const [opsVault] = PublicKey.findProgramAddressSync([Buffer.from('ops_vault')], programId);
 
+  // 先确认这张曲线表已经在程序里登记过。缺这行白名单时，建池会成功、登记必定失败，
+  // 结果是留下一个孤儿池 + 一枚没人认领的 mint（2026-12-09 devnet 现场踩过）。
+  const curveAllowed = await connection.getAccountInfo(allowedCurve, 'confirmed');
+  if (!curveAllowed) {
+    throw new Error('这张子币曲线表尚未在程序里登记 allow_curve：请先用 admin 跑 scripts/allow-child-curve.mjs，再发币');
+  }
+
   // 已登记过 = 续跑，不重复发币。
   const existing = await connection.getAccountInfo(tokenConfig, 'confirmed');
   if (existing) {
@@ -278,7 +285,15 @@ export async function probeLaunch(
   connection: Connection,
   mintLease: { secret: number[] },
   dbcConfig?: string,
-): Promise<{ mint: string; mintExists: boolean; pool?: string; poolExists: boolean }> {
+  programId?: string,
+): Promise<{
+  mint: string;
+  mintExists: boolean;
+  pool?: string;
+  poolExists: boolean;
+  tokenConfig?: string;
+  tokenConfigExists: boolean;
+}> {
   const mintKp = Keypair.fromSecretKey(Uint8Array.from(mintLease.secret));
   const mint = mintKp.publicKey.toBase58();
   const mintExists = !!(await connection.getAccountInfo(mintKp.publicKey, 'confirmed'));
@@ -288,7 +303,17 @@ export async function probeLaunch(
     pool = dbcPoolAddress(new PublicKey(dbcConfig), mintKp.publicKey).toBase58();
     poolExists = !!(await connection.getAccountInfo(new PublicKey(pool), 'confirmed'));
   }
-  return { mint, mintExists, pool, poolExists };
+  // 登记成功的唯一判据是 token_config PDA 存在：池子和 mint 都可能在「建池成功、登记失败」时残留。
+  let tokenConfig: string | undefined;
+  let tokenConfigExists = false;
+  if (programId) {
+    tokenConfig = PublicKey.findProgramAddressSync(
+      [Buffer.from('token_config'), mintKp.publicKey.toBuffer()],
+      new PublicKey(programId),
+    )[0].toBase58();
+    tokenConfigExists = !!(await connection.getAccountInfo(new PublicKey(tokenConfig), 'confirmed'));
+  }
+  return { mint, mintExists, pool, poolExists, tokenConfig, tokenConfigExists };
 }
 
 /**
