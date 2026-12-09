@@ -35,7 +35,8 @@ for (const [name, off] of [['burn_vault', 200], ['dividend_vault', 232], ['liq_v
   add(name === 'burn_vault' ? 'A06' : name === 'dividend_vault' ? 'A07' : name === 'liq_vault' ? 'A08' : name === 'ops_vault' ? 'A09' : 'A10',
     `config.${name} = PDA 现场推导值`, c ? pk(c, off).toBase58() === EXPECTED_VAULTS[name] : false, c ? pk(c, off).toBase58() : '');
 }
-add('A11', 'config.token_count = 1（母币已登记）', c ? u64(c, 376) === 1n : false, c ? String(u64(c, 376)) : '');
+// token_count 从母币创建起就是 1，之后每成功发一枚子币 +1；判定口径是「母币已登记」而不是「恰好等于 1」。
+add('A11', 'config.token_count >= 1（母币已登记，当前含子币）', c ? u64(c, 376) >= 1n : false, c ? String(u64(c, 376)) : '');
 add('A12', 'config.mother_created_at = 0（母币尚未迁移绑池）', c ? c.readBigInt64LE(360) === 0n : false, c ? String(c.readBigInt64LE(360)) : '');
 add('A13', 'config.dev_released = 0（释放时钟未起跑）', c ? u64(c, 368) === 0n : false, c ? String(u64(c, 368)) : '');
 

@@ -6,10 +6,10 @@ export const AUDIT = {
   assertions: 20,
   /** 程序指令数（grep -c "pub fn"） */
   instructions: 25,
-  /** 部署字节码的 sha256（target/deploy/fair_core.so） */
-  programHash: 'a2d25cb06369dc97636fc7935ba436503fc31a8fffc095c9913b3c9b74fec0f1',
+  /** 部署字节码的 sha256（solana-verify 镜像构建产物 target/deploy/fair_core.so） */
+  programHash: '6ae81dff55aa8e0b72beca30c737f6d3abc21d085065132892b90bccb9a4280b',
   /** 与上面字节码对应的源码 commit（fairbackers 公开镜像的镜像 commit） */
-  sourceCommit: '5d3f6d1',
+  sourceCommit: 'cf22e58',
   /** 母币清单 fair.json（Arweave L1，2026-12-09 落块 2059024） */
   manifest: 'https://arweave.net/8kKv5HDEn774EQQyUmsf1FY_O-AHE-RpSh9XwRfMT2o',
 } as const;
