@@ -39,9 +39,10 @@ export const NETWORKS: Record<NetworkId, NetworkInfo> = {
     programId:
       process.env.NEXT_PUBLIC_PROGRAM_ID_DEVNET ||
       'fairMPLfy3SzF2zXoM326YFg4K4dku3b79Nq44JJd7f',
-    // v1 没有独立的 stats 账户：发币数在 config.token_count 上，页面统计走 /api/pools 聚合。
-    // 留空 = 跳过 stats PDA 校验，不做假地址。
-    statsPda: process.env.NEXT_PUBLIC_STATS_DEVNET || '',
+    // v1 没有独立的 stats 账户：发币数在 config.token_count 上，统计走 /api/stats + /api/pools 聚合。
+    // 这里**故意不读 NEXT_PUBLIC_STATS_DEVNET**：旧世界的 stats PDA（5sWRLAoB…）留在环境变量里
+    // 会让 chain-guard 拿新 program 推导出的 PDA 去比对、直接红条停签名，也会让统计读到死账户。
+    statsPda: '',
     // 六号世界锁版：子币 70/30/0、母币 65/30/5、阈值整数 400 SOL。两张表母子分离：
     // dbcConfig 是子币表；motherDbcConfig 是母币 FAIR 专用表。
     dbcConfig:
