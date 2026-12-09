@@ -180,7 +180,7 @@ export default function Footer() {
               href={REPO_CONTRACT}
               target="_blank"
               rel="noopener noreferrer"
-              title={`${REPO_CONTRACT} · commit ${AUDIT.sourceCommit}（v1 源码尚未推仓）`}
+              title={`${REPO_CONTRACT} · commit ${AUDIT.sourceCommit}（源码镜像 commit）`}
               className="transition-colors hover:text-white"
             >
               {t.buildLabel} <span className="text-white/70">{AUDIT.sourceCommit}</span>

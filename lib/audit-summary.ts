@@ -8,8 +8,8 @@ export const AUDIT = {
   instructions: 25,
   /** 部署字节码的 sha256（target/deploy/fair_core.so） */
   programHash: 'a2d25cb06369dc97636fc7935ba436503fc31a8fffc095c9913b3c9b74fec0f1',
-  /** 与上面字节码对应的源码 commit（v1 尚未推公开仓，页脚只展示不深链） */
-  sourceCommit: '8f21457',
+  /** 与上面字节码对应的源码 commit（fairbackers 公开镜像的镜像 commit） */
+  sourceCommit: '5d3f6d1',
   /** 母币清单 fair.json（Arweave L1，2026-12-09 落块 2059024） */
   manifest: 'https://arweave.net/8kKv5HDEn774EQQyUmsf1FY_O-AHE-RpSh9XwRfMT2o',
 } as const;

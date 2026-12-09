@@ -1,7 +1,7 @@
 // Public source repositories shown on the site for verifiability.
 // Contract repo is a secret-free mirror (no keypairs / .env / keys tracked).
-export const REPO_CONTRACT = 'https://github.com/rocakere/flp-treasury-public';
-export const REPO_SITE = 'https://github.com/rocakere/flp-backers';
+export const REPO_CONTRACT = 'https://github.com/rocakere/fairbackers';
+export const REPO_SITE = 'https://github.com/rocakere/fairwe3';
 // Permanent Arweave L1 anchors (direct L1, mined 2026-12-05; Irys bundle route abandoned).
 // logo image sha256 2580ea67…cac0; metadata json sha256 f9643649…77e3.
 // FAIR_METADATA_URI is the Token-2022 metadata uri at createPool; immutable afterwards.

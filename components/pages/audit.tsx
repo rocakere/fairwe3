@@ -145,7 +145,7 @@ function ZhBody() {
       <div className="mt-4 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
         <div><span className="font-semibold">部署字节码</span>　688,720 B · sha256 <span className="font-mono break-all">a2d25cb06369dc97636fc7935ba436503fc31a8fffc095c9913b3c9b74fec0f1</span></div>
         <div><span className="font-semibold">IDL</span>　sha256 <span className="font-mono break-all">f8651c0eb23ab50307a5b1790070f5cd2514f7caa3b4978f2832348439ea89fe</span></div>
-        <div><span className="font-semibold">本地源码</span>　commit <span className="font-mono">8f21457</span>（<span className="font-semibold">尚未推公开仓</span>，见第五节）</div>
+        <div><span className="font-semibold">公开源码</span>　github.com/rocakere/fairbackers · 镜像 commit <span className="font-mono">5d3f6d1</span>（去密钥；本地工作 commit <span className="font-mono">8f21457</span>）</div>
         <div><span className="font-semibold">solana-verify</span>　六号世界<span className="font-semibold">尚未跑</span>；本页只声明“字节哈希可核对、源码可自建”，不声明绿标</div>
       </div>
       <div className="mt-3 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
@@ -164,7 +164,7 @@ function ZhBody() {
         <p><span className="font-semibold text-black">4. 5% 预留地址写死，不可轮换。</span><span className="font-mono text-xs">dev_beneficiary</span> 在 initialize_config 时写入，没有 setter；写错只能弃掉这 5%。</p>
         <p><span className="font-semibold text-black">5. 分红是申领制，不是自动打款。</span>拆桶、回购销毁、加池是 permissionless 自动的；分红需要持有人自己提交 proof 领取，小额持有人领取可能因租金不划算，这是设计取舍。</p>
         <p><span className="font-semibold text-black">6. 上线初期流动性薄、开盘 MEV 客观存在。</span>迁移与建池在同一条曲线进程内完成，不存在笔内夹子；跨交易抢跑无法消除。</p>
-        <p><span className="font-semibold text-black">7. v1 源码尚未进公开仓。</span>站内“合约源码”链接指向版本0 的镜像仓 flp-treasury-public，与本页所述的 v1 不是同一份代码。推仓与构建哈希对齐后再更新此条。</p>
+        <p><span className="font-semibold text-black">7. v1 源码已公开，但还没有 verify 绿标。</span>去密钥镜像在 github.com/rocakere/fairbackers（镜像 commit 5d3f6d1），站内“合约源码”已指向此处；solana-verify 的可复现构建本轮尚未跑，所以本页只声明“部署字节哈希可核对、源码可自建”，不声明绿标与字节级一致。</p>
       </div>
 
       <h2 className="mt-12 text-xl font-bold text-black">六、如何自证</h2>
@@ -271,7 +271,7 @@ function EnBody() {
       <div className="mt-4 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
         <div><span className="font-semibold">Deployed bytecode</span> 688,720 B · sha256 <span className="font-mono break-all">a2d25cb06369dc97636fc7935ba436503fc31a8fffc095c9913b3c9b74fec0f1</span></div>
         <div><span className="font-semibold">IDL</span> sha256 <span className="font-mono break-all">f8651c0eb23ab50307a5b1790070f5cd2514f7caa3b4978f2832348439ea89fe</span></div>
-        <div><span className="font-semibold">Local source</span> commit <span className="font-mono">8f21457</span> (<span className="font-semibold">not yet pushed to the public repo</span> — see item 7)</div>
+        <div><span className="font-semibold">Public source</span> github.com/rocakere/fairbackers · mirror commit <span className="font-mono">5d3f6d1</span> (key-free; local work commit <span className="font-mono">8f21457</span>)</div>
         <div><span className="font-semibold">solana-verify</span> <span className="font-semibold">not run</span> for world 6; this page claims a checkable byte hash and a buildable source, not a green badge</div>
       </div>
       <div className="mt-3 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
@@ -290,7 +290,7 @@ function EnBody() {
         <p><span className="font-semibold text-black">4. The 5% recipient is hardcoded.</span> <span className="font-mono text-xs">dev_beneficiary</span> is written at initialize_config with no setter; get it wrong and that 5% is lost.</p>
         <p><span className="font-semibold text-black">5. Dividends are claim-based.</span> Bucket splits, buyback-and-burn and liquidity top-ups are permissionless; dividends need the holder to submit a Merkle proof, and claiming may not be worth the rent for small holders — a deliberate trade-off.</p>
         <p><span className="font-semibold text-black">6. Thin liquidity early and cross-transaction MEV.</span> Migration and pool creation settle inside one curve transaction, so there is no in-transaction sandwich; cross-transaction front-running cannot be removed.</p>
-        <p><span className="font-semibold text-black">7. The v1 source is not in the public repo yet.</span> The “contract source” link points at the version-0 mirror flp-treasury-public, which is not the code described here. This item will be updated once the repo is pushed and the build hash aligned.</p>
+        <p><span className="font-semibold text-black">7. The v1 source is public now, but there is no verify badge yet.</span> The key-free mirror lives at github.com/rocakere/fairbackers (mirror commit 5d3f6d1) and the “contract source” link points there. solana-verify has not been run this round, so this page claims a checkable deployed byte hash and a buildable source — not a badge, and not byte-level equality.</p>
       </div>
 
       <h2 className="mt-12 text-xl font-bold text-black">6. Verify it yourself</h2>
