@@ -6,6 +6,7 @@ import { dict, type Lang } from '@/lib/i18n';
 import { launchToken, probeLaunch, type LaunchStep } from '@/lib/launch';
 import { useNetwork } from '@/components/solana-provider';
 import { reserveMintLease, finishMintLease, type MintLease } from '@/lib/mint-lease-client';
+import { compressTokenImage } from '@/lib/launch-image';
 
 // 85% 出口：0 创作者钱包 / 1 FAIR 加池金库 / 2 创作者程序账户。发币时定死，之后没有 setter。
 type ExitChoice = 'creator' | 'fair_vault' | 'program';
@@ -46,14 +47,23 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
     setForm((prev) => ({ ...prev, [name]: value }));
   };
 
-  const pickImage = (file?: File | null) => {
+  const pickImage = async (file?: File | null) => {
     if (!file) return;
     if (!file.type.startsWith('image/')) return setError(t.alertImageType);
-    if (file.size > 2 * 1024 * 1024) return setError(t.alertImageSize);
-    setError('');
-    const reader = new FileReader();
-    reader.onload = () => setForm((prev) => ({ ...prev, image: String(reader.result) }));
-    reader.readAsDataURL(file);
+    try {
+      // 先压到 512px / ≤100KB 再进表单：原图多大都不影响落地体积与页面流量。
+      const compressed = await compressTokenImage(file);
+      const dataUrl = await new Promise<string>((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve(String(reader.result));
+        reader.onerror = () => reject(new Error('IMAGE_READ'));
+        reader.readAsDataURL(compressed);
+      });
+      setError('');
+      setForm((prev) => ({ ...prev, image: dataUrl }));
+    } catch {
+      setError(t.alertImageSize);
+    }
   };
 
   const stageText = (s: Stage | null) => {

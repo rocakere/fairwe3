@@ -10,12 +10,16 @@ const EXT: Record<string, string> = {
   'image/png': 'png',
   'image/jpeg': 'jpg',
   'image/webp': 'webp',
-  'image/gif': 'gif',
 };
 
-/** 单张图上限 2MB；整个请求（图 + 表单文本）留 3MB 余量。 */
-const MAX_FILE_BYTES = 2 * 1024 * 1024;
-const MAX_BODY_BYTES = 3 * 1024 * 1024;
+/**
+ * 单张图上限 100KB（客户端会先压到 512px / WebP）；整个请求（图 + 表单文本）留 300KB 余量。
+ * 像素另有一条 1024 上限：100KB 的 PNG 也可能是 8000×8000 的「解压炸弹」，
+ * 字节数管不住解码开销，所以两头都要卡。
+ */
+const MAX_FILE_BYTES = 100 * 1024;
+const MAX_BODY_BYTES = 300 * 1024;
+const MAX_EDGE_PX = 1024;
 
 /** 频率限制：同一个 IP 10 分钟内最多 8 次上传（进程内内存，多实例各自计数）。 */
 const WINDOW_MS = 10 * 60 * 1000;
@@ -41,12 +45,32 @@ function rateLimited(ip: string): { ok: boolean; retryAfter?: number } {
 }
 
 /** 按文件头字节判断真实图片类型，防止改扩展名上传任意文件。 */
-function sniff(buf: Buffer): 'png' | 'jpg' | 'webp' | 'gif' | null {
+function sniff(buf: Buffer): 'png' | 'jpg' | 'webp' | null {
   if (buf.length < 12) return null;
   if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'png';
   if (buf[0] === 0xff && buf[1] === 0xd8 && buf[2] === 0xff) return 'jpg';
   if (buf.subarray(0, 4).toString('latin1') === 'RIFF' && buf.subarray(8, 12).toString('latin1') === 'WEBP') return 'webp';
-  if (buf.subarray(0, 4).toString('latin1') === 'GIF8') return 'gif';
+  return null;
+}
+
+/** 从文件头读像素尺寸（PNG / JPEG）；WebP 读不到就跳过，只按字节卡。 */
+function pixelSize(buf: Buffer): { width: number; height: number } | null {
+  if (buf.length > 24 && buf[0] === 0x89 && buf.toString('latin1', 1, 4) === 'PNG') {
+    return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
+  }
+  if (buf.length > 4 && buf[0] === 0xff && buf[1] === 0xd8) {
+    let i = 2;
+    while (i + 9 < buf.length) {
+      if (buf[i] !== 0xff) { i += 1; continue; }
+      const marker = buf[i + 1];
+      // SOF0/SOF1/SOF2 才带尺寸；其余段直接按段长跳过
+      if (marker >= 0xc0 && marker <= 0xc3) {
+        return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) };
+      }
+      if (marker === 0xd8 || marker === 0x01 || (marker >= 0xd0 && marker <= 0xd7)) { i += 2; continue; }
+      i += 2 + buf.readUInt16BE(i + 2);
+    }
+  }
   return null;
 }
 
@@ -63,7 +87,6 @@ const MIME: Record<string, string> = {
   png: 'image/png',
   jpg: 'image/jpeg',
   webp: 'image/webp',
-  gif: 'image/gif',
 };
 
 /**
@@ -137,16 +160,20 @@ export async function POST(req: Request) {
     return NextResponse.json({ error: 'no file' }, { status: 400 });
   }
   if (file.size > MAX_FILE_BYTES) {
-    return NextResponse.json({ error: 'image must be under 2MB' }, { status: 413 });
+    return NextResponse.json({ error: 'image must be under 100KB' }, { status: 413 });
   }
 
   const buf = Buffer.from(await file.arrayBuffer());
   const realExt = sniff(buf);
   const claimed = EXT[file.type] || (file.name.split('.').pop() || '').toLowerCase().replace('jpeg', 'jpg');
-  if (!realExt || !['png', 'jpg', 'webp', 'gif'].includes(claimed)) {
+  if (!realExt || !['png', 'jpg', 'webp'].includes(claimed)) {
     return NextResponse.json({ error: 'unsupported image type' }, { status: 415 });
   }
   const ext = realExt;
+  const px = pixelSize(buf);
+  if (px && Math.max(px.width, px.height) > MAX_EDGE_PX) {
+    return NextResponse.json({ error: `image must be at most ${MAX_EDGE_PX}px on the long edge` }, { status: 413 });
+  }
 
   const origin = req.headers.get('origin') || new URL(req.url).origin;
   const id = crypto.randomBytes(8).toString('hex');
