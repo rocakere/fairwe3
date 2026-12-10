@@ -152,7 +152,7 @@ function ZhBody() {
         <div><span className="font-semibold text-black">ProgramData HJSj1s…</span>　694,685 B（<span className="font-mono">694,640</span> 代码 + <span className="font-mono">45</span> B loader 头），lamports <span className="font-mono">1,789,143,475</span>，同样等于最低免租额</div>
       </div>
       <div className="mt-3 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 font-mono text-xs leading-6 text-black/70">
-        <div className="break-all">node scripts/_audit-mint.mjs　# 一次打印上面 7 项并自动核对免租额</div>
+        <div className="break-all">node scripts/audit-mint.mjs　# 一次打印上面 7 项并自动核对免租额</div>
         <div className="break-all">solana program show fairMPLfy3Sz…JJd7f -u devnet　# 程序账户 / ProgramData 的 lamports 与 upgrade authority</div>
         <div className="break-all">spl-token display BR9VyXbLpBWc4HY4JBkmtnJK7u9M2s6E5nqhVcN1fair　# mint 权限与扩展</div>
       </div>
@@ -300,7 +300,7 @@ function EnBody() {
         <div><span className="font-semibold text-black">ProgramData HJSj1s…</span> — 694,685 B (<span className="font-mono">694,640</span> code + <span className="font-mono">45</span> B loader header), lamports <span className="font-mono">1,789,143,475</span>, also exactly rent-exempt</div>
       </div>
       <div className="mt-3 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 font-mono text-xs leading-6 text-black/70">
-        <div className="break-all">node scripts/_audit-mint.mjs&nbsp;&nbsp;# prints all 7 items and checks the rent floor</div>
+        <div className="break-all">node scripts/audit-mint.mjs&nbsp;&nbsp;# prints all 7 items and checks the rent floor</div>
         <div className="break-all">solana program show fairMPLfy3Sz…JJd7f -u devnet&nbsp;&nbsp;# program / ProgramData lamports and upgrade authority</div>
         <div className="break-all">spl-token display BR9VyXbLpBWc4HY4JBkmtnJK7u9M2s6E5nqhVcN1fair&nbsp;&nbsp;# mint authorities and extensions</div>
       </div>
