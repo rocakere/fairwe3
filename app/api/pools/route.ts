@@ -84,6 +84,9 @@ type PlatformPayload = {
     totalBurned: number;
     vaults: { dividend: string; ops: string; liq: string };
     vaultLamports: { dividend: number; ops: number; liq: number };
+    /** 运营收款钱包（config.ops_owner，主网计划 2/3 多签）及其 SOL 余额。 */
+    opsOwner: string;
+    opsOwnerLamports: number;
     /** 母币是否已迁移（TokenConfig.migrated）。 */
     fairCurveBound: boolean;
   };
@@ -341,6 +344,8 @@ function emptyPayload(net: NetworkId, cfg: NetworkInfo): PlatformPayload {
       totalBurned: 0,
       vaults: { dividend: '', ops: '', liq: '' },
       vaultLamports: { dividend: 0, ops: 0, liq: 0 },
+      opsOwner: '',
+      opsOwnerLamports: 0,
       fairCurveBound: false,
     },
     fetchedAt: Date.now(),
@@ -386,6 +391,8 @@ async function buildPayload(net: NetworkId, cfg: NetworkInfo): Promise<PlatformP
     totalBurned: 0,
     vaults: { dividend: '', ops: '', liq: '' },
     vaultLamports: { dividend: 0, ops: 0, liq: 0 },
+    opsOwner: '',
+    opsOwnerLamports: 0,
     fairCurveBound: false,
   };
 
@@ -402,6 +409,12 @@ async function buildPayload(net: NetworkId, cfg: NetworkInfo): Promise<PlatformP
       ops: ov?.lamports ?? 0,
       liq: lv?.lamports ?? 0,
     };
+    // 运营收款钱包：config.ops_owner（偏移见 lib/layout.ts）。主网是多签，
+    // devnet 是热钥 —— 只读地址与余额，不改任何东西。
+    platform.opsOwner = new PublicKey(b.subarray(CONFIG_OFF.opsOwner, CONFIG_OFF.opsOwner + 32)).toBase58();
+    platform.opsOwnerLamports = await conn
+      .getBalance(new PublicKey(platform.opsOwner))
+      .catch(() => 0);
   }
 
   let launched: number | null = null;

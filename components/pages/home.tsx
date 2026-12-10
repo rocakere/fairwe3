@@ -42,6 +42,8 @@ type Platform = {
     totalBurned: number;
     vaults: { dividend: string; ops: string; liq: string };
     vaultLamports: { dividend: number; ops: number; liq: number };
+    opsOwner?: string;
+    opsOwnerLamports?: number;
     fairCurveBound: boolean;
   };
   fetchedAt?: number;
@@ -169,6 +171,8 @@ export default function HomeContent({ lang }: { lang: Lang }) {
       addr: p?.platform?.vaults?.ops || VAULTS.ops,
       barPct: opsPct,
       barLabel: `${opsPct}% ${t.treShare}`,
+      owner: p?.platform?.opsOwner || '',
+      ownerBal: p?.platform?.opsOwnerLamports ?? 0,
     },
   ];
 
@@ -721,6 +725,26 @@ export default function HomeContent({ lang }: { lang: Lang }) {
                     </a>
                   )}
                 </div>
+
+                {v.owner ? (
+                  <div className="mt-2.5 flex items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 py-2">
+                    <span className="shrink-0 text-[10px] uppercase tracking-[0.08em] text-white/35">
+                      {t.treOpsWallet}
+                    </span>
+                    <a
+                      href={`https://solscan.io/account/${v.owner}${cluster}`}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="truncate font-mono text-[11px] text-white/50 hover:text-white"
+                      title={v.owner}
+                    >
+                      {v.owner}
+                    </a>
+                    <span className="ml-auto shrink-0 text-[11.5px] tabular-nums text-white/60">
+                      {fmtSol(v.ownerBal, 3)} SOL
+                    </span>
+                  </div>
+                ) : null}
               </div>
             ))}
           </div>
