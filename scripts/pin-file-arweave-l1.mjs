@@ -4,7 +4,7 @@
 import fs from 'fs';
 import crypto from 'crypto';
 import { createRequire } from 'module';
-const req = createRequire('D:/flpwe3/flp-backers/package.json');
+const req = createRequire(import.meta.url);
 const Arweave = req('arweave');
 
 if (process.env.HTTPS_PROXY || process.env.HTTP_PROXY) {

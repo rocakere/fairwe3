@@ -1,15 +1,16 @@
 /**
- * Jupiter USDC→SOL 兑换层（决策 5，主网阶段启用）。
+ * Jupiter USDC→SOL 兑换层（决策 5）。
  * 合约侧税逻辑不变、仍只收 SOL；这里只是给用户的 USDC 余额加一条「先换成 SOL 再交易」的通道。
- * 通过 NEXT_PUBLIC_ENABLE_USDC=1 开启；默认关闭，主网再启用联调。
+ * 这是设计清单里明确要求常驻的入口：默认开启，只有显式设 NEXT_PUBLIC_ENABLE_USDC=0 才隐藏
+ * （devnet 没有 Jupiter 报价接口时用它临时关掉，避免点了报错）。
  */
 import { Connection, PublicKey, VersionedTransaction } from '@solana/web3.js';
 
 export const USDC_MINT = 'EPjFWdd5AufqSSqeM2qN1xzybapC8G4wEGGkZwyTDt1v'; // 主网 USDC（6 位小数）
-export const WSOL_MINT = 'SoL11111111111111111111111111111111111111112';
+export const WSOL_MINT = 'So11111111111111111111111111111111111111112';
 const JUP = 'https://quote-api.jup.ag/v6';
 
-export const usdcEnabled = () => process.env.NEXT_PUBLIC_ENABLE_USDC === '1';
+export const usdcEnabled = () => process.env.NEXT_PUBLIC_ENABLE_USDC !== '0';
 
 export type JupQuote = { outAmount: string; otherAmountThreshold: string; priceImpactPct: string; raw: unknown };
 
