@@ -141,6 +141,26 @@ function ZhBody() {
       </p>
       <Table head={['编号', '断言', '结果']} rows={ZH_CHECKS} />
 
+      <h3 className="mt-8 text-base font-bold text-black">链上事实：母币 mint 与程序账户（2026-12-10 只读复读）</h3>
+      <div className="mt-3 space-y-2 rounded-xl border border-black/10 p-4 text-xs leading-6 text-black/70">
+        <div><span className="font-semibold text-black">母币 mint</span>　<span className="font-mono">BR9VyXbLpBWc4HY4JBkmtnJK7u9M2s6E5nqhVcN1fair</span>，归属程序 <span className="font-semibold">Token-2022</span>（<span className="font-mono">TokenzQdBN…</span>），decimals 6，supply <span className="font-mono">1,000,000,000</span></div>
+        <div><span className="font-semibold text-black">mintAuthority = null</span>　永不再增发</div>
+        <div><span className="font-semibold text-black">freezeAuthority = null</span>　不能冻结任何持有人账户</div>
+        <div><span className="font-semibold text-black">扩展 metadataPointer</span>　指向 mint 自身，authority = <span className="font-semibold">null</span></div>
+        <div><span className="font-semibold text-black">扩展 tokenMetadata</span>　name <span className="font-mono">FAIR</span> / symbol <span className="font-mono">FAIR</span> / uri <span className="font-mono break-all">arweave.net/8kKv5HDEn…</span>，updateAuthority = <span className="font-semibold">null</span>（名字与 logo 指向永久不可改）</div>
+        <div><span className="font-semibold text-black">程序账户 fairMPLfy…</span>　36 B，lamports <span className="font-mono">422,300</span>，恰等于该长度的最低免租额</div>
+        <div><span className="font-semibold text-black">ProgramData HJSj1s…</span>　694,685 B（<span className="font-mono">694,640</span> 代码 + <span className="font-mono">45</span> B loader 头），lamports <span className="font-mono">1,789,143,475</span>，同样等于最低免租额</div>
+      </div>
+      <div className="mt-3 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 font-mono text-xs leading-6 text-black/70">
+        <div className="break-all">node scripts/_audit-mint.mjs　# 一次打印上面 7 项并自动核对免租额</div>
+        <div className="break-all">solana program show fairMPLfy3Sz…JJd7f -u devnet　# 程序账户 / ProgramData 的 lamports 与 upgrade authority</div>
+        <div className="break-all">spl-token display BR9VyXbLpBWc4HY4JBkmtnJK7u9M2s6E5nqhVcN1fair　# mint 权限与扩展</div>
+      </div>
+      <p className="mt-3 text-xs leading-6 text-black/50">
+        注意：上面为 null 的三项都在 mint 侧（铸造、冻结、元数据），与程序自身的升级权无关。ProgramData 的 upgrade authority 仍是
+        <span className="font-mono"> JAw2pu…4DHk</span>，程序字节仍可被替换——这一点见第一节与第五节第 2 条，不要混为一谈。
+      </p>
+
       <h2 className="mt-12 text-xl font-bold text-black">四、构建可复现</h2>
       <div className="mt-4 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
         <div><span className="font-semibold">部署字节码</span>　694,640 B · sha256 <span className="font-mono break-all">87f6bc592fb0418a952956727365830befb4a543a642e1c9b67cd8a94e895138</span>（slot 531,572,213）</div>
@@ -268,6 +288,26 @@ function EnBody() {
         Read-only assertions — no transaction is sent. The script reads on-chain accounts and checks them against the design (<span className="font-mono text-xs">scripts/_audit-v1.mjs</span>, re-run against world 6 on 2026-12-09): config and all five vault PDAs match the values derived locally; the mother is registered (token_count = 2, i.e. mother plus one registered child) with a 1e15 supply and a revoked mint authority; migration and the 5% clock have not started (mother_created_at = 0, dev_released = 0), which matches the fact that the mother has not graduated yet.
       </p>
       <Table head={['ID', 'Assertion', 'Result']} rows={EN_CHECKS} />
+
+      <h3 className="mt-8 text-base font-bold text-black">On-chain facts: mother mint and program accounts (read-only, re-checked 2026-12-10)</h3>
+      <div className="mt-3 space-y-2 rounded-xl border border-black/10 p-4 text-xs leading-6 text-black/70">
+        <div><span className="font-semibold text-black">Mother mint</span> <span className="font-mono">BR9VyXbLpBWc4HY4JBkmtnJK7u9M2s6E5nqhVcN1fair</span>, owned by the <span className="font-semibold">Token-2022</span> program (<span className="font-mono">TokenzQdBN…</span>), decimals 6, supply <span className="font-mono">1,000,000,000</span></div>
+        <div><span className="font-semibold text-black">mintAuthority = null</span> — no further issuance is possible</div>
+        <div><span className="font-semibold text-black">freezeAuthority = null</span> — no holder account can be frozen</div>
+        <div><span className="font-semibold text-black">metadataPointer extension</span> — points at the mint itself, authority = <span className="font-semibold">null</span></div>
+        <div><span className="font-semibold text-black">tokenMetadata extension</span> — name <span className="font-mono">FAIR</span> / symbol <span className="font-mono">FAIR</span> / uri <span className="font-mono break-all">arweave.net/8kKv5HDEn…</span>, updateAuthority = <span className="font-semibold">null</span> (name and logo target are permanent)</div>
+        <div><span className="font-semibold text-black">Program account fairMPLfy…</span> — 36 B, lamports <span className="font-mono">422,300</span>, exactly the rent-exempt minimum for that size</div>
+        <div><span className="font-semibold text-black">ProgramData HJSj1s…</span> — 694,685 B (<span className="font-mono">694,640</span> code + <span className="font-mono">45</span> B loader header), lamports <span className="font-mono">1,789,143,475</span>, also exactly rent-exempt</div>
+      </div>
+      <div className="mt-3 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 font-mono text-xs leading-6 text-black/70">
+        <div className="break-all">node scripts/_audit-mint.mjs&nbsp;&nbsp;# prints all 7 items and checks the rent floor</div>
+        <div className="break-all">solana program show fairMPLfy3Sz…JJd7f -u devnet&nbsp;&nbsp;# program / ProgramData lamports and upgrade authority</div>
+        <div className="break-all">spl-token display BR9VyXbLpBWc4HY4JBkmtnJK7u9M2s6E5nqhVcN1fair&nbsp;&nbsp;# mint authorities and extensions</div>
+      </div>
+      <p className="mt-3 text-xs leading-6 text-black/50">
+        Note: those three null authorities all live on the mint side (issuance, freeze, metadata) and say nothing about the program's own upgrade right. ProgramData is still controlled by
+        <span className="font-mono"> JAw2pu…4DHk</span>, so the bytecode can still be replaced — see section 1 and section 5 item 2; the two are not the same thing.
+      </p>
 
       <h2 className="mt-12 text-xl font-bold text-black">4. Reproducible build</h2>
       <div className="mt-4 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
