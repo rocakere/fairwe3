@@ -1,4 +1,6 @@
 import { NextRequest, NextResponse, connection } from "next/server";
+import fs from "node:fs";
+import path from "node:path";
 import { list } from "@vercel/blob";
 import { Connection, PublicKey } from "@solana/web3.js";
 import { getNetwork, isNetworkId, rpcEndpointFor } from "@/lib/networks";
@@ -26,6 +28,16 @@ async function roundUrls(): Promise<string[]> {
   return urls;
 }
 
+/** 站点自带的静态归档（public/dividend/round-<id>.json），不依赖 Blob 凭据。 */
+function staticRoundFiles(): string[] {
+  try {
+    const dir = path.join(process.cwd(), "public", "dividend");
+    return fs.readdirSync(dir).filter((f) => /^round-\d+\.json$/.test(f));
+  } catch {
+    return [];
+  }
+}
+
 export async function GET(req: NextRequest) {
   await connection();
   const wallet = req.nextUrl.searchParams.get("wallet") ?? "";
@@ -41,11 +53,14 @@ export async function GET(req: NextRequest) {
   }
   try {
     const programId = new PublicKey(network.programId);
-    let urls: string[];
+    // Blob 归档与站点静态归档同时生效：任一侧不可用都不能把申领列表整体拖垮。
+    let urls: string[] = staticRoundFiles().map((f) => `${req.nextUrl.origin}/dividend/${f}`);
     try {
-      urls = await roundUrls();
+      urls = [...(await roundUrls()), ...urls];
     } catch (e) {
-      return NextResponse.json({ ok: false, claims: [], error: `归档服务不可用: ${String(e)}` }, { status: 503 });
+      if (!urls.length) {
+        return NextResponse.json({ ok: false, claims: [], error: `归档服务不可用: ${String(e)}` }, { status: 503 });
+      }
     }
     // One bad / missing / duplicate round must not take down the whole claim list.
     const files: RoundFile[] = [];

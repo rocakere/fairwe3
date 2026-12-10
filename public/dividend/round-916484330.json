@@ -1,0 +1,19 @@
+{
+  "round": 916484330,
+  "root": "c2d972aa8fe4faa9195defe976450feafffcc872eca7f2b5bf19d07b30a5233c",
+  "programId": "fairMPLfy3SzF2zXoM326YFg4K4dku3b79Nq44JJd7f",
+  "claims": {
+    "7ck7BJhD942hJGA51hMVZX7PZtr1YWx6Y4Sx4KQphMFb": {
+      "amount": 15496518992,
+      "proof": [
+        "19dd64da870ed6d493292a5a5f4a0c176dcf2d76ce5e845593917e7b65aa4fd2"
+      ]
+    },
+    "J5yS8c7NtNBHaquBMi5FeigsPGpWafrVvUWPzUQH9WrA": {
+      "amount": 4503481008,
+      "proof": [
+        "9ac218b0ddbd065b5a8e9dc07e3a6d139e882f60a5792b63db10dc72f6a1cf1c"
+      ]
+    }
+  }
+}
