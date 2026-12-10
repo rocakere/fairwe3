@@ -6,12 +6,12 @@ export const AUDIT = {
   assertions: 20,
   /** 程序指令数（grep -c "pub fn"） */
   instructions: 25,
-  /** 部署字节码的 sha256（本机 cargo build-sbf -- --locked 产物，2026-12-10 升级） */
-  programHash: 'a3204aad50501c0468c23401afc3252ea5e08e3d1cd68681c686c8d6ce1692e8',
+  /** 部署字节码的 sha256（官方 4.2.0 镜像 --arch v3 可复现产物，2026-12-10 升级） */
+  programHash: '87f6bc592fb0418a952956727365830befb4a543a642e1c9b67cd8a94e895138',
   /** 与上面字节码对应的源码 commit（fairbackers 公开镜像的镜像 commit） */
-  sourceCommit: 'd4a3bec',
+  sourceCommit: '10c1c7f',
   /** 部署字节数（链上 ProgramData 减去 45 字节头） */
-  programBytes: 697512,
+  programBytes: 694640,
   /** 母币清单 fair.json（Arweave L1） */
   manifest: 'https://arweave.net/8kKv5HDEn774EQQyUmsf1FY_O-AHE-RpSh9XwRfMT2o',
 } as const;
