@@ -2,6 +2,7 @@ import { NextRequest, NextResponse, connection } from "next/server";
 import { list } from "@vercel/blob";
 import { Connection, PublicKey } from "@solana/web3.js";
 import { getNetwork, isNetworkId, rpcEndpointFor } from "@/lib/networks";
+import { SEED_DIVIDEND_CLAIM } from "@/lib/layout";
 
 type RoundFile = {
   round: number;
@@ -72,7 +73,7 @@ export async function GET(req: NextRequest) {
       const roundLe = Buffer.alloc(8);
       roundLe.writeBigUInt64LE(BigInt(meta.round));
       const [record] = PublicKey.findProgramAddressSync(
-        [Buffer.from("claim"), roundLe, owner.toBuffer()],
+        [Buffer.from(SEED_DIVIDEND_CLAIM), roundLe, owner.toBuffer()],
         programId,
       );
       claimRecords.push(record);
@@ -82,7 +83,7 @@ export async function GET(req: NextRequest) {
     for (let offset = 0; offset < claimRecords.length; offset += 100) {
       const accounts = await conn.getMultipleAccountsInfo(claimRecords.slice(offset, offset + 100), "confirmed");
       accounts.forEach((account, index) => {
-        claims[offset + index].claimed = Boolean(account && account.data.length >= 56);
+        claims[offset + index].claimed = Boolean(account && account.data.length >= 57);
       });
     }
     return NextResponse.json(

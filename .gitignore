@@ -47,15 +47,14 @@ next-env.d.ts
 # TS launch harness build output
 /.tmp-launch/
 
-# ad-hoc debug scripts stay out of the repo
-/_*
+# ad-hoc debug scripts / logs stay out of the repo, at any depth (C7)
+**/_*
+**/*.log
 
 # vanity mint pool: secrets live in private Vercel Blob, never in git
 /scripts/mint-pool.local.json
 /scripts/mint-grinder/target/
 /scripts/bench.mjs
-
-dev.log
 
 scripts/mint-pool.local.encrypted.json
 scripts/mint-pool.local.json

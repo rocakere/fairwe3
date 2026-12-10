@@ -7,6 +7,7 @@ import { getSolUsd } from '@/lib/sol-usd';
 import { fetchMetadata } from '@/lib/safe-metadata-fetch';
 import { getDammPoolMany, getMetaMany, putDammPoolMany, putMetaMany, type TokenMeta } from '@/lib/pool-cache';
 import { metadataFromMint } from '@/lib/token-meta';
+import { CONFIG_OFF, TOKEN_CONFIG_OFF, MINT_OFF, DISC } from '@/lib/layout';
 
 
 export const maxDuration = 30;
@@ -79,12 +80,11 @@ type PlatformPayload = {
   solUsdAt: number | null;
   stats: { launched: number | null; raisedSol: number | null; poolCount: number; totalRaised: number; migratedCount: number };
   platform: {
+    /** 已销毁 = 创世总量 − 当前 supply（链上可算，不靠计数器）。 */
     totalBurned: number;
-    totalDividends: number;
-    dividendRound: number;
-    fairAddedToPools: number;
     vaults: { dividend: string; ops: string; liq: string };
     vaultLamports: { dividend: number; ops: number; liq: number };
+    /** 母币是否已迁移（TokenConfig.migrated）。 */
     fairCurveBound: boolean;
   };
   fetchedAt: number;
@@ -339,9 +339,6 @@ function emptyPayload(net: NetworkId, cfg: NetworkInfo): PlatformPayload {
     stats: { launched: null, raisedSol: null, poolCount: 0, totalRaised: 0, migratedCount: 0 },
     platform: {
       totalBurned: 0,
-      totalDividends: 0,
-      dividendRound: 0,
-      fairAddedToPools: 0,
       vaults: { dividend: '', ops: '', liq: '' },
       vaultLamports: { dividend: 0, ops: 0, liq: 0 },
       fairCurveBound: false,
@@ -387,9 +384,6 @@ async function buildPayload(net: NetworkId, cfg: NetworkInfo): Promise<PlatformP
   let fairMint = '';
   const platform: PlatformPayload['platform'] = {
     totalBurned: 0,
-    totalDividends: 0,
-    dividendRound: 0,
-    fairAddedToPools: 0,
     vaults: { dividend: '', ops: '', liq: '' },
     vaultLamports: { dividend: 0, ops: 0, liq: 0 },
     fairCurveBound: false,
@@ -399,11 +393,8 @@ async function buildPayload(net: NetworkId, cfg: NetworkInfo): Promise<PlatformP
     const b = Buffer.from(configInfo.data);
     // v1 Config 布局（state.rs 字段顺序）：admin 8..40、pending_admin 40..72、mother_mint 72..104。
     // 版本0 这里是 admin 在 8..40，照抄会把 admin 钱包当成母币显示（2026-12-09 修）。
-    fairMint = new PublicKey(b.subarray(72, 104)).toBase58();
-    // v1 没有累计计数器：轮次/累计分红以 DividendRound 账户为准，这里不做假账，报 0。
-    platform.dividendRound = 0;
-    platform.fairAddedToPools = 0;
-    platform.totalDividends = 0;
+    fairMint = new PublicKey(b.subarray(CONFIG_OFF.motherMint, CONFIG_OFF.motherMint + 32)).toBase58();
+    // v1 没有累计分红/加池计数器，也不再返回这两个恒 0 的字段（C8）。
     platform.totalBurned = 0;
     platform.vaults = { dividend: divPda.toBase58(), ops: opsPda.toBase58(), liq: liqPda.toBase58() };
     platform.vaultLamports = {
@@ -424,7 +415,8 @@ async function buildPayload(net: NetworkId, cfg: NetworkInfo): Promise<PlatformP
     // 六号世界起：发币数在 config.token_count（含母币），销毁量按母币实际供应反推，
     // 母币是否已迁移读它自己的 TokenConfig.migrated（旧 v0 的 fair_curve_bound 已不存在）。
     const b = Buffer.from(configInfo.data);
-    const tokenCount = b.length >= 384 ? Number(b.readBigUInt64LE(376)) : 0;
+    const tokenCount =
+      b.length >= CONFIG_OFF.tokenCount + 8 ? Number(b.readBigUInt64LE(CONFIG_OFF.tokenCount)) : 0;
     launched = Math.max(0, tokenCount - 1);
     raisedSol = null;
     if (fairMint) {
@@ -440,11 +432,11 @@ async function buildPayload(net: NetworkId, cfg: NetworkInfo): Promise<PlatformP
       // TokenConfig.migrated 在 548 字节处（8 判别器 + 字段顺序，见 state.rs）。
       if (tcInfo) {
         const tb = Buffer.from(tcInfo.data);
-        platform.fairCurveBound = tb.length > 548 && tb[548] === 1;
+        platform.fairCurveBound = tb.length > TOKEN_CONFIG_OFF.migrated && tb[TOKEN_CONFIG_OFF.migrated] === 1;
       }
       // 创世总量 1e9 × 1e6；当前供应少掉的部分就是已销毁（配送进黑洞／burn_buyback）。
       if (mintInfo && mintInfo.data.length >= 44) {
-        const supply = Buffer.from(mintInfo.data).readBigUInt64LE(36);
+        const supply = Buffer.from(mintInfo.data).readBigUInt64LE(MINT_OFF.supply);
         platform.totalBurned = Math.max(0, 1_000_000_000 * 1e6 - Number(supply));
       }
     }
@@ -503,8 +495,8 @@ async function buildPayload(net: NetworkId, cfg: NetworkInfo): Promise<PlatformP
     const meta = metaByMint.get(mint) ?? EMPTY_META;
 
     // SPL mint 布局：supply 在 36..44（u64 LE），decimals 在 44。模板固定 6 位，但不写死，读链上为准。
-    const decimals = mintData && mintData.length >= 45 ? mintData[44] : 6;
-    const supply = mintData && mintData.length >= 44 ? Number(mintData.readBigUInt64LE(36)) : 0;
+    const decimals = mintData && mintData.length >= MINT_OFF.decimals + 1 ? mintData[MINT_OFF.decimals] : 6;
+    const supply = mintData && mintData.length >= MINT_OFF.supply + 8 ? Number(mintData.readBigUInt64LE(MINT_OFF.supply)) : 0;
 
     const wholeBase = baseReserve / 10 ** decimals;
     // 曲线阶段价格＝边际价 (sqrtPrice/2^64)^2 × 小数位差（SDK helper）。储备比 quoteReserve/baseReserve
@@ -546,6 +538,23 @@ async function buildPayload(net: NetworkId, cfg: NetworkInfo): Promise<PlatformP
       telegram: meta.telegram,
     };
   });
+
+  // C5：creator 改从 TokenConfig 读。发币完成时曲线池的 creator 已经转给 token_config PDA，
+  // 直接拿 ps.creator 当「创建者」显示出来的是合约账户，不是发币人。
+  if (pools.length) {
+    const tcPdas = pools.map((p) =>
+      PublicKey.findProgramAddressSync([Buffer.from('token_config'), new PublicKey(p.mint).toBuffer()], flpId)[0],
+    );
+    const tcInfos = await conn.getMultipleAccountsInfo(tcPdas, 'confirmed');
+    pools.forEach((p, i) => {
+      const info = tcInfos[i];
+      if (!info || info.data.length < TOKEN_CONFIG_OFF.creator + 32) return;
+      const owner = new PublicKey(
+        Buffer.from(info.data).subarray(TOKEN_CONFIG_OFF.creator, TOKEN_CONFIG_OFF.creator + 32),
+      );
+      if (!owner.equals(PublicKey.default)) p.creator = owner.toBase58();
+    });
+  }
 
   // 已迁移的池补上 DAMM v2 池地址，前端才能给出毕业后买卖入口；价格也改按池内储备算
   const migratedPools = pools.filter((p) => p.isMigrated);

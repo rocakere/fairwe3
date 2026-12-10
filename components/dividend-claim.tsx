@@ -5,6 +5,13 @@ import { PublicKey, Transaction, TransactionInstruction, SystemProgram } from '@
 import { createHash } from 'crypto';
 import type { Lang } from '@/lib/i18n';
 import { useNetwork } from '@/components/solana-provider';
+import {
+  DIVIDEND_ROUND_OFF,
+  SEED_CONFIG,
+  SEED_DIVIDEND_CLAIM,
+  SEED_DIVIDEND_ROUND,
+  SEED_DIVIDEND_VAULT,
+} from '@/lib/layout';
 
 type ClaimInfo = { round: number; amount: number; proof: string[]; root: string; claimed: boolean };
 const u64le = (v: bigint) => { const b = new Uint8Array(8); new DataView(b.buffer).setBigUint64(0, v, true); return b; };
@@ -44,27 +51,45 @@ export default function DividendClaim({ lang, dark = false }: { lang: Lang; dark
       const programId = new PublicKey(network.programId);
       const pda = (seeds: (Buffer | Uint8Array)[]) => PublicKey.findProgramAddressSync(seeds.map((s) => Buffer.from(s)), programId)[0];
       const roundLe = u64le(BigInt(info.round));
-      const roundState = pda([Buffer.from('round'), roundLe]);
-      // Blob 只提供 proof；签名前必须以链上 RoundState 的 root / round / amount 为准。
+      const roundState = pda([Buffer.from(SEED_DIVIDEND_ROUND), roundLe]);
+      // Blob 只提供 proof；签名前必须以链上 DividendRound 的 root / id / total 为准。
+      // 账户布局见 lib/layout.ts（root@16、total_lamports@48），换结构要先改那里。
       const onchain = await connection.getAccountInfo(roundState, 'confirmed');
-      if (!onchain || !onchain.owner.equals(programId) || onchain.data.length < 56) throw new Error('链上分红轮次不存在');
-      const onchainRoot = Buffer.from(onchain.data.subarray(16, 48)).toString('hex');
-      if (onchainRoot !== info.root) throw new Error('链上 root 与 proof 文件不一致');
-      if (onchain.data.readBigUInt64LE(8) !== BigInt(info.round) || BigInt(info.amount) > onchain.data.readBigUInt64LE(48)) {
-        throw new Error('链上轮次或金额校验失败');
+      if (!onchain || !onchain.owner.equals(programId) || onchain.data.length < DIVIDEND_ROUND_OFF.bump + 1) {
+        throw new Error('链上分红轮次不存在');
+      }
+      const onchainRoot = Buffer.from(
+        onchain.data.subarray(DIVIDEND_ROUND_OFF.root, DIVIDEND_ROUND_OFF.root + 32),
+      ).toString('hex');
+      if (
+        onchainRoot !== info.root ||
+        onchain.data.readBigUInt64LE(DIVIDEND_ROUND_OFF.id) !== BigInt(info.round) ||
+        BigInt(info.amount) > onchain.data.readBigUInt64LE(DIVIDEND_ROUND_OFF.totalLamports)
+      ) {
+        throw new Error('链上 root / 轮次 / 金额校验失败');
       }
       const proofBufs = info.proof.map((h) => Buffer.from(h, 'hex'));
+      // 账户顺序与入参以 IDL 的 claim_dividend 为准：
+      // claimant / config / round / claim_record / dividend_vault / system_program，
+      // data = 判别器 + round_id(u64) + amount(u64) + proof_len(u32) + proof。
+      // 版本0 的拼法（config 打头、无 round_id、seeds 用 "round"/"claim"）会被程序直接拒绝。
       const ix = new TransactionInstruction({
         programId,
         keys: [
-          { pubkey: pda([Buffer.from('config')]), isSigner: false, isWritable: true },
-          { pubkey: pda([Buffer.from('dividend_vault')]), isSigner: false, isWritable: true },
-          { pubkey: roundState, isSigner: false, isWritable: true },
-          { pubkey: pda([Buffer.from('claim'), roundLe, publicKey.toBuffer()]), isSigner: false, isWritable: true },
           { pubkey: publicKey, isSigner: true, isWritable: true },
+          { pubkey: pda([Buffer.from(SEED_CONFIG)]), isSigner: false, isWritable: true },
+          { pubkey: roundState, isSigner: false, isWritable: true },
+          { pubkey: pda([Buffer.from(SEED_DIVIDEND_CLAIM), roundLe, publicKey.toBuffer()]), isSigner: false, isWritable: true },
+          { pubkey: pda([Buffer.from(SEED_DIVIDEND_VAULT)]), isSigner: false, isWritable: true },
           { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
         ],
-        data: Buffer.concat([disc('claim_dividend'), u64le(BigInt(info.amount)), u32le(proofBufs.length), ...proofBufs]),
+        data: Buffer.concat([
+          disc('claim_dividend'),
+          roundLe,
+          u64le(BigInt(info.amount)),
+          u32le(proofBufs.length),
+          ...proofBufs,
+        ]),
       });
       const bh = await connection.getLatestBlockhash('confirmed');
       const sig = await sendTransaction(new Transaction().add(ix), connection);

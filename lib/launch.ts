@@ -159,9 +159,11 @@ export async function launchToken(
   }
 
   // ---- 第二笔：creator 转给 token_config PDA + create_child_token ----
-  const poolInfo = await connection.getAccountInfo(pool, 'confirmed');
-  if (!poolInfo || poolInfo.data.length < 136) throw new Error('DBC pool 数据不可读');
-  const currentCreator = new PublicKey(poolInfo.data.subarray(104, 136));
+  // 曲线池的 creator 由 SDK 解码（C5/C6）：手读 104..136 拿到的是 quote mint，
+  // 不是发币人，会把「创建者」显示成一个无关地址。SDK 的 VirtualPool 字段跟着程序布局维护。
+  const virtualPool = await dbc.state.getPool(pool);
+  if (!virtualPool) throw new Error('DBC pool 数据不可读');
+  const currentCreator = virtualPool.poolState.creator;
 
   params.onStep?.('register');
   const tx2 = new Transaction();

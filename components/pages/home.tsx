@@ -40,9 +40,6 @@ type Platform = {
   stats: { launched: number | null; raisedSol: number | null; poolCount: number; totalRaised: number };
   platform: {
     totalBurned: number;
-    totalDividends: number;
-    dividendRound: number;
-    fairAddedToPools: number;
     vaults: { dividend: string; ops: string; liq: string };
     vaultLamports: { dividend: number; ops: number; liq: number };
     fairCurveBound: boolean;
