@@ -647,12 +647,12 @@ export default function HomeContent({ lang }: { lang: Lang }) {
                 ))}
               </div>
               <a
-                href={AUDIT.manifest}
+                href={AUDIT.anchor}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="mt-4 block truncate rounded-lg border border-white/10 bg-black/40 px-3 py-2.5 font-mono text-[11px] text-white/45 hover:text-white/70"
               >
-                arweave.net/{AUDIT.manifest.split('/').pop()?.slice(0, 18)}… · out-of-band manifest
+                arweave.net/{AUDIT.anchor.split('/').pop()?.slice(0, 18)}… · out-of-band anchor
               </a>
             </div>
           </div>
