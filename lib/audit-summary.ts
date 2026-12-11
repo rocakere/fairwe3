@@ -7,13 +7,13 @@ export const AUDIT = {
   /** 程序指令数（grep -c "pub fn"） */
   instructions: 25,
   /** 部署字节码的 sha256（官方 4.4.1 镜像 --arch v3 可复现产物，2026-12-11 升级） */
-  programHash: '5499315b5fd857700f9cb2d7839701a31af8d0dc1b4a90e4f21ded6252ff0d38',
+  programHash: '6a3dc5f8a0a030ace3be3859db773828ffbaf9bd59e99ccd0594471fea9c6e11',
   /** 与上面字节码对应的源码 commit（fairbackers 公开镜像的镜像 commit） */
-  sourceCommit: 'fab6268',
+  sourceCommit: '09e6538',
   /** 部署字节数（链上 ProgramData 减去 45 字节头） */
-  programBytes: 702976,
+  programBytes: 707080,
   /** 母币 metadata fair.json（Arweave L1；名称/符号/logo，updateAuthority=null） */
   manifest: 'https://arweave.net/8kKv5HDEn774EQQyUmsf1FY_O-AHE-RpSh9XwRfMT2o',
-  /** 带外锚 world-6 manifest（Arweave L1，2026-12-11 落块 2060176，sha256 912172b3…） */
-  anchor: 'https://arweave.net/buPe7sUQbMij94OIXYvNkuN_uxdG39SPLUJ_f6_r9eI',
+  /** 带外锚 world-6 manifest（Arweave L1，2026-12-11 落块 2060520，sha256 2a6886fb…） */
+  anchor: 'https://arweave.net/RwKKBe8gzkq9SblRlkctn4seDrrZIL-v7DwdCLUfVwQ',
 } as const;

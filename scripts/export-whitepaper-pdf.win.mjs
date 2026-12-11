@@ -28,7 +28,7 @@ async function printIt(url, out, cookies = []) {
   await page.close();
 }
 
-await printIt('http://127.0.0.1:3000/zh/whitepaper', 'D:\\flpwe3\\flp-backers\\public\\whitepaper.pdf');
-await printIt('http://127.0.0.1:3000/whitepaper', 'D:\\flpwe3\\flp-backers\\public\\whitepaper-en.pdf');
+await printIt('http://127.0.0.1:3000/zh/whitepaper', 'D:\\fair\\web\\public\\whitepaper.pdf');
+await printIt('http://127.0.0.1:3000/whitepaper', 'D:\\fair\\web\\public\\whitepaper-en.pdf');
 
 await browser.close();
