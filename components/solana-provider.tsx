@@ -136,6 +136,17 @@ export function SolanaProvider({ children }: { children: ReactNode }) {
                 </div>
               </div>
             )}
+            {/* fail-closed 的可见部分（第六轮 P1-12）：RPC 不可达时也停签名，且必须让人看见原因，
+                否则用户只会觉得「按钮没反应」 */}
+            {guard === 'unreachable' && (
+              <div className="sticky top-0 z-[100] border-b-2 border-amber-500 bg-amber-500 px-4 py-3 text-center text-sm font-bold leading-6 text-black">
+                ⚠ 链上校验暂时不可达（RPC 未返回），签名已暂停；恢复后自动解除。
+                <div className="mt-1 break-all font-mono text-xs font-normal">{guardDetail}</div>
+                <div className="mt-1 text-xs font-normal">
+                  On-chain address check unreachable — signing is paused (fail-closed) and resumes automatically once the RPC answers.
+                </div>
+              </div>
+            )}
             {children}
           </WalletModalProvider>
         </WalletProvider>

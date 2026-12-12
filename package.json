@@ -7,7 +7,7 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:security": "node --experimental-strip-types --test scripts/security-self-test.ts"
+    "test:security": "npx --yes tsx scripts/security-self-test.mts"
   },
   "dependencies": {
     "@meteora-ag/cp-amm-sdk": "^1.5.1",

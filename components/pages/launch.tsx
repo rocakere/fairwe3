@@ -83,7 +83,8 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
     setError('');
     if (!connected || !publicKey || !signTransaction || !signMessage) return setError(t.alertConnect);
     if (!network.programId) return setError(t.alertNoProgram.replace('{net}', network.label));
-    if (guard === 'tampered' || guard === 'checking') return setError(`链上地址尚未通过校验，已停止签名 / address verification required: ${guardDetail}`);
+    // fail-closed（第六轮 P1-12）：只有 'ok' 才放行；unreachable/undeployed/checking 一律停
+    if (guard !== 'ok') return setError(`链上地址未通过校验（${guard}），已停止签名 / address verification required: ${guardDetail}`);
     if (!form.name.trim() || !form.symbol.trim()) return setError(t.alertName);
     if (!form.image) return setError(t.alertImage);
     let exitProgram: string | undefined;

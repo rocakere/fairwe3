@@ -212,15 +212,52 @@ async function fillMeta(
   await putMetaMany(fresh);
 }
 
-/**
- * 迁移后的 DAMM v2 池里的 `dammV2Pool` 字段仍为 null，只能反过来在 CP-AMM 程序里按 base mint 找池。
- * 结果落 Upstash（迁移后地址不变），找不到时进程内缓存 5 分钟。
- */
 const dammPoolMiss = new Map<string, { at: number; pool: string }>();
-async function findDammPool(conn: Connection, mint: string): Promise<string> {
-  const hit = dammPoolMiss.get(mint);
+
+/**
+ * 池身份解析（第六轮修正）：协议身份以 `TokenConfig.pool` 为唯一来源，不再取同 mint 的第一张池。
+ *
+ * 旧实现只按 CP-AMM 程序 + dataSize + tokenA=mint 过滤，然后取 accs[0]。公开 CP-AMM 允许
+ * 同一 mint 存在多张池，返回顺序也不构成协议身份；错误地址还会进 Redis 长期缓存。
+ * 现在：
+ *   ① 读本网络的 TokenConfig PDA（seeds = "token_config" + mint），取 pool 字段；
+ *   ② 校验这张池：owner=CP-AMM、长度 1112、另一侧必须是 WSOL、且等于规范 PDA(["pool",A,B])；
+ *   ③ 只有 ① 拿不到（未迁移）时才退回扫描，但扫描结果同样要过 ②。
+ * 缓存键带 network，避免跨网络串数据。
+ */
+async function isCanonicalWsolPool(conn: Connection, poolPk: PublicKey, mint: string): Promise<boolean> {
+  const info = await conn.getAccountInfo(poolPk, 'confirmed');
+  if (!info || !info.owner.equals(CP_AMM_PROGRAM_ID) || info.data.length !== CP_AMM_POOL_SIZE) return false;
+  const d = info.data;
+  const mintA = new PublicKey(d.subarray(CP_AMM_TOKEN_A_MINT_OFFSET, CP_AMM_TOKEN_A_MINT_OFFSET + 32));
+  const mintB = new PublicKey(d.subarray(CP_AMM_TOKEN_A_MINT_OFFSET + 32, CP_AMM_TOKEN_A_MINT_OFFSET + 64));
+  const pairOk = (mintA.toBase58() === mint && mintB.equals(WSOL)) || (mintB.toBase58() === mint && mintA.equals(WSOL));
+  if (!pairOk) return false;
+  const [pda] = PublicKey.findProgramAddressSync(
+    [Buffer.from('pool'), mintA.toBuffer(), mintB.toBuffer()], CP_AMM_PROGRAM_ID);
+  return pda.equals(poolPk);
+}
+
+async function findDammPool(conn: Connection, mint: string, net: NetworkId, fairProgram: string): Promise<string> {
+  const key = `${net}:${mint}`;
+  const hit = dammPoolMiss.get(key);
   if (hit && Date.now() - hit.at < 300_000) return hit.pool;
   try {
+    // ① TokenConfig.pool 是唯一身份来源
+    if (fairProgram) {
+      const program = new PublicKey(fairProgram);
+      const [tcPda] = PublicKey.findProgramAddressSync(
+        [Buffer.from('token_config'), new PublicKey(mint).toBuffer()], program);
+      const tc = await conn.getAccountInfo(tcPda, 'confirmed');
+      if (tc && tc.owner.equals(program) && tc.data.length >= TOKEN_CONFIG_OFF.pool + 32) {
+        const poolPk = new PublicKey(tc.data.subarray(TOKEN_CONFIG_OFF.pool, TOKEN_CONFIG_OFF.pool + 32));
+        if (!poolPk.equals(PublicKey.default) && (await isCanonicalWsolPool(conn, poolPk, mint))) {
+          dammPoolMiss.set(key, { at: Date.now(), pool: poolPk.toBase58() });
+          return poolPk.toBase58();
+        }
+      }
+    }
+    // ② 兜底扫描：结果同样过规范校验，不再盲取 accs[0]
     const accs = await conn.getProgramAccounts(CP_AMM_PROGRAM_ID, {
       filters: [
         { dataSize: CP_AMM_POOL_SIZE },
@@ -228,9 +265,15 @@ async function findDammPool(conn: Connection, mint: string): Promise<string> {
       ],
       dataSlice: { offset: 0, length: 0 },
     });
-    const pool = accs[0]?.pubkey.toBase58() ?? '';
-    dammPoolMiss.set(mint, { at: Date.now(), pool });
-    return pool;
+    for (const a of accs) {
+      if (await isCanonicalWsolPool(conn, a.pubkey, mint)) {
+        const pool = a.pubkey.toBase58();
+        dammPoolMiss.set(key, { at: Date.now(), pool });
+        return pool;
+      }
+    }
+    dammPoolMiss.set(key, { at: Date.now(), pool: '' });
+    return '';
   } catch {
     return '';
   }
@@ -572,15 +615,18 @@ async function buildPayload(net: NetworkId, cfg: NetworkInfo): Promise<PlatformP
   // 已迁移的池补上 DAMM v2 池地址，前端才能给出毕业后买卖入口；价格也改按池内储备算
   const migratedPools = pools.filter((p) => p.isMigrated);
   if (migratedPools.length) {
-    const known = await getDammPoolMany(migratedPools.map((p) => p.mint));
+    // 缓存键带 network（第六轮 P1-02）：同一个 mint 在不同网络可能是不同的池，
+    // 旧的无命名空间键会让 devnet 的地址渲染到主网页面上。
+    const ck = (m: string) => `${net}:${m}`;
+    const known = await getDammPoolMany(migratedPools.map((p) => ck(p.mint)));
     const cpamm = new CpAmm(conn);
     const found: Array<[string, string]> = [];
 
     await mapWithConcurrency(migratedPools, 5, async (p) => {
-      let dammPool = known.get(p.mint) ?? '';
+      let dammPool = known.get(ck(p.mint)) ?? '';
       if (!dammPool) {
-        dammPool = await findDammPool(conn, p.mint);
-        if (dammPool) found.push([p.mint, dammPool]);
+        dammPool = await findDammPool(conn, p.mint, net, flpId.toBase58());
+        if (dammPool) found.push([ck(p.mint), dammPool]);
       }
       p.dammPool = dammPool;
       if (!dammPool) return;

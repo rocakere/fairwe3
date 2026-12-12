@@ -85,7 +85,7 @@ const zh = {
       { t: '回购销毁', d: '合约自动买入并燃烧（burn）', p: '40%' },
       { t: '持币分红', d: 'Merkle 申领，按持仓发放', p: '30%' },
       { t: '加池', d: '注入流动性池并永久锁定', p: '20%' },
-      { t: '运营', d: '2/3 多签持有，地址可轮换', p: '10%' },
+      { t: '运营', d: '当前单签，稳定后移交多签，地址可轮换', p: '10%' },
     ],
     tokNoteMother: '无法调整分账比例，链上没有 setter。',
     tokSubTag: '子币 · 每次发射',
@@ -111,7 +111,7 @@ const zh = {
     secTitle1: '可验证，',
     secTitle2: '包括我们还没做完的部分',
     secKpi: [
-      { v: '22/22', l: '断言通过' },
+      { v: '全部通过', l: '链上只读断言' },
       { v: 'Match', l: '构建 = 链上' },
       { v: '25', l: '指令数' },
     ],
@@ -129,7 +129,7 @@ const zh = {
     treDividend: '分红金库',
     treOps: '运营金库',
     treOpsTag: '10% 抽成',
-    treOpsWallet: '运营收款（2/3 多签钱包）',
+    treOpsWallet: '运营收款（当前单签，稳定后移交多签）',
     treThreshold: '距分红阈值',
     treShare: '占两个金库合计',
     treTba: 'TBA · 部署后填入',
@@ -147,7 +147,7 @@ const zh = {
     faqEyebrow: '常见问题',
     faqTitle: '那些不太好回答的问题',
     faqs: [
-      { q: '有没有第三方审计？', a: '没有。目前是内部评审加 Devnet 链上回归，22/22 断言通过。审计页逐条写清了这一点，而不是包装成"已审计"。' },
+      { q: '有没有第三方审计？', a: '没有。首发不做第三方审计：目前是内部评审加 Devnet 链上回归，只读断言全部通过。审计页逐条写清了这一点，而不是包装成"已审计"。' },
       { q: '团队能把 LP 抽走吗？', a: '不能。LP 由程序 PDA 持有，合约里没有解锁指令，也没有 migrate 指令。' },
       { q: '分红什么时候真的到手？', a: '每轮由分红签名方在链上发布 Merkle root 后开放，你在本站提交证明即可领取；小额持仓可能因为租金不划算，这是明示的取舍。' },
       { q: '团队还能改什么？', a: '只有三处，且都要 admin 签名：三个收款地址（运营 / 分红签名 / 执行人）、曲线与迁移白名单的登记与启停、以及全局暂停开关——暂停只能停、改不了任何参数。比例、迁移门槛、释放曲线都改不了。' },
@@ -259,11 +259,11 @@ const zh = {
       },
       {
         q: 'FAIR 的销毁、分红、加池，是如何实现的？',
-        a: '销毁：合约在 DAMM 池按市价回购 FAIR、只销毁本次回购买到的数量，只能由登记在 config.ops 的回购执行人（keeper 专用热钥）发起（单笔上限 5 SOL、到手量不低于池内报价的 90%、金库余额满 5 SOL 才起提），外部人无法触发，回购时点因此不可预测，链上实时看到实际流通量，官网实时显示总量与销毁数字。\n\n分红：分红金库到门槛后，由分红签名权对持币快照生成 Merkle 根上链、开启一轮（单轮设 20–200 SOL 上限；树是分层平衡树，每人一份 proof，开轮前逐条折根自检，折不回就不开轮，持有人数不设 2 人以上的限制）；持有人在官网页面自行申领，份额按快照占比计算，无需质押；未申领的份额留在金库滚入下一轮，不作废、也不能重复领取。\n\n加池：加池金库到门槛后，由 keeper 自动触发加池（金额锁死 5 SOL；SOL 侧必须全部用掉、FAIR 侧实际配对量不得低于本次买入量的 90%，任一侧不达标整笔回滚，keeper 交易后再核一次残余，超一成即判失败；预期产出取 cp-amm 官方报价，含基础费与动态费；任何人（含 keeper）都可以调用，但钱只能进池并被永久锁仓，调用者拿不走）：一半 SOL 买 FAIR、一半留 SOL，配成 FAIR+SOL 交易对注入 DAMM，并调用永久锁仓把这笔流动性锁死（不可撤池）；锁仓产生的池费再领回加池金库循环使用。累计加池不设 FAIR 上限，也不存在到顶 sweep；达到阈值后持续按同一规则加池并永久锁仓。',
+        a: '销毁：合约在 DAMM 池按市价回购 FAIR、只销毁本次回购买到的数量，只能由登记在 config.ops 的回购执行人（keeper 专用热钥）发起（单笔上限 5 SOL、到手量不低于池内报价的 90%、金库余额满 5 SOL 才起提），外部人无法触发，回购时点因此不可预测，链上实时看到实际流通量，官网实时显示总量与销毁数字。\n\n分红：分红金库到门槛后，由分红签名权对持币快照生成 Merkle 根上链、开启一轮（单轮设 20–200 SOL 上限；树是分层平衡树，每人一份 proof，开轮前逐条折根自检，折不回就不开轮，持有人数不设 2 人以上的限制）；持有人在官网页面自行申领，份额按快照占比计算，无需质押；未申领的份额留在金库滚入下一轮，不作废、也不能重复领取。单地址本轮应得低于 0.01 SOL 的不入表，零头留在金库给后续轮次（不累积到个人名下）。\n\n加池：加池金库到门槛后，由 keeper 自动触发加池（金额锁死 5 SOL；SOL 侧必须全部用掉、FAIR 侧实际配对量不得低于本次买入量的 90%，任一侧不达标整笔回滚，keeper 交易后再核一次残余，超一成即判失败；预期产出取 cp-amm 官方报价，含基础费与动态费；只有登记在 config.ops 的执行人（keeper 热钥）能签名调用，钱只能进池并被永久锁仓，执行人拿不走）：一半 SOL 买 FAIR、一半留 SOL，配成 FAIR+SOL 交易对注入 DAMM，并调用永久锁仓把这笔流动性锁死（不可撤池）；锁仓产生的池费再领回加池金库循环使用。累计加池不设 FAIR 上限，也不存在到顶 sweep；达到阈值后持续按同一规则加池并永久锁仓。',
       },
       {
         q: '合约权限是怎样的，合约安全吗，能放心买吗？',
-        a: '合约无增发，无冻结，无转账税。交易费率、分账比例、自动销毁、自动加池、LP 永久锁仓、5% 预留与释放曲线均为编译期常量，链上无修改入口；唯一可变面是 6 条无参数的管理指令（set_ops_owner / set_dividend_authority / set_ops / set_paused / set_curve_active / set_damm_active）加 admin 两步移交，全部要 admin 签名，没有一条能改费率、比例、金额或金库去向。三个可轮换地址（运营收款 / 回购执行人 / 分红签名权）各自只能由 admin 换。运营收款地址由 2/3 多签（Squads v4）持有，支出须 3 个签名人中 2 人同意；金库余额任何人都可代推至该地址，但去向钉死在链上配置里，调用者改不了。开发者 5% 的受益地址在初始化时一次写定，之后不可更改。\n\n主网部署完成后，先做链上源码验证：以公开的源码和锁定的构建环境重新编译，确保完全一致后 Solscan 给合约打上绿色“已验证”标，不存在“开源一套、链上另一套”。绿标出现、且初始化与回归全部完成后，把升级权移交 2/3 多签（Squads v4）；弃权（把升级权置空）是之后的独立一步，在它真正完成前，本站一律按「升级权未弃权」披露，不会写成已弃权。\n\n尚无第三方审计；完成后会在此公开全文与审计机构名称。',
+        a: '合约无增发，无冻结，无转账税。交易费率、分账比例、自动销毁、自动加池、LP 永久锁仓、5% 预留与释放曲线均为编译期常量，链上无修改入口；唯一可变面是 6 条无参数的管理指令（set_ops_owner / set_dividend_authority / set_ops / set_paused / set_curve_active / set_damm_active）加 admin 两步移交，全部要 admin 签名，没有一条能改费率、比例、金额或金库去向。三个可轮换地址（运营收款 / 回购执行人 / 分红签名权）各自只能由 admin 换。运营收款地址当前为单签，运行稳定后移交 2/3 多签（Squads v4）；移交后支出须 3 个签名人中 2 人同意；金库余额任何人都可代推至该地址，但去向钉死在链上配置里，调用者改不了。开发者 5% 的受益地址在初始化时一次写定，之后不可更改。\n\n主网部署完成后，先做链上源码验证：以公开的源码和锁定的构建环境重新编译，确保完全一致后 Solscan 给合约打上绿色“已验证”标，不存在“开源一套、链上另一套”。绿标出现、且初始化与回归全部完成后，灰度期保留单签，运行稳定后再把升级权移交 2/3 多签（Squads v4）；弃权（把升级权置空）是之后的独立一步，在它真正完成前，本站一律按「升级权未弃权」披露，不会写成已弃权。\n\n首发不做第三方审计，本页按此披露；审计是上线后的独立事项，完成后在此公开全文与审计机构名称。',
       },
       {
         q: '怎么识别平台发的币？',
@@ -383,7 +383,7 @@ const en: typeof zh = {
       { t: 'Buyback & burn', d: 'The contract buys back and burns automatically', p: '40%' },
       { t: 'Fee share to holders', d: 'Merkle claim, paid out by holdings', p: '30%' },
       { t: 'Liquidity', d: 'Injected into the liquidity pool and locked permanently', p: '20%' },
-      { t: 'Operations', d: '2-of-3 multisig, address rotatable', p: '10%' },
+      { t: 'Operations', d: 'Single key today, multisig once stable', p: '10%' },
     ],
     tokNoteMother: 'Ratios cannot be changed after launch — there is no on-chain setter.',
     tokSubTag: 'Sub-token · every launch',
@@ -409,7 +409,7 @@ const en: typeof zh = {
     secTitle1: 'Verifiable,',
     secTitle2: 'including the parts we haven\u2019t done yet',
     secKpi: [
-      { v: '22/22', l: 'Assertions pass' },
+      { v: 'All pass', l: 'On-chain read-only' },
       { v: 'Match', l: 'Build = on-chain' },
       { v: '25', l: 'Instructions' },
     ],
@@ -427,7 +427,7 @@ const en: typeof zh = {
     treDividend: 'Dividend vault',
     treOps: 'Operations vault',
     treOpsTag: '10% share',
-    treOpsWallet: 'Operations wallet (2-of-3 multisig)',
+    treOpsWallet: 'Operations wallet (single key today, multisig once stable)',
     treThreshold: 'of dividend threshold',
     treShare: 'of both vaults',
     treTba: 'TBA · published after deploy',
@@ -445,7 +445,7 @@ const en: typeof zh = {
     faqEyebrow: 'FAQ',
     faqTitle: 'The uncomfortable questions',
     faqs: [
-      { q: 'Has this been audited by a third party?', a: 'No. Internal review plus a Devnet on-chain regression, 22/22 assertions passing. The audit page states exactly that instead of dressing it up.' },
+      { q: 'Has this been audited by a third party?', a: 'No. There is no third-party audit at launch: internal review plus a Devnet on-chain regression, all read-only assertions passing. The audit page states exactly that instead of dressing it up.' },
       { q: 'Can the team pull liquidity?', a: 'No. LP is a program-owned PDA with no unlock instruction and no migrate instruction.' },
       { q: 'When do I actually get dividends?', a: 'Each round opens once the dividend authority posts a Merkle root on chain. You submit a proof here to claim; very small holdings may be uneconomic after rent — a trade-off we disclose.' },
       { q: 'What can the team still change?', a: 'Two trigger thresholds, three receiving addresses, and one-shot pins. Ratios and vault destinations cannot change.' },
@@ -557,11 +557,11 @@ const en: typeof zh = {
       },
       {
         q: 'How are FAIR&apos;s burn, dividends and liquidity top-up implemented?',
-        a: 'Burn: the contract buys FAIR back at market price in the DAMM pool and burns only the amount bought in that call, triggered only by the buyback operator recorded in config.ops (the dedicated keeper hot key; 5 SOL per call, fill no worse than 90% of the pool quote, and a 5 SOL vault minimum), so outsiders cannot pick the timing; circulating supply is visible on-chain in real time and the site shows total supply and burn figures live.\n\nDividends: once the dividend vault reaches its threshold, the dividend signing authority posts a Merkle root of the holdings snapshot on-chain to open a round (capped at 20–200 SOL per round; the tree is built level by level, one proof per holder, and every proof is folded back to the root before the round opens — any failure refuses the round, so there is no two-holder limit); holders claim on the site themselves, shares computed by snapshot ratio, no staking required; unclaimed shares stay in the vault and roll into the next round — never voided, never claimable twice.\n\nLiquidity top-up: once the liquidity vault reaches its threshold, anyone may call add_liquidity_vault once the vault clears the 5 SOL step, and the call accepts exactly 5 SOL — not one lamport more or less. The SOL side must be fully used and the FAIR side must pair at least 90% of what this call bought, or the whole transaction reverts; the keeper re-checks the residue afterwards and fails above one tenth, and its expected output comes from cp-amm’s official quote including base and dynamic fees. Half the SOL buys FAIR, half stays SOL, forming a FAIR+SOL pair injected into DAMM, then permanent-lock is called so that liquidity can never be withdrawn; fees earned by the locked position are claimed back into the liquidity vault to recycle. There is no cumulative FAIR top-up cap and no post-cap sweep; qualifying top-ups continue under the same rules and are permanently locked.',
+        a: 'Burn: the contract buys FAIR back at market price in the DAMM pool and burns only the amount bought in that call, triggered only by the buyback operator recorded in config.ops (the dedicated keeper hot key; 5 SOL per call, fill no worse than 90% of the pool quote, and a 5 SOL vault minimum), so outsiders cannot pick the timing; circulating supply is visible on-chain in real time and the site shows total supply and burn figures live.\n\nDividends: once the dividend vault reaches its threshold, the dividend signing authority posts a Merkle root of the holdings snapshot on-chain to open a round (capped at 20–200 SOL per round; the tree is built level by level, one proof per holder, and every proof is folded back to the root before the round opens — any failure refuses the round, so there is no two-holder limit); holders claim on the site themselves, shares computed by snapshot ratio, no staking required; unclaimed shares stay in the vault and roll into the next round — never voided, never claimable twice. Any address whose share for a round is below 0.01 SOL is left out of that round&apos;s table and the dust stays in the vault for later rounds (it is not credited to anyone).\n\nLiquidity top-up: once the liquidity vault reaches its threshold, only the executor recorded in config.ops (the keeper hot key) can sign add_liquidity_vault once the vault clears the 5 SOL step, and the call accepts exactly 5 SOL — not one lamport more or less. The SOL side must be fully used and the FAIR side must pair at least 90% of what this call bought, or the whole transaction reverts; the keeper re-checks the residue afterwards and fails above one tenth, and its expected output comes from cp-amm’s official quote including base and dynamic fees. Half the SOL buys FAIR, half stays SOL, forming a FAIR+SOL pair injected into DAMM, then permanent-lock is called so that liquidity can never be withdrawn; fees earned by the locked position are claimed back into the liquidity vault to recycle. There is no cumulative FAIR top-up cap and no post-cap sweep; qualifying top-ups continue under the same rules and are permanently locked.',
       },
       {
         q: 'What are the contract permissions? Is it safe — can I buy with confidence?',
-        a: 'No minting, no freeze, no transfer tax. Fee rates, split ratios, auto-burn, auto liquidity top-up, permanent LP lock, the 5% reserve and its vesting curve are compile-time constants with no on-chain modification entry; the mutable surface is six parameter-less admin setters (set_ops_owner / set_dividend_authority / set_ops / set_paused / set_curve_active / set_damm_active) plus a two-step admin handover, all admin-signed; none of them can change a fee rate, a ratio, an amount or a vault destination. Three rotatable addresses (operations / buyback operator / dividend signer) can only be changed by the admin.\n\nThe operations receiving address is held by a 2-of-3 multisig (Squads v4): spending needs 2 of the 3 signers, while anyone may push the vault balance to that address — the destination is pinned in on-chain config, so the caller cannot redirect it. The 5% developer allocation beneficiary is written once at initialization and can never be changed.\n\nAfter mainnet deployment we first run on-chain source verification: recompiling from the published source in a pinned build environment and matching byte-for-byte, so Solscan shows the green "Verified" badge — there is no "one code open-sourced, another on-chain". Once the badge appears and initialization plus regression are complete, the upgrade authority is handed to a 2-of-3 multisig (Squads v4); renouncing it (setting it to none) is a separate later step, and until that actually happens this site keeps disclosing it as "upgrade authority not revoked" rather than claiming it is gone.\n\nNo third-party audit has been completed yet; the full report and auditor name will be published here once it is.',
+        a: 'No minting, no freeze, no transfer tax. Fee rates, split ratios, auto-burn, auto liquidity top-up, permanent LP lock, the 5% reserve and its vesting curve are compile-time constants with no on-chain modification entry; the mutable surface is six parameter-less admin setters (set_ops_owner / set_dividend_authority / set_ops / set_paused / set_curve_active / set_damm_active) plus a two-step admin handover, all admin-signed; none of them can change a fee rate, a ratio, an amount or a vault destination. Three rotatable addresses (operations / buyback operator / dividend signer) can only be changed by the admin.\n\nThe operations receiving address is a single key today and moves to a 2-of-3 multisig (Squads v4) once operations are stable: spending then needs 2 of the 3 signers, while anyone may push the vault balance to that address — the destination is pinned in on-chain config, so the caller cannot redirect it. The 5% developer allocation beneficiary is written once at initialization and can never be changed.\n\nAfter mainnet deployment we first run on-chain source verification: recompiling from the published source in a pinned build environment and matching byte-for-byte, so Solscan shows the green "Verified" badge — there is no "one code open-sourced, another on-chain". Once the badge appears and initialization plus regression are complete, the upgrade authority is moved to a 2-of-3 multisig (Squads v4) after a stable grey period with a single key; renouncing it (setting it to none) is a separate later step, and until that actually happens this site keeps disclosing it as "upgrade authority not revoked" rather than claiming it is gone.\n\nNo third-party audit is performed for this launch (stated plainly, not dressed up as audited); auditing is a separate post-launch track, and the full report and auditor name will be published here once it is.',
       },
       {
         q: 'How do I recognise a token launched by the platform?',

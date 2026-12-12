@@ -40,7 +40,10 @@ console.log(`\n[ProgramData] ${PROGDATA.toBase58()}`);
 console.log(`  owner=${pd.owner.toBase58()}  dataLen=${pd.data.length}  lamports=${pd.lamports}  rentExempt=${pdRent}`);
 ok('ProgramData 余额恰为最低免租额', pd.lamports === pdRent, `${pd.lamports} / ${pdRent}`);
 const codeLen = pd.data.length - 45;
-ok('扣除 45 B loader 头后等于 694,640 B 代码', codeLen === 694640, `实际 ${codeLen} B`);
+// 第六轮修正：尺寸不再是写死的常量，改为「与构建产物的期望值比较」。
+// 期望值可用环境变量覆盖（主网重建后由构建脚本注入），默认取当前 devnet 部署的 707,080 B。
+const EXPECTED_CODE_LEN = Number(process.env.EXPECTED_CODE_LEN || 707080);
+ok(`扣除 45 B loader 头后等于 ${EXPECTED_CODE_LEN.toLocaleString()} B 代码`, codeLen === EXPECTED_CODE_LEN, `实际 ${codeLen} B`);
 
 // ---- 母币 mint ----
 const mi = await conn.getParsedAccountInfo(MINT);

@@ -44,7 +44,9 @@ export default function DividendClaim({ lang, dark = false }: { lang: Lang; dark
   }, [load]);
 
   const claim = async (info: ClaimInfo) => {
-    if (guard === 'tampered' || guard === 'checking') { setMsg(`链上地址尚未通过校验，已停止签名: ${guardDetail}`); return; }
+    // fail-closed（第六轮 P1-12）：只有 guard === 'ok' 才允许签名。unreachable 说明
+    // RPC 掉线、PDA 还没比对过，此时放行等于跳过地址自校验。
+    if (guard !== 'ok') { setMsg(`链上地址未通过校验（${guard}），已停止签名: ${guardDetail}`); return; }
     if (!publicKey || !network.programId || info.claimed) return;
     setBusyRound(info.round); setMsg('');
     try {
@@ -127,7 +129,7 @@ export default function DividendClaim({ lang, dark = false }: { lang: Lang; dark
           <span>Round {info.round} · {(info.amount / 1e9).toFixed(6)} SOL</span>
           <button
             onClick={() => claim(info)}
-            disabled={busyRound !== null || !publicKey || info.claimed || guard === 'tampered' || guard === 'checking'}
+            disabled={busyRound !== null || !publicKey || info.claimed || guard !== 'ok'}
             title={info.claimed ? (lang === 'en' ? 'Already claimed on-chain — do not resubmit' : '链上已申领到账，请勿重复提交') : undefined}
             className={
               dark

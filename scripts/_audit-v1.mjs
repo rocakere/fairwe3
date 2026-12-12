@@ -27,7 +27,20 @@ const [config] = PublicKey.findProgramAddressSync([Buffer.from('config')], PROGR
 const cfgInfo = await conn.getAccountInfo(config, 'confirmed');
 const c = cfgInfo?.data;
 add('A01', 'config PDA 存在且 owner = 程序', cfgInfo?.owner.equals(PROGRAM) ?? false, config.toBase58());
-add('A02', 'config.admin = 部署升级钥（未移交前同一把）', c ? pk(c, 8).toBase58() : '', c ? pk(c, 8).toBase58() : 'no data');
+
+// 升级权：从 ProgramData 现场读出，再与 config.admin 做等值比较。
+// 第六轮修正：旧 A02 把链上值同时当成期望值（恒真），旧 A20 只查 owner 是可升级 loader
+// （任何可升级程序都通过）。现在两条都改成真断言。
+const LOADER = new PublicKey('BPFLoaderUpgradeab1e11111111111111111111111');
+const [programData] = PublicKey.findProgramAddressSync([PROGRAM.toBuffer()], LOADER);
+const pdInfo = await conn.getAccountInfo(programData, 'confirmed');
+let upgradeAuthority = null;
+if (pdInfo && pdInfo.data.length >= 45 && pdInfo.data[12] === 1) {
+  upgradeAuthority = new PublicKey(pdInfo.data.subarray(13, 45));
+}
+const cfgAdmin = c ? pk(c, 8) : null;
+add('A02', 'config.admin = ProgramData 的升级权（等值）', !!cfgAdmin && !!upgradeAuthority && cfgAdmin.equals(upgradeAuthority),
+  `${cfgAdmin ? cfgAdmin.toBase58() : 'no data'} vs ${upgradeAuthority ? upgradeAuthority.toBase58() : 'none'}`);
 add('A03', 'pending_admin 为空（无在途移交）', c ? pk(c, 40).equals(PublicKey.default) : false, c ? pk(c, 40).toBase58() : '');
 add('A04', 'config.mother_mint = 母币 mint', c ? pk(c, 72).equals(EXPECTED_MOTHER) : false, c ? pk(c, 72).toBase58() : '');
 add('A05', 'config.dev_beneficiary 非默认（写死无 setter）', c ? !pk(c, 104).equals(PublicKey.default) : false, c ? pk(c, 104).toBase58() : '');
@@ -61,8 +74,11 @@ add('A18', '母币 DBC 表归曲线程序', mt?.owner.equals(DBC) ?? false, MOTH
 add('A19', '子币 DBC 表归曲线程序', ct?.owner.equals(DBC) ?? false, CHILD_TABLE.toBase58());
 
 const prog = await conn.getAccountInfo(PROGRAM, 'confirmed');
-const upgradeable = prog ? prog.owner.toBase58() === 'BPFLoaderUpgradeab1e11111111111111111111111' : false;
-add('A20', '程序可升级部署（v1 升级权未弃权）', upgradeable, prog ? prog.owner.toBase58() : 'missing');
+const upgradeable = prog ? prog.owner.equals(LOADER) : false;
+// 第六轮修正：不只查 owner，还要把升级权读出来与 config.admin 做等值，并区分「保留」与「已弃权」。
+add('A20', '程序可升级 + 升级权与 config.admin 一致（未弃权）',
+  upgradeable && !!upgradeAuthority && !!cfgAdmin && upgradeAuthority.equals(cfgAdmin),
+  `${upgradeable ? 'upgradeable' : 'not upgradeable'} · authority ${upgradeAuthority ? upgradeAuthority.toBase58() : 'none'}`);
 
 const pass = rows.filter((r) => r.result === 'PASS').length;
 for (const r of rows) console.log(`${r.id}  ${r.result}  ${r.desc}  [${r.detail}]`);

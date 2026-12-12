@@ -141,8 +141,10 @@ export default function HomeContent({ lang }: { lang: Lang }) {
 
   const dividendBal = p?.platform?.vaultLamports?.dividend ?? 0;
   const opsBal = p?.platform?.vaultLamports?.ops ?? 0;
-  const threshold = p?.threshold ?? 0;
-  const divPct = threshold > 0 ? Math.min(100, Math.round((dividendBal / 1e9 / threshold) * 100)) : 0;
+  // 分红进度的分母是金库起轮额 20 SOL（合约 DIVIDEND_MIN_LAMPORTS），不是曲线迁移门槛 400 SOL。
+  // 旧代码拿 threshold（= 迁移门槛）当分母，进度条永远贴近 0，文案却写「分红阈值」。
+  const divThresholdSol = 20;
+  const divPct = Math.min(100, Math.round((dividendBal / 1e9 / divThresholdSol) * 100));
   const opsPct = dividendBal + opsBal > 0 ? Math.round((opsBal / (dividendBal + opsBal)) * 100) : 0;
 
   const copy = async (v: string) => {
@@ -162,7 +164,7 @@ export default function HomeContent({ lang }: { lang: Lang }) {
       bal: dividendBal,
       addr: p?.platform?.vaults?.dividend || VAULTS.dividend,
       barPct: divPct,
-      barLabel: threshold > 0 ? `${divPct}% ${t.treThreshold}` : t.treThreshold,
+      barLabel: `${divPct}% ${t.treThreshold}`,
     },
     {
       label: t.treOps,
