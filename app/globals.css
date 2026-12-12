@@ -97,6 +97,14 @@ body {
     color: #111111 !important;
   }
 
+  /* Chrome 按 <meta name="color-scheme" content="dark"> 取默认画布色 #121212，
+     这层底色会铺到页面四边留白上，导出后就是一整圈黑边。打印时强制回浅色方案，
+     并把根元素底色也钉成白，黑边从源头消失。 */
+  html {
+    color-scheme: light !important;
+    background: #ffffff !important;
+  }
+
   /* 深色主题的固定光源层不要出现在纸上 */
   .theme-dark::before {
     display: none !important;
