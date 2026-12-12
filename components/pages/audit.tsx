@@ -86,7 +86,7 @@ function ZhBody() {
 
       <div className="mt-6 flex flex-wrap items-center gap-2 print:hidden">
         <a
-          href="/audit.pdf?v=3"
+          href="/audit.pdf?v=3b"
           download="FAIR-Security-Review-zh-v1.pdf"
           className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-purple-600 to-purple-800 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:shadow-lg"
         >
@@ -246,7 +246,7 @@ function EnBody() {
 
       <div className="mt-6 flex flex-wrap items-center gap-2 print:hidden">
         <a
-          href="/audit-en.pdf?v=3"
+          href="/audit-en.pdf?v=3b"
           download="FAIR-Security-Review-en-v1.pdf"
           className="inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-purple-600 to-purple-800 px-5 py-2.5 text-sm font-semibold text-white shadow-sm hover:shadow-lg"
         >
