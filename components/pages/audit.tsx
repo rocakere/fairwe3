@@ -14,7 +14,7 @@ const ZH_CHECKS: Row[] = [
   ['A08', 'config.liq_vault = PDA 现场推导值', 'PASS'],
   ['A09', 'config.ops_vault = PDA 现场推导值', 'PASS'],
   ['A10', 'config.dev_vault = PDA 现场推导值', 'PASS'],
-  ['A11', 'config.token_count = 1（母币已登记）', 'PASS'],
+  ['A11', 'config.token_count ≥ 1（母币已登记，当前 4）', 'PASS'],
   ['A12', 'config.mother_created_at = 0（母币尚未迁移绑池）', 'PASS'],
   ['A13', 'config.dev_released = 0（5% 释放时钟未起跑）', 'PASS'],
   ['A14', 'dev_vault 名下 ATA 已建、归 Token-2022', 'PASS'],
@@ -37,7 +37,7 @@ const EN_CHECKS: Row[] = [
   ['A08', 'config.liq_vault equals the derived PDA', 'PASS'],
   ['A09', 'config.ops_vault equals the derived PDA', 'PASS'],
   ['A10', 'config.dev_vault equals the derived PDA', 'PASS'],
-  ['A11', 'config.token_count = 1 (mother registered)', 'PASS'],
+  ['A11', 'config.token_count ≥ 1 (mother registered, currently 4)', 'PASS'],
   ['A12', 'config.mother_created_at = 0 (mother not migrated yet)', 'PASS'],
   ['A13', 'config.dev_released = 0 (5% vesting clock not started)', 'PASS'],
   ['A14', 'the dev_vault ATA exists and is Token-2022 owned', 'PASS'],
@@ -122,7 +122,7 @@ function ZhBody() {
 
       <h2 className="mt-12 text-xl font-bold text-black">二、权限边界（25 条指令）</h2>
       <p className="mt-3 text-sm leading-7 text-black/70">
-        <span className="font-semibold">不可变的是经济规则：</span>母币 40/30/20/10、子币 85/10/5、母币曲线 65/30/5、子币曲线 70/30/0、1.5% 曲线费 / 0.5% 迁移后费、400 SOL 迁移门、5% 预留 180 天 cliff + 10×30 天线性、0.01 SOL 发币费、加池恰好 5 SOL、回购单轮 5 SOL 上限、分红 20–200 SOL——全部是编译期常量，链上没有任何入口能改。
+        <span className="font-semibold">不可变的是经济规则：</span>母币 40/30/20/10、子币 85/10/5、母币曲线 65/30/5、子币曲线 70/30/0、1.5% 曲线费 / 0.5% 迁移后费、400 SOL 迁移门、5% 预留 180 天 cliff + 10×30 天阶梯释放、0.01 SOL 发币费、加池恰好 5 SOL、回购单轮 5 SOL 上限、分红 20–200 SOL——全部是编译期常量，链上没有任何入口能改。
       </p>
       <p className="mt-3 text-sm leading-7 text-black/70">
         <span className="font-semibold">可变面只有两处，且全部要 admin 签名：</span>
@@ -137,7 +137,7 @@ function ZhBody() {
 
       <h2 className="mt-12 text-xl font-bold text-black">三、Devnet 链上只读回归：全部通过</h2>
       <p className="mt-3 text-sm leading-7 text-black/70">
-        只读断言，不发任何交易，直接读链上账户核对设计（脚本 <span className="font-mono text-xs">scripts/_audit-v1.mjs</span>，2026-12-09 对六号世界复跑）：config 与五个金库 PDA 全部与现场推导一致，母币已登记（token_count = 2，即母币 + 1 枚已登记子币）、总量 1e15、mint 权限已弃；迁移与 5% 释放均未起跑（mother_created_at = 0、dev_released = 0），符合“母币尚未毕业”的当前事实。
+        只读断言，不发任何交易，直接读链上账户核对设计（脚本 <span className="font-mono text-xs">scripts/_audit-v1.mjs</span>，2026-12-12 对六号世界复跑）：config 与五个金库 PDA 全部与现场推导一致，母币已登记（token_count = 4，即母币 + 3 枚已登记子币）、总量 1e15、mint 权限已弃；迁移与 5% 释放均未起跑（mother_created_at = 0、dev_released = 0），符合“母币尚未毕业”的当前事实。
       </p>
       <Table head={['编号', '断言', '结果']} rows={ZH_CHECKS} />
 
@@ -281,7 +281,7 @@ function EnBody() {
 
       <h2 className="mt-12 text-xl font-bold text-black">2. Authority boundaries (25 instructions)</h2>
       <p className="mt-3 text-sm leading-7 text-black/70">
-        <span className="font-semibold">Economics are immutable:</span> mother 40/30/20/10, child 85/10/5, mother curve 65/30/5, child curve 70/30/0, 1.5% curve fee / 0.5% post-migration fee, the 400 SOL migration gate, the 5% reserve (180-day cliff + 10×30-day linear), the 0.01 SOL launch fee, the exact 5 SOL top-up step, the 5 SOL buyback cap and the 20–200 SOL dividend band are all compile-time constants with no on-chain entry point.
+        <span className="font-semibold">Economics are immutable:</span> mother 40/30/20/10, child 85/10/5, mother curve 65/30/5, child curve 70/30/0, 1.5% curve fee / 0.5% post-migration fee, the 400 SOL migration gate, the 5% reserve (180-day cliff + 10 stepped 30-day releases), the 0.01 SOL launch fee, the exact 5 SOL top-up step, the 5 SOL buyback cap and the 20–200 SOL dividend band are all compile-time constants with no on-chain entry point.
       </p>
       <p className="mt-3 text-sm leading-7 text-black/70">
         <span className="font-semibold">Two mutable surfaces, both admin-signed:</span>
@@ -296,7 +296,7 @@ function EnBody() {
 
       <h2 className="mt-12 text-xl font-bold text-black">3. Devnet read-only regression: all passing</h2>
       <p className="mt-3 text-sm leading-7 text-black/70">
-        Read-only assertions — no transaction is sent. The script reads on-chain accounts and checks them against the design (<span className="font-mono text-xs">scripts/_audit-v1.mjs</span>, re-run against world 6 on 2026-12-09): config and all five vault PDAs match the values derived locally; the mother is registered (token_count = 2, i.e. mother plus one registered child) with a 1e15 supply and a revoked mint authority; migration and the 5% clock have not started (mother_created_at = 0, dev_released = 0), which matches the fact that the mother has not graduated yet.
+        Read-only assertions — no transaction is sent. The script reads on-chain accounts and checks them against the design (<span className="font-mono text-xs">scripts/_audit-v1.mjs</span>, re-run against world 6 on 2026-12-12): config and all five vault PDAs match the values derived locally; the mother is registered (token_count = 4, i.e. mother plus three registered children) with a 1e15 supply and a revoked mint authority; migration and the 5% clock have not started (mother_created_at = 0, dev_released = 0), which matches the fact that the mother has not graduated yet.
       </p>
       <Table head={['ID', 'Assertion', 'Result']} rows={EN_CHECKS} />
 

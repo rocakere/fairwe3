@@ -2,7 +2,7 @@
 // 注意：/audit 页（components/pages/audit.tsx）里的数字是本文件的镜像，
 // 任何一次重新回归 / 重新构建后，两边必须一起改，否则首页会与审计页不一致。
 export const AUDIT = {
-  /** Devnet 只读回归断言：20 条全通过（六号世界，2026-12-09） */
+  /** Devnet 只读回归断言：20 条全通过（六号世界，2026-12-12 复跑） */
   assertions: 20,
   /** 程序指令数（grep -c "pub fn"） */
   instructions: 25,
