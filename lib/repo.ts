@@ -13,4 +13,7 @@ export const FAIR_SOCIALS = {
   website: 'https://fairbackers.com',
   twitter: 'https://x.com/fairbackers',
   telegram: 'https://t.me/FAIRProtocolOfficial',
+  whitepaper: 'https://fairbackers.com/whitepaper.pdf',
+  audit: 'https://fairbackers.com/audit.pdf',
+  github: 'https://github.com/rocakere/fairwe3',
 };

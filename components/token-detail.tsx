@@ -11,6 +11,7 @@ import { FAIR_SOCIALS } from '@/lib/repo';
 type Pool = {
   pool: string; mint: string; creator: string; name: string; symbol: string; image: string; uri: string;
   website?: string; twitter?: string; telegram?: string;
+  whitepaper?: string; audit?: string; github?: string;
   quoteReserve: number; baseReserve: number; threshold: number; progress: number; isMigrated: boolean;
   activationPoint: number; isMother: boolean; priceSol: number; priceUsd: number | null; dammPool: string;
   dammQuoteReserve?: number | null; supply?: number; decimals?: number;
@@ -35,6 +36,9 @@ export default function TokenDetail({ mint, lang }: { mint: string; lang: Lang }
     website: pool?.website || (pool?.isMother ? FAIR_SOCIALS.website : ''),
     twitter: pool?.twitter || (pool?.isMother ? FAIR_SOCIALS.twitter : ''),
     telegram: pool?.telegram || (pool?.isMother ? FAIR_SOCIALS.telegram : ''),
+    whitepaper: pool?.whitepaper || (pool?.isMother ? FAIR_SOCIALS.whitepaper : ''),
+    audit: pool?.audit || (pool?.isMother ? FAIR_SOCIALS.audit : ''),
+    github: pool?.github || (pool?.isMother ? FAIR_SOCIALS.github : ''),
   };
 
   const load = useCallback(() => {
@@ -145,11 +149,14 @@ export default function TokenDetail({ mint, lang }: { mint: string; lang: Lang }
               <dt className="text-black/45">{L.raised}</dt>
               <dd className="font-semibold text-black/70">{sol(pool.quoteReserve)} / {sol(pool.threshold || pool.quoteReserve, 2)} SOL</dd>
             </div>
-            {(socials.website || socials.twitter || socials.telegram) && (
-              <div className="flex items-center justify-between gap-4">
-                <dt className="text-black/45">{lang === 'en' ? 'Links' : '官方链接'}</dt>
+            {(socials.website || socials.twitter || socials.telegram || socials.whitepaper || socials.audit || socials.github) && (
+              <div className="flex items-start justify-between gap-4">
+                <dt className="flex-none text-black/45">{lang === 'en' ? 'Links' : '官方链接'}</dt>
                 <dd className="flex flex-wrap items-center justify-end gap-2">
                   {socials.website && <a className="rounded border border-black/15 px-1.5 py-0.5 text-[10px] text-purple-700 underline hover:bg-black/5" target="_blank" rel="noreferrer" href={socials.website}>{lang === 'en' ? 'Website' : '官网'}</a>}
+                  {socials.whitepaper && <a className="rounded border border-black/15 px-1.5 py-0.5 text-[10px] text-purple-700 underline hover:bg-black/5" target="_blank" rel="noreferrer" href={socials.whitepaper}>{lang === 'en' ? 'Whitepaper' : '白皮书'}</a>}
+                  {socials.audit && <a className="rounded border border-black/15 px-1.5 py-0.5 text-[10px] text-purple-700 underline hover:bg-black/5" target="_blank" rel="noreferrer" href={socials.audit}>{lang === 'en' ? 'Audit' : '审计'}</a>}
+                  {socials.github && <a className="rounded border border-black/15 px-1.5 py-0.5 text-[10px] text-purple-700 underline hover:bg-black/5" target="_blank" rel="noreferrer" href={socials.github}>GitHub</a>}
                   {socials.twitter && <a className="rounded border border-black/15 px-1.5 py-0.5 text-[10px] text-purple-700 underline hover:bg-black/5" target="_blank" rel="noreferrer" href={socials.twitter}>X</a>}
                   {socials.telegram && <a className="rounded border border-black/15 px-1.5 py-0.5 text-[10px] text-purple-700 underline hover:bg-black/5" target="_blank" rel="noreferrer" href={socials.telegram}>Telegram</a>}
                 </dd>

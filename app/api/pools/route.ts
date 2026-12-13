@@ -35,7 +35,10 @@ const META_MISS_TTL_MS = 600_000;
 const CACHE_HEADER = 'public, s-maxage=300, stale-while-revalidate=600';
 const NO_STORE = 'no-store';
 
-const EMPTY_META: TokenMeta = { name: '', symbol: '', image: '', website: '', twitter: '', telegram: '' };
+const EMPTY_META: TokenMeta = {
+  name: '', symbol: '', image: '', website: '', twitter: '', telegram: '',
+  whitepaper: '', audit: '', github: '',
+};
 
 type PoolCard = {
   pool: string;
@@ -68,6 +71,10 @@ type PoolCard = {
   website: string;
   twitter: string;
   telegram: string;
+  /** 详情页 Links 区要能点开的三份材料（可选，缺失为空串） */
+  whitepaper: string;
+  audit: string;
+  github: string;
 };
 
 type PlatformPayload = {
@@ -120,14 +127,24 @@ const u64 = (b: Buffer, off: number) => Number(b.readBigUInt64LE(off));
 async function readMeta(uri: string): Promise<TokenMeta> {
   if (!uri) return EMPTY_META;
   try {
-    const j = (await fetchMetadata(uri)) as Partial<TokenMeta>;
+    const j = (await fetchMetadata(uri)) as Partial<TokenMeta> & { extensions?: Record<string, unknown> };
+    // 顶层优先，extensions 兜底：站点只认顶层，但历史 JSON（含 v1）把这三项放在 extensions 里。
+    const ext = (j.extensions ?? {}) as Record<string, unknown>;
+    const pick = (top: unknown, key: string): string => {
+      if (typeof top === 'string' && top) return top;
+      const alt = ext[key];
+      return typeof alt === 'string' ? alt : '';
+    };
     return {
       name: String(j.name ?? ''),
       symbol: String(j.symbol ?? ''),
       image: String(j.image ?? ''),
-      website: String(j.website ?? ''),
-      twitter: String(j.twitter ?? ''),
-      telegram: String(j.telegram ?? ''),
+      website: pick(j.website, 'website'),
+      twitter: pick(j.twitter, 'twitter'),
+      telegram: pick(j.telegram, 'telegram'),
+      whitepaper: pick(j.whitepaper, 'whitepaper'),
+      audit: pick(j.audit, 'audit'),
+      github: pick(j.github, 'github'),
     };
   } catch {
     return EMPTY_META;
@@ -596,6 +613,9 @@ async function buildPayload(net: NetworkId, cfg: NetworkInfo): Promise<PlatformP
       website: meta.website,
       twitter: meta.twitter,
       telegram: meta.telegram,
+      whitepaper: meta.whitepaper,
+      audit: meta.audit,
+      github: meta.github,
     };
   });
 

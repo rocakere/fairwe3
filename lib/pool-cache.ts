@@ -17,9 +17,14 @@ export type TokenMeta = {
   website: string;
   twitter: string;
   telegram: string;
+  /** 下面三项 2026-12-13 加：详情页 Links 区要能点开白皮书、审计、源码仓。 */
+  whitepaper: string;
+  audit: string;
+  github: string;
 };
 
-const VERSION = 'v1';
+/** v1 → v2：TokenMeta 多了三个字段，旧缓存对象没有它们，必须换前缀强制重抓。 */
+const VERSION = 'v2';
 const META_PREFIX = `fair:pools:${VERSION}:meta:`;
 const DAMM_PREFIX = `fair:pools:${VERSION}:damm:`;
 
