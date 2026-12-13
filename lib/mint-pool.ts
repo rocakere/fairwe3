@@ -16,15 +16,28 @@ function redis(): Redis {
   return Redis.fromEnv();
 }
 
-function encryptionKey(): Buffer {
-  const secret = process.env.BLOB_READ_WRITE_TOKEN;
-  if (!secret) throw new Error("mint-pool encryption key is unavailable");
-  return createHash("sha256").update(secret).digest();
+/**
+ * 加密密钥：优先用独立密钥 MINT_POOL_ENC_KEY（主网必须配），与 blob 存储令牌解耦——
+ * BLOB_READ_WRITE_TOKEN 一旦轮换，用旧方式加密的库存就全成不可解的密文。
+ * 未配独立密钥时回退旧口径（BLOB 令牌派生），保证存量可解、不发新错。
+ */
+function encryptionKeys(): { primary: Buffer; legacy: Buffer | null } {
+  const dedicated = process.env.MINT_POOL_ENC_KEY;
+  const legacySecret = process.env.BLOB_READ_WRITE_TOKEN;
+  if (dedicated && dedicated.length >= 16) {
+    return {
+      primary: createHash("sha256").update(`mint-pool:v1:${dedicated}`).digest(),
+      legacy: legacySecret ? createHash("sha256").update(legacySecret).digest() : null,
+    };
+  }
+  if (!legacySecret) throw new Error("mint-pool encryption key is unavailable");
+  return { primary: createHash("sha256").update(legacySecret).digest(), legacy: null };
 }
 
 export function encryptMintSecret(secret: Uint8Array): string {
+  const { primary } = encryptionKeys();
   const iv = randomBytes(12);
-  const cipher = createCipheriv("aes-256-gcm", encryptionKey(), iv);
+  const cipher = createCipheriv("aes-256-gcm", primary, iv);
   const encrypted = Buffer.concat([cipher.update(secret), cipher.final()]);
   return JSON.stringify({
     ciphertext: Buffer.concat([encrypted, cipher.getAuthTag()]).toString("base64"),
@@ -32,12 +45,23 @@ export function encryptMintSecret(secret: Uint8Array): string {
   });
 }
 
+/** 解密时按「独立密钥 → 旧 BLOB 派生」依次尝试：换钥那一天存量库存仍能发出去，不烂在池里。 */
 export function decryptMintSecret(payload: string): Uint8Array {
+  const { primary, legacy } = encryptionKeys();
   const { ciphertext, iv } = JSON.parse(payload);
   const raw = Buffer.from(ciphertext, "base64");
-  const decipher = createDecipheriv("aes-256-gcm", encryptionKey(), Buffer.from(iv, "base64"));
-  decipher.setAuthTag(raw.subarray(raw.length - 16));
-  return Uint8Array.from(Buffer.concat([decipher.update(raw.subarray(0, -16)), decipher.final()]));
+  const keys = legacy && !legacy.equals(primary) ? [primary, legacy] : [primary];
+  let last: Error | null = null;
+  for (const key of keys) {
+    try {
+      const decipher = createDecipheriv("aes-256-gcm", key, Buffer.from(iv, "base64"));
+      decipher.setAuthTag(raw.subarray(raw.length - 16));
+      return Uint8Array.from(Buffer.concat([decipher.update(raw.subarray(0, -16)), decipher.final()]));
+    } catch (e) {
+      last = e as Error;
+    }
+  }
+  throw new Error(`mint 库存解密失败（密钥不匹配）：${last?.message ?? "unknown"}`);
 }
 
 export async function issueMintChallenge(wallet: string): Promise<{ nonce: string; message: string }> {

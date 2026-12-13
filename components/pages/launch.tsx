@@ -1,11 +1,18 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { PublicKey } from '@solana/web3.js';
 import { dict, type Lang } from '@/lib/i18n';
 import { launchToken, probeLaunch, type LaunchStep } from '@/lib/launch';
 import { useNetwork } from '@/components/solana-provider';
-import { reserveMintLease, finishMintLease, type MintLease } from '@/lib/mint-lease-client';
+import {
+  reserveMintLease,
+  finishMintLease,
+  loadLease,
+  saveLease,
+  clearLease,
+  type MintLease,
+} from '@/lib/mint-lease-client';
 import { compressTokenImage } from '@/lib/launch-image';
 
 // 85% 出口：0 创作者钱包 / 1 FAIR 加池金库 / 2 创作者程序账户。发币时定死，之后没有 setter。
@@ -27,6 +34,17 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
   const [reconciled, setReconciled] = useState(false);
   const [routeAck, setRouteAck] = useState(false);
   const [info, setInfo] = useState<{ pool?: string; buySignature?: string }>({});
+  const [resumeMint, setResumeMint] = useState('');
+  // 刷新/断线后的续跑：同一标签页里的租约还在，只是丢了内存引用。
+  // 不恢复的话，用户重试会再领一枚新 mint，链上就会多出一个永远没人认领的曲线池。
+  useEffect(() => {
+    if (!connected || !publicKey) return;
+    const stored = loadLease(publicKey.toBase58());
+    if (!stored) return;
+    leaseRef.current = stored.lease;
+    leaseOwnerRef.current = publicKey.toBase58();
+    setResumeMint(stored.mint || '（已领取但未完成）');
+  }, [connected, publicKey]);
   const [form, setForm] = useState({
     name: '',
     symbol: '',
@@ -138,6 +156,8 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
         : await reserveMintLease(publicKey, signMessage);
       leaseRef.current = lease;
       leaseOwnerRef.current = publicKey.toBase58();
+      // 领取即落 sessionStorage：刷新后仍能用这枚 mint 续跑，不会另起一个孤儿池。
+      saveLease(publicKey.toBase58(), lease, lease.mint);
       const out = await launchToken(connection, publicKey, signTransaction, {
         name: form.name.trim(),
         symbol: form.symbol.trim(),
@@ -153,6 +173,8 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
       setMint(out.mint);
       setInfo({ pool: out.pool, buySignature: out.buySignature });
       await finishMintLease(lease.leaseId, 'commit');
+      clearLease();
+      setResumeMint('');
       lease = null;
       leaseRef.current = null;
       leaseOwnerRef.current = '';
@@ -174,6 +196,8 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
           setInfo({ pool: probe.pool });
           setReconciled(true);
           setError('');
+          clearLease();
+          setResumeMint('');
           return;
         }
         if (probe?.mintExists) {
@@ -362,6 +386,12 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
           <div className="rounded border border-blue-200 bg-blue-50 px-3 py-3 text-xs leading-5 text-blue-800">
             <div className="font-semibold">{stageText(stage)}</div>
             <div className="mt-1 text-blue-700/70">{t.stepHint}</div>
+          </div>
+        )}
+        {!busy && resumeMint && (
+          <div className="rounded border border-amber-300 bg-amber-50 px-3 py-3 text-xs leading-5 text-amber-800">
+            <div className="font-semibold">{t.resumeHint}</div>
+            <div className="mt-1 break-all font-mono">{resumeMint}</div>
           </div>
         )}
         {!busy && error && (
