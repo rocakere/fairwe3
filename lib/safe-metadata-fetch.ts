@@ -69,7 +69,12 @@ async function redirectTarget(response: Response): Promise<string | null> {
 }
 
 /** Fetch only trusted public metadata hosts, validate every redirect and cap the body. */
-export async function fetchMetadata(uri: string, timeoutMs = 3500): Promise<unknown> {
+/**
+ * 超时从 3.5s 提到 8s（2026-12-13 实测）：arweave.net 的裸地址不是直接把 JSON 给你，
+ * 而是先 302 到 `<规范子域>.arweave.net`，这一跳实测 2.4–5.8 秒，冷交易更慢。
+ * 3.5s 会把「慢但能取到」的 uri 判成失败，页面于是没有 logo 与社交链接。
+ */
+export async function fetchMetadata(uri: string, timeoutMs = 8000): Promise<unknown> {
   let current = new URL(uri);
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), timeoutMs);
