@@ -23,6 +23,8 @@ import { createHash } from 'crypto';
 
 const WSOL_MINT = new PublicKey('So11111111111111111111111111111111111111112');
 const DBC_PROGRAM_ID = new PublicKey('dbcij3LWUppWqq96dh6gJWwBifmcGfLSB5D4DuSMaqN');
+/** 与合约 constants.rs 的 ALLOWED_EXIT_SEED 一致：allowed_exit PDA = [b"allowed_exit", destination]。 */
+const ALLOWED_EXIT_SEED = Buffer.from('allowed_exit');
 
 export const LAUNCH_DECIMALS = 6;
 export const LAUNCH_SUPPLY = 1_000_000_000;
@@ -109,6 +111,32 @@ export async function launchToken(
       tokenConfig: tokenConfig.toBase58(),
       pool: dbcPoolAddress(dbcConfig, mintKp.publicKey).toBase58(),
     };
+  }
+
+  // 第三出口的链上预检：账户面拼错或 AllowedExit 没登记，会让「建池成功、登记失败」，
+  // 留下一枚孤儿 mint。发币前先按合约同一口径把两枚账户核一遍。
+  if (params.exitMode === 2 && params.exitProgram) {
+    const dest = new PublicKey(params.exitProgram);
+    const [allowedExit] = PublicKey.findProgramAddressSync(
+      [ALLOWED_EXIT_SEED, dest.toBuffer()],
+      programId,
+    );
+    const aInfo = await connection.getAccountInfo(allowedExit, 'confirmed');
+    if (!aInfo) {
+      throw new Error(`第三出口未登记：${allowedExit.toBase58()} 不存在，请先由 admin 调 allow_exit 登记该目标账户`);
+    }
+    if (!aInfo.owner.equals(programId)) throw new Error('AllowedExit 账户 owner 不是本程序，拒绝发币');
+    if (aInfo.data.length < 74) throw new Error('AllowedExit 账户数据长度异常，拒绝发币');
+    const destField = new PublicKey(aInfo.data.subarray(8, 40));
+    const ownerProgram = new PublicKey(aInfo.data.subarray(40, 72));
+    if (!destField.equals(dest)) throw new Error('AllowedExit 登记的收款地址与填写的目标账户不一致');
+    if (aInfo.data[72] !== 1) throw new Error('该第三出口已被 admin 停用（active=false），不能用于新发币');
+    const dInfo = await connection.getAccountInfo(dest, 'confirmed');
+    if (!dInfo) throw new Error('第三出口目标账户不存在（必须已付租金，链上要有账户）');
+    if (!ownerProgram.equals(dInfo.owner)) throw new Error('目标账户的 owner 与登记时不符，请让 admin 重新 allow_exit');
+    if (dInfo.executable) throw new Error('第三出口不能是可执行程序账户');
+    if (dInfo.owner.equals(SystemProgram.programId)) throw new Error('第三出口不能是普通钱包，必须是程序持有的账户');
+    if (dInfo.owner.equals(programId)) throw new Error('第三出口不能是本协议自有账户');
   }
 
   const [anchorMod, dbcSdk] = await Promise.all([
@@ -273,8 +301,19 @@ function buildCreateChildTokenIx(
     { pubkey: TOKEN_2022_PROGRAM_ID, isSigner: false, isWritable: false },
     { pubkey: SystemProgram.programId, isSigner: false, isWritable: false },
   ];
-  // 第三出口：合约只读 remaining_accounts.first()，在这里追加同一个地址。
-  if (a.exitMode === 2) keys.push({ pubkey: a.exitProgram, isSigner: false, isWritable: false });
+  // 第三出口的账户面固定两枚（合约 create_child_token 明文要求）：
+  //   [0] AllowedExit PDA —— 由 [allowed_exit, destination] 派生，admin 预登记过才 active
+  //   [1] destination 本身 —— 85% 的唯一收款地址，会写进 TokenConfig.exit_program
+  // 只追加 destination 会把 [0] 顶成收款地址，链上 require_keys_eq 直接 InvalidParameter，
+  // 也就是「选 External 就一定发不出去」。
+  if (a.exitMode === 2) {
+    const [allowedExit] = PublicKey.findProgramAddressSync(
+      [Buffer.from(ALLOWED_EXIT_SEED), a.exitProgram.toBuffer()],
+      programId,
+    );
+    keys.push({ pubkey: allowedExit, isSigner: false, isWritable: false });
+    keys.push({ pubkey: a.exitProgram, isSigner: false, isWritable: false });
+  }
 
   return new TransactionInstruction({ programId, keys, data });
 }

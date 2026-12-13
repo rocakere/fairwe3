@@ -11,6 +11,23 @@ export type GuardState = 'checking' | 'ok' | 'tampered' | 'unreachable' | 'undep
 
 export type GuardResult = { state: GuardState; detail: string };
 
+/**
+ * 第 3 层：clone 链防伪。
+ * config PDA 存在且 owner 对，只能证明「这个 RPC 上有一个长得像的程序」；
+ * 自己起一条 clone 链、把同样的程序与 config 摆进去，前两层全部通过。
+ * genesis hash 是链的身份，改不了，所以在这里钉死：主网/测试网用公开常量兜底，
+ * 本地链由 env 给（本地每轮重建 genesis 都变，写死会误判）。
+ */
+const GENESIS = (netId: string): string => {
+  if (netId === 'mainnet') {
+    return process.env.NEXT_PUBLIC_GENESIS_MAINNET || '5eykt4UsFv8P8NJdTREpY1vzqKqZKvdpKuc147dw2N9d';
+  }
+  if (netId === 'devnet') {
+    return process.env.NEXT_PUBLIC_GENESIS_DEVNET || 'EtWTRABZaYq6iMfeYKouRu166VU2xqa1wcaWoxPkrZBG';
+  }
+  return process.env.NEXT_PUBLIC_GENESIS_LOCALNET || '';
+};
+
 /** 与合约 seeds 常量一一对应：CONFIG_SEED = b"config"。v1 只有这一个可推导的全局 PDA。 */
 export function derivePdas(programId: string): { config: string } {
   const pid = new PublicKey(programId);
@@ -29,11 +46,21 @@ export async function verifyNetwork(net: NetworkInfo): Promise<GuardResult> {
     return { state: 'tampered', detail: `PROGRAM_ID 不是合法公钥 / invalid PROGRAM_ID: ${net.programId}` };
   }
 
-  // 链上回读：config PDA 必须存在且 owner 是该程序（防止 RPC 指向假链/假账户）。
+  // 链上回读：先核 genesis（链身份），再核 config PDA 存在且 owner 是该程序。
+  const expectedGenesis = GENESIS(net.id);
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const rpcUrl = rpcEndpointFor(net);
       const conn = new Connection(rpcUrl, { commitment: 'confirmed' });
+      if (expectedGenesis) {
+        const genesis = await conn.getGenesisHash();
+        if (genesis !== expectedGenesis) {
+          return {
+            state: 'tampered',
+            detail: `genesis 不匹配：链返回 ${genesis.slice(0, 10)}…，期望 ${expectedGenesis.slice(0, 10)}… / genesis mismatch`,
+          };
+        }
+      }
       const info = await conn.getAccountInfo(new PublicKey(derived.config));
       if (!info) {
         return { state: 'tampered', detail: `链上不存在 config PDA / config PDA missing on-chain: ${derived.config}` };
@@ -41,7 +68,7 @@ export async function verifyNetwork(net: NetworkInfo): Promise<GuardResult> {
       if (info.owner.toBase58() !== net.programId) {
         return { state: 'tampered', detail: `config owner 不匹配 / owner mismatch: ${info.owner.toBase58()}` };
       }
-      return { state: 'ok', detail: derived.config };
+      return { state: 'ok', detail: expectedGenesis ? `${derived.config} @ ${expectedGenesis.slice(0, 10)}…` : derived.config };
     } catch {
       if (attempt === 0) await new Promise((r) => setTimeout(r, 1500));
     }
