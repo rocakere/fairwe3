@@ -15,5 +15,5 @@ export const AUDIT = {
   /** 母币 metadata fair.json（Arweave L1；名称/符号/logo，updateAuthority=null） */
   manifest: 'https://arweave.net/8kKv5HDEn774EQQyUmsf1FY_O-AHE-RpSh9XwRfMT2o',
   /** 带外锚 world-6 manifest（Arweave L1，2026-12-14 重 pin，sha256 见 MANIFEST 记录） */
-  anchor: 'https://arweave.net/c9PKlcC3CbX4Txr9GwwQht6uD_jxnlvZKar7cCvxmc8',
+  anchor: 'https://arweave.net/gDTaMV2EBDcWSofFHEPaxwGzkzFO9H4fFFlFb1jLpyU',
 } as const;

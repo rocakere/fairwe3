@@ -208,8 +208,8 @@ function ZhBody() {
         <div className="space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
           <div>
             世界清单 anchor-manifest.json（六号世界）：
-            <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/c9PKlcC3CbX4Txr9GwwQht6uD_jxnlvZKar7cCvxmc8" target="_blank" rel="noopener noreferrer">
-              https://arweave.net/c9PKlcC3CbX4Txr9GwwQht6uD_jxnlvZKar7cCvxmc8
+            <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/gDTaMV2EBDcWSofFHEPaxwGzkzFO9H4fFFlFb1jLpyU" target="_blank" rel="noopener noreferrer">
+              https://arweave.net/gDTaMV2EBDcWSofFHEPaxwGzkzFO9H4fFFlFb1jLpyU
             </a>
           </div>
           <div>sha256：<span className="break-all font-mono">24c4a30dcc661edbcdb1be6d4bce85fe87f9956facda857d18cb14f7e3762137</span>（5,473 B，2026-12-12 落块 2061017）</div>
@@ -367,8 +367,8 @@ function EnBody() {
         <div className="space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
           <div>
             World manifest anchor-manifest.json (world-6):
-            <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/c9PKlcC3CbX4Txr9GwwQht6uD_jxnlvZKar7cCvxmc8" target="_blank" rel="noopener noreferrer">
-              https://arweave.net/c9PKlcC3CbX4Txr9GwwQht6uD_jxnlvZKar7cCvxmc8
+            <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/gDTaMV2EBDcWSofFHEPaxwGzkzFO9H4fFFlFb1jLpyU" target="_blank" rel="noopener noreferrer">
+              https://arweave.net/gDTaMV2EBDcWSofFHEPaxwGzkzFO9H4fFFlFb1jLpyU
             </a>
           </div>
           <div>sha256: <span className="break-all font-mono">24c4a30dcc661edbcdb1be6d4bce85fe87f9956facda857d18cb14f7e3762137</span> (5,473 B, mined in block 2061017 on 2026-12-12)</div>
