@@ -246,7 +246,26 @@ const dammPoolMiss = new Map<string, { at: number; pool: string }>();
  *   ③ 只有 ① 拿不到（未迁移）时才退回扫描，但扫描结果同样要过 ②。
  * 缓存键带 network，避免跨网络串数据。
  */
-async function isCanonicalWsolPool(conn: Connection, poolPk: PublicKey, mint: string): Promise<boolean> {
+/**
+ * 池是不是「这个币的规范 WSOL 池」。
+ *
+ * 规范 DAMM v2 池地址是**四段**种子：[b"pool", 迁移配置, mintA, mintB]（cp-amm 的
+ * derivePoolAddress(config, tokenA, tokenB)）。第七轮修正：这里原来只用了三段
+ * [b"pool", mintA, mintB]，漏掉迁移配置 → 派生值永远对不上真池 → 毕业币在官网
+ * 一律显示「没有池」，价格与流动性全空（devnet 至今无币毕业，所以一直没暴露）。
+ *
+ * strict=true：必须过规范地址校验（用于兜底扫描，防止挂到别人用另一张 config 建的池上）。
+ * strict=false：只用 owner / 长度 / 交易对判定（用于以 TokenConfig.pool 为身份来源的路径，
+ * 那个地址已经是链上合约写的，展示层不需要再自证一次）。
+ * 该网络没配迁移配置时无法派生，strict 路径直接拒（宁可不显示，也不显示错池）。
+ */
+async function isCanonicalWsolPool(
+  conn: Connection,
+  poolPk: PublicKey,
+  mint: string,
+  dammConfig: string,
+  strict: boolean,
+): Promise<boolean> {
   const info = await conn.getAccountInfo(poolPk, 'confirmed');
   if (!info || !info.owner.equals(CP_AMM_PROGRAM_ID) || info.data.length !== CP_AMM_POOL_SIZE) return false;
   const d = info.data;
@@ -254,12 +273,30 @@ async function isCanonicalWsolPool(conn: Connection, poolPk: PublicKey, mint: st
   const mintB = new PublicKey(d.subarray(CP_AMM_TOKEN_A_MINT_OFFSET + 32, CP_AMM_TOKEN_A_MINT_OFFSET + 64));
   const pairOk = (mintA.toBase58() === mint && mintB.equals(WSOL)) || (mintB.toBase58() === mint && mintA.equals(WSOL));
   if (!pairOk) return false;
-  const [pda] = PublicKey.findProgramAddressSync(
-    [Buffer.from('pool'), mintA.toBuffer(), mintB.toBuffer()], CP_AMM_PROGRAM_ID);
-  return pda.equals(poolPk);
+  if (!strict) return true;
+  if (!dammConfig) return false;
+  let cfgPk: PublicKey;
+  try {
+    cfgPk = new PublicKey(dammConfig);
+  } catch {
+    return false;
+  }
+  // 两个 mint 的先后不假设（合约侧同样两种顺序都认）。
+  const derive = (first: PublicKey, second: PublicKey) =>
+    PublicKey.findProgramAddressSync(
+      [Buffer.from('pool'), cfgPk.toBuffer(), first.toBuffer(), second.toBuffer()],
+      CP_AMM_PROGRAM_ID,
+    )[0];
+  return derive(mintA, mintB).equals(poolPk) || derive(mintB, mintA).equals(poolPk);
 }
 
-async function findDammPool(conn: Connection, mint: string, net: NetworkId, fairProgram: string): Promise<string> {
+async function findDammPool(
+  conn: Connection,
+  mint: string,
+  net: NetworkId,
+  fairProgram: string,
+  dammConfig: string,
+): Promise<string> {
   const key = `${net}:${mint}`;
   const hit = dammPoolMiss.get(key);
   if (hit && Date.now() - hit.at < 300_000) return hit.pool;
@@ -272,13 +309,18 @@ async function findDammPool(conn: Connection, mint: string, net: NetworkId, fair
       const tc = await conn.getAccountInfo(tcPda, 'confirmed');
       if (tc && tc.owner.equals(program) && tc.data.length >= TOKEN_CONFIG_OFF.pool + 32) {
         const poolPk = new PublicKey(tc.data.subarray(TOKEN_CONFIG_OFF.pool, TOKEN_CONFIG_OFF.pool + 32));
-        if (!poolPk.equals(PublicKey.default) && (await isCanonicalWsolPool(conn, poolPk, mint))) {
+        if (!poolPk.equals(PublicKey.default) && (await isCanonicalWsolPool(conn, poolPk, mint, dammConfig, false))) {
           dammPoolMiss.set(key, { at: Date.now(), pool: poolPk.toBase58() });
           return poolPk.toBase58();
         }
       }
     }
-    // ② 兜底扫描：结果同样过规范校验，不再盲取 accs[0]
+    // ② 兜底扫描：结果必须过规范地址校验（含迁移配置那一段），不再盲取 accs[0]。
+    //    该网络没配迁移配置时无法派生，直接放弃扫描——宁可不显示，也不显示错池。
+    if (!dammConfig) {
+      dammPoolMiss.set(key, { at: Date.now(), pool: '' });
+      return '';
+    }
     const accs = await conn.getProgramAccounts(CP_AMM_PROGRAM_ID, {
       filters: [
         { dataSize: CP_AMM_POOL_SIZE },
@@ -287,7 +329,7 @@ async function findDammPool(conn: Connection, mint: string, net: NetworkId, fair
       dataSlice: { offset: 0, length: 0 },
     });
     for (const a of accs) {
-      if (await isCanonicalWsolPool(conn, a.pubkey, mint)) {
+      if (await isCanonicalWsolPool(conn, a.pubkey, mint, dammConfig, true)) {
         const pool = a.pubkey.toBase58();
         dammPoolMiss.set(key, { at: Date.now(), pool });
         return pool;
@@ -649,7 +691,7 @@ async function buildPayload(net: NetworkId, cfg: NetworkInfo): Promise<PlatformP
     await mapWithConcurrency(migratedPools, 5, async (p) => {
       let dammPool = known.get(ck(p.mint)) ?? '';
       if (!dammPool) {
-        dammPool = await findDammPool(conn, p.mint, net, flpId.toBase58());
+        dammPool = await findDammPool(conn, p.mint, net, flpId.toBase58(), cfg.dammConfig);
         if (dammPool) found.push([ck(p.mint), dammPool]);
       }
       p.dammPool = dammPool;

@@ -16,6 +16,10 @@ export type NetworkInfo = {
   /** DBC partner config（母币 FAIR）。与 dbcConfig 分离：母币池挂这张，子币池挂 dbcConfig。
    *  /api/pools 需两张合并查询，否则切到子币 config 会丢母币。devnet 暂母子同表（去重）。 */
   motherDbcConfig: string;
+  /** 毕业迁移用的 cp-amm 配置（= allow_damm 登记的那张 migration_config）。
+   *  迁移目标池地址是 [b"pool", 这张 config, 本币, WSOL] 四段派生，少了它派出来的地址
+   *  永远对不上真池——官网就会把毕业币判成「没有池」。留空 = 无法校验规范池地址。 */
+  dammConfig: string;
 };
 
 export const NETWORKS: Record<NetworkId, NetworkInfo> = {
@@ -30,6 +34,8 @@ export const NETWORKS: Record<NetworkId, NetworkInfo> = {
     statsPda: process.env.NEXT_PUBLIC_STATS_LOCALNET || '5uaGmaVsmVFLytgpK9FeNfGMPTLM1Z4igVV6Wp3eDuG5',
     dbcConfig: process.env.NEXT_PUBLIC_DBC_CONFIG_LOCALNET || '79CzKzFedEn5bK5t2BNHm6xNrZo21bg5PpwswrspEk21',
     motherDbcConfig: process.env.NEXT_PUBLIC_DBC_MOTHER_CONFIG_LOCALNET || 'AEPmsk2LY9JBT9rFvUGvyJrs226ASfcpyCcytnbBrAHB',
+    // 本地链的 cp-amm 迁移配置每轮重建都不同，一律由 env 给；留空时官网不做规范池地址校验。
+    dammConfig: process.env.NEXT_PUBLIC_DAMM_CONFIG_LOCALNET || '',
   },
   devnet: {
     id: 'devnet',
@@ -51,6 +57,9 @@ export const NETWORKS: Record<NetworkId, NetworkInfo> = {
     motherDbcConfig:
       process.env.NEXT_PUBLIC_DBC_MOTHER_CONFIG_DEVNET ||
       '2Uatppyvad9H5BJRHMfQZygoXqFNBnAwmHW6VyY2pF4R',
+    // devnet 的 cp-amm 迁移配置：bootstrap-mother 的 DAMM_CONFIG 与 allow_damm 登记的就是这张。
+    dammConfig:
+      process.env.NEXT_PUBLIC_DAMM_CONFIG_DEVNET || 'A8gMrEPJkacWkcb3DGwtJwTe16HktSEfvwtuDh2MCtck',
   },
   mainnet: {
     id: 'mainnet',
@@ -60,6 +69,8 @@ export const NETWORKS: Record<NetworkId, NetworkInfo> = {
     statsPda: process.env.NEXT_PUBLIC_STATS_MAINNET || '',
     dbcConfig: process.env.NEXT_PUBLIC_DBC_CONFIG_MAINNET || '',
     motherDbcConfig: process.env.NEXT_PUBLIC_DBC_MOTHER_CONFIG_MAINNET || '',
+    // 主网迁移配置必须由 env 显式给（不给 = 官网不做规范池地址校验，只按 owner/长度/交易对判）。
+    dammConfig: process.env.NEXT_PUBLIC_DAMM_CONFIG_MAINNET || '',
   },
 };
 
