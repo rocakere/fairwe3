@@ -15,6 +15,11 @@ const eslintConfig = defineConfig([
     // 本地临时产物与 lint 报告，不属于交付源码：
     ".tmp-launch/**",
     "eslint-report.*",
+    // 一次性回归探针（gitignore 里的 **/_*），不属于交付源码：
+    "**/_*.mts",
+    "**/_*.mjs",
+    "public/uploads/**",
+    ".next/**",
   ]),
 ]);
 

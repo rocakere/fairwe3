@@ -110,13 +110,13 @@ function ZhBody() {
       <h2 className="mt-12 text-xl font-bold text-black">一、审查范围与版本</h2>
       <div className="mt-4 space-y-2 rounded-xl border border-black/10 p-4 text-xs leading-6 text-black/70">
         <div><span className="font-semibold text-black">程序</span>　fair-core（Anchor，25 条指令；无 set_params / close / migrate / set_upgrade_authority）</div>
-        <div><span className="font-semibold text-black">Devnet Program</span>　<span className="font-mono">fairMPLfy3SzF2zXoM326YFg4K4dku3b79Nq44JJd7f</span>（六号世界，2026-12-12 同 ID 升级至 v1 加固版）</div>
+        <div><span className="font-semibold text-black">Devnet Program</span>　<span className="font-mono">fairMPLfy3SzF2zXoM326YFg4K4dku3b79Nq44JJd7f</span>（六号世界，2026-12-14 同 ID 升级至 v1 候选 B）</div>
         <div><span className="font-semibold text-black">ProgramData</span>　<span className="font-mono">HJSj1sjnHrHvPTLoEZvDdNeB3p7gsoqusEHS1XS5XbpS</span></div>
         <div><span className="font-semibold text-black">升级权</span>　<span className="font-mono">JAw2puwRMQ3z29sv7LnHn5x12SprJfVhCg6qQUeq4DHk</span>（团队部署钥；灰度期保留单签，运行稳定后移交 2/3 多签，<span className="font-semibold">当前未弃权</span>）</div>
         <div><span className="font-semibold text-black">〔历史〕五号 Program</span>　<span className="font-mono line-through">481b8pBnm5wf3Zsku11LFW7SeSw5dnigE5oFYjMv69PY</span>（2026-12-09 被六号取代，勿再交互）</div>
         <div><span className="font-semibold text-black">〔历史〕四号 Program</span>　<span className="font-mono line-through">9CV11MupjwxtFfgm5tF47XR85eBRoceBSJvTFSeXEy5j</span>（已 close，勿再交互）</div>
-        <div><span className="font-semibold text-black">生产字节码</span>　707,080 B · sha256 <span className="font-mono break-all">0b49fcad8f8659ea946d7f3465659979adafda00663050273aebd0f62b275f06</span>（官方镜像 <span className="font-mono text-xs">solana-verifiable-build:4.4.1</span> + <span className="font-mono text-xs">--arch v3</span> 产物，2026-12-11 同 ID 升级上线，slot 532,211,552）</div>
-        <div><span className="font-semibold text-black">审查方式</span>　源码逐条权限核对 + 常量表核对 + Devnet 只读回归（20 条）</div>
+        <div><span className="font-semibold text-black">生产字节码</span>　739,280 B · sha256 <span className="font-mono break-all">55f4ac5f997d4b49f9543af62a030f2de4f8213241858d907b0aadef43e9c284</span>（官方镜像 <span className="font-mono text-xs">solana-verifiable-build:4.4.1</span> + <span className="font-mono text-xs">--arch v3</span> 产物，2026-12-14 同 ID 升级上线，slot 532,738,860）</div>
+        <div><span className="font-semibold text-black">审查方式</span>　源码逐条权限核对 + 常量表核对 + Devnet 只读回归（24 条）</div>
         <div><span className="font-semibold text-black">结论</span>　链上状态与源码设计一致；可变面仅限“6 条 admin-only setter + admin 两步移交”；升级权未弃权，属明确披露的风险项</div>
       </div>
 
@@ -137,11 +137,11 @@ function ZhBody() {
 
       <h2 className="mt-12 text-xl font-bold text-black">三、Devnet 链上只读回归：全部通过</h2>
       <p className="mt-3 text-sm leading-7 text-black/70">
-        只读断言，不发任何交易，直接读链上账户核对设计（脚本 <span className="font-mono text-xs">scripts/_audit-v1.mjs</span>，2026-12-12 对六号世界复跑）：config 与五个金库 PDA 全部与现场推导一致，母币已登记（token_count = 4，即母币 + 3 枚已登记子币）、总量 1e15、mint 权限已弃；迁移与 5% 释放均未起跑（mother_created_at = 0、dev_released = 0），符合“母币尚未毕业”的当前事实。
+        只读断言，不发任何交易，直接读链上账户核对设计（脚本 <span className="font-mono text-xs">scripts/_audit-v1.mjs</span>，2026-12-14 对六号世界复跑）：config 与五个金库 PDA 全部与现场推导一致，母币已登记（token_count = 4，即母币 + 3 枚已登记子币）、总量 1e15、mint 权限已弃；迁移与 5% 释放均未起跑（mother_created_at = 0、dev_released = 0），符合“母币尚未毕业”的当前事实。
       </p>
       <Table head={['编号', '断言', '结果']} rows={ZH_CHECKS} />
 
-      <h3 className="mt-8 text-base font-bold text-black">链上事实：母币 mint 与程序账户（2026-12-12 只读复读）</h3>
+      <h3 className="mt-8 text-base font-bold text-black">链上事实：母币 mint 与程序账户（2026-12-14 只读复读）</h3>
       <div className="mt-3 space-y-2 rounded-xl border border-black/10 p-4 text-xs leading-6 text-black/70">
         <div><span className="font-semibold text-black">母币 mint</span>　<span className="font-mono">BR9VyXbLpBWc4HY4JBkmtnJK7u9M2s6E5nqhVcN1fair</span>，归属程序 <span className="font-semibold">Token-2022</span>（<span className="font-mono">TokenzQdBN…</span>），decimals 6，supply <span className="font-mono">1,000,000,000</span></div>
         <div><span className="font-semibold text-black">mintAuthority = null</span>　永不再增发</div>
@@ -149,7 +149,7 @@ function ZhBody() {
         <div><span className="font-semibold text-black">扩展 metadataPointer</span>　指向 mint 自身，authority = <span className="font-semibold">null</span></div>
         <div><span className="font-semibold text-black">扩展 tokenMetadata</span>　name <span className="font-mono">FAIR</span> / symbol <span className="font-mono">FAIR</span> / uri <span className="font-mono break-all">arweave.net/8kKv5HDEn…</span>，updateAuthority = <span className="font-semibold">null</span>（名字与 logo 指向永久不可改）</div>
         <div><span className="font-semibold text-black">程序账户 fairMPLfy…</span>　36 B，lamports <span className="font-mono">422,300</span>，恰等于该长度的最低免租额</div>
-        <div><span className="font-semibold text-black">ProgramData HJSj1s…</span>　707,125 B（<span className="font-mono">707,080</span> 代码 + <span className="font-mono">45</span> B loader 头），lamports <span className="font-mono">1,821,176,475</span>，同样等于最低免租额</div>
+        <div><span className="font-semibold text-black">ProgramData HJSj1s…</span>　739,325 B（<span className="font-mono">739,280</span> 代码 + <span className="font-mono">45</span> B loader 头），lamports <span className="font-mono">1,904,091,475</span>，同样等于最低免租额</div>
       </div>
       <div className="mt-3 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 font-mono text-xs leading-6 text-black/70">
         <div className="break-all">node scripts/audit-mint.mjs　# 一次打印上面 7 项并自动核对免租额</div>
@@ -163,21 +163,21 @@ function ZhBody() {
 
       <h2 className="mt-12 text-xl font-bold text-black">四、构建可复现</h2>
       <div className="mt-4 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
-        <div><span className="font-semibold">部署字节码</span>　707,080 B · sha256 <span className="font-mono break-all">0b49fcad8f8659ea946d7f3465659979adafda00663050273aebd0f62b275f06</span>（slot 532,211,552）</div>
-        <div><span className="font-semibold">构建来源</span>　<span className="font-mono text-xs">solana-verify build --arch v3 --base-image solanafoundation/solana-verifiable-build:4.4.1 --library-name fair_core</span>（公开镜像 commit <span className="font-mono">fc5e889</span>）；从链上下载的字节与该构建产物 sha256 完全相等</div>
+        <div><span className="font-semibold">部署字节码</span>　739,280 B · sha256 <span className="font-mono break-all">55f4ac5f997d4b49f9543af62a030f2de4f8213241858d907b0aadef43e9c284</span>（slot 532,738,860）</div>
+        <div><span className="font-semibold">构建来源</span>　<span className="font-mono text-xs">solana-verify build --arch v3 --base-image solanafoundation/solana-verifiable-build:4.4.1 --library-name fair_core</span>（公开镜像 commit <span className="font-mono">6e8947f</span>）；从链上下载的字节与该构建产物 sha256 完全相等</div>
         <div><span className="font-semibold">计算预算</span>　<span className="font-mono text-xs">add_liquidity_vault</span> 实测 <span className="font-semibold">146,228 CU</span>（上限 200,000，余量 53,772；2026-12-11 本地链实测，超过上限会在报价那一笔直接失败而不是静默留下残留）</div>
         <div><span className="font-semibold">池布局一致性</span>　keeper 启动时按当前网络逐条核对 cp-amm 的 Config（长度 328、判别子、owner、偏移 40 的 pool_creator_authority 必须等于 DBC 的 pool_authority）与已绑定池的 <span className="font-mono text-xs">layout_version</span>，任一不符即拒绝启动、不发出任何交易（2026-12-11 devnet 实跑：configs 1、EXIT=0）；这是为了防止主网 cp-amm 与 devnet 布局不同源却仍按旧偏移读写</div>
-        <div><span className="font-semibold">可验证哈希</span>　<span className="font-mono break-all">72b5a470b8ae5d9d7b809c0cb0c725efb5a1383f5a983ee233cf570d1c44d5bb</span>（<span className="font-semibold">已覆盖 2026-12-12 这次部署</span>，与链上一致）</div>
+        <div><span className="font-semibold">可验证哈希</span>　<span className="font-mono break-all">3beb2c52df19e98827bc892c06ebf080e83c1fbd3f36a3153f7286b3e09a9fc5</span>（<span className="font-semibold">已覆盖 2026-12-14 这次部署</span>，与链上一致）</div>
         <div><span className="font-semibold">IDL</span>　sha256 <span className="font-mono break-all">cf65e50868969db6aaeba82303e19196f1ea7f258a9050837d1766b402d21dd4</span></div>
-        <div><span className="font-semibold">公开源码</span>　github.com/rocakere/fairbackers · 镜像 commit <span className="font-mono">fc5e889</span>（已去密钥；构建目标 sBPFv3）</div>
-        <div><span className="font-semibold">solana-verify</span>　<span className="font-semibold">本次绿标</span>：<span className="font-mono text-xs">verify-from-repo</span>（<span className="font-mono">--commit-hash fc5e889</span> / <span className="font-mono">--arch v3</span> / 镜像 <span className="font-mono">solanafoundation/solana-verifiable-build:4.4.1</span>）输出 <span className="font-semibold">Program hash matches ✅</span>，验证记录已上链（tx <span className="font-mono break-all">3QmSEEMfVnVVWR57vRgy2xcsErgXqHJX1RNUbwEmyxwZJVz7DEHtuzaU7RJJfMjNBbiRndFz5hnSTYq2ekXeqJpm</span>，PDA <span className="font-mono">3i41Hjg9YtBD6tHTeWHLYZJ8jH1SUmiSjevfWw8gtEj9</span>，已更新为本次部署）。第三方前端（Solscan 等）读取该 PDA 显示 Verified 通常有延迟，以 PDA 内容与链上 hash 为准。</div>
+        <div><span className="font-semibold">公开源码</span>　github.com/rocakere/fairbackers · 镜像 commit <span className="font-mono">6e8947f</span>（已去密钥；构建目标 sBPFv3）</div>
+        <div><span className="font-semibold">solana-verify</span>　<span className="font-semibold">本次绿标</span>：<span className="font-mono text-xs">verify-from-repo</span>（<span className="font-mono">--commit-hash 6e8947f</span> / <span className="font-mono">--arch v3</span> / 镜像 <span className="font-mono">solanafoundation/solana-verifiable-build:4.4.1</span>）输出 <span className="font-semibold">Program hash matches ✅</span>，验证记录已上链（tx <span className="font-mono break-all">5rR57C5YEg5VLEuZXH6VUScd6dpiwNYNy9rQNy7M7EkWWRj1AJhM7REMr6y9x1odvF3LGsNaVXC6nBx32sJZXDgs</span>，PDA <span className="font-mono">3i41Hjg9YtBD6tHTeWHLYZJ8jH1SUmiSjevfWw8gtEj9</span>，已更新为本次部署）。第三方前端（Solscan 等）读取该 PDA 显示 Verified 通常有延迟，以 PDA 内容与链上 hash 为准。</div>
       </div>
       <div className="mt-3 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
         <div className="font-mono break-all">shasum -a 256 target/deploy/fair_core.so　# 应等于上表 sha256</div>
         <div className="font-mono break-all">solana program show fairMPLfy3SzF2zXoM326YFg4K4dku3b79Nq44JJd7f -u devnet</div>
       </div>
       <p className="mt-3 text-xs leading-6 text-black/50">
-        说明：devnet 的升级权仍是团队热钥，所以这里证明的是「部署字节 = 同一份源码在同一镜像下的重建字节」，不等于「权限已放弃」。2026-12-12 这次升级有两个数、两套算法，不要当成同一个值：①把程序账户字节 `solana program dump` 落盘后算 <span className="font-semibold">sha256</span>，等于 <span className="font-mono">0b49fcad…</span>（这是原始字节的哈希）；②`solana-verify get-program-hash` 输出 <span className="font-mono">72b5a470…</span>（这是 solana-verify 对可执行文件的哈希口径，不是 sha256），并与 PDA <span className="font-mono">3i41Hjg9…</span> 记录的构建参数一致。两个数不同是正常的，相同才说明算错了。主网顺序固定：同 ID 部署 → 对新 ID 重跑 solana-verify 绿标（同样 `--arch v3`）→ 把升级权移交 2/3 多签（弃权是之后单独一步）。
+        说明：devnet 的升级权仍是团队热钥，所以这里证明的是「部署字节 = 同一份源码在同一镜像下的重建字节」，不等于「权限已放弃」。2026-12-14 这次升级有两个数、两套算法，不要当成同一个值：①把程序账户字节 `solana program dump` 落盘后算 <span className="font-semibold">sha256</span>，等于 <span className="font-mono">55f4ac5f…</span>（这是原始字节的哈希）；②`solana-verify get-program-hash` 输出 <span className="font-mono">3beb2c52…</span>（这是 solana-verify 对可执行文件的哈希口径，不是 sha256），并与 PDA <span className="font-mono">3i41Hjg9…</span> 记录的构建参数一致。两个数不同是正常的，相同才说明算错了。主网顺序固定：同 ID 部署 → 对新 ID 重跑 solana-verify 绿标（同样 `--arch v3`）→ 把升级权移交 2/3 多签（弃权是之后单独一步）。
       </p>
 
       <h2 className="mt-12 text-xl font-bold text-black">五、已知限制（如实披露）</h2>
@@ -188,13 +188,13 @@ function ZhBody() {
         <p><span className="font-semibold text-black">4. 5% 预留地址写死，不可轮换。</span><span className="font-mono text-xs">dev_beneficiary</span> 在 initialize_config 时写入，没有 setter；写错只能弃掉这 5%。</p>
         <p><span className="font-semibold text-black">5. 分红是申领制，不是自动打款。</span>拆桶由任何人触发；回购与加池只能由 config.ops 签名执行；分红需要持有人自己提交 proof 领取，小额持有人领取可能因租金不划算，这是设计取舍。</p>
         <p><span className="font-semibold text-black">6. 上线初期流动性薄、开盘 MEV 客观存在。</span>迁移与建池在同一条曲线进程内完成，不存在笔内夹子；跨交易抢跑无法消除。</p>
-        <p><span className="font-semibold text-black">7. 绿标已覆盖 2026-12-12 本次部署，但升级不会自动延续它，且构建目标受链上门禁约束。</span>本次用公开镜像 <span className="font-mono text-xs">solanafoundation/solana-verifiable-build:4.4.1</span> 加 <span className="font-mono text-xs">--arch v3</span> 重建，可验证哈希 <span className="font-mono text-xs">72b5a470…</span> 与链上 707,080 B 部署完全相等，记录已写入 verify PDA <span className="font-mono text-xs">3i41Hjg9…</span>。需要注意：devnet 当前会拒绝非 sBPFv3 目标构建的升级（实测报 <span className="font-mono text-xs">Detected sbpf_version required by the executable which are not enabled</span>，v0/v1 产物无法上线），所以主网部署前必须先确认目标集群的 sBPF 门禁状态，并按 <span className="font-mono text-xs">--arch v3</span> 构建；主网部署后还必须对新 Program ID 重跑一次绿标。</p>
+        <p><span className="font-semibold text-black">7. 绿标已覆盖 2026-12-14 本次部署，但升级不会自动延续它，且构建目标受链上门禁约束。</span>本次用公开镜像 <span className="font-mono text-xs">solanafoundation/solana-verifiable-build:4.4.1</span> 加 <span className="font-mono text-xs">--arch v3</span> 重建，可验证哈希 <span className="font-mono text-xs">3beb2c52…</span> 与链上 739,280 B 部署完全相等，记录已写入 verify PDA <span className="font-mono text-xs">3i41Hjg9…</span>。需要注意：devnet 当前会拒绝非 sBPFv3 目标构建的升级（实测报 <span className="font-mono text-xs">Detected sbpf_version required by the executable which are not enabled</span>，v0/v1 产物无法上线），所以主网部署前必须先确认目标集群的 sBPF 门禁状态，并按 <span className="font-mono text-xs">--arch v3</span> 构建；主网部署后还必须对新 Program ID 重跑一次绿标。</p>
       </div>
 
       <h2 className="mt-12 text-xl font-bold text-black">六、如何自证</h2>
       <div className="mt-4 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
         <div className="font-mono">solana program show fairMPLfy3SzF…JJd7f -u devnet　# ProgramData owner 与 upgrade authority</div>
-        <div className="font-mono">node scripts/_audit-v1.mjs　# 20 条只读断言，逐条打印 PASS/FAIL</div>
+        <div className="font-mono">node scripts/_audit-v1.mjs　# 24 条只读断言，逐条打印 PASS/FAIL</div>
         <div className="font-mono">grep -rn &quot;pub fn set_&quot; programs/fair-core/src/　# 预期：恰好 6 条，全部 admin-only</div>
         <div className="font-mono">grep -n &quot;require_keys_eq!(&quot; programs/fair-core/src/　# 每个 set_* 都由它卡签名</div>
       </div>
@@ -208,12 +208,12 @@ function ZhBody() {
         <div className="space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
           <div>
             世界清单 anchor-manifest.json（六号世界）：
-            <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/6YXn3BYx5vzwHK136agJZe0bnt4w1ne2jxjvhDDbenE" target="_blank" rel="noopener noreferrer">
-              https://arweave.net/6YXn3BYx5vzwHK136agJZe0bnt4w1ne2jxjvhDDbenE
+            <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/c9PKlcC3CbX4Txr9GwwQht6uD_jxnlvZKar7cCvxmc8" target="_blank" rel="noopener noreferrer">
+              https://arweave.net/c9PKlcC3CbX4Txr9GwwQht6uD_jxnlvZKar7cCvxmc8
             </a>
           </div>
           <div>sha256：<span className="break-all font-mono">24c4a30dcc661edbcdb1be6d4bce85fe87f9956facda857d18cb14f7e3762137</span>（5,473 B，2026-12-12 落块 2061017）</div>
-          <div>锚内记：program_id <span className="font-mono">fairMPLfy…</span>、ProgramData 707,125 B / 程序体 707,080 B、可执行哈希 <span className="font-mono">72b5a470…</span>、公开源提交 <span className="font-mono">fc5e889</span>、verify PDA <span className="font-mono">3i41Hjg9…</span>（镜像 4.4.1，--arch v3）</div>
+          <div>锚内记：program_id <span className="font-mono">fairMPLfy…</span>、ProgramData 739,325 B / 程序体 739,280 B、可执行哈希 <span className="font-mono">3beb2c52…</span>、公开源提交 <span className="font-mono">6e8947f</span>、verify PDA <span className="font-mono">3i41Hjg9…</span>（镜像 4.4.1，--arch v3）</div>
           <div>本站同内容副本：<span className="font-mono">/anchor-manifest.json</span>（与 Arweave 上字节一致，可对 sha256）</div>
           <div>
             母币 metadata fair.json（名称 / 符号 / logo，updateAuthority = null）：
@@ -269,13 +269,13 @@ function EnBody() {
       <h2 className="mt-12 text-xl font-bold text-black">1. Scope and version</h2>
       <div className="mt-4 space-y-2 rounded-xl border border-black/10 p-4 text-xs leading-6 text-black/70">
         <div><span className="font-semibold text-black">Program</span> fair-core (Anchor, 25 instructions; no set_params / close / migrate / set_upgrade_authority)</div>
-        <div><span className="font-semibold text-black">Devnet program</span> <span className="font-mono">fairMPLfy3SzF2zXoM326YFg4K4dku3b79Nq44JJd7f</span> (world 6, same-ID upgrade to the hardened v1 on 2026-12-12)</div>
+        <div><span className="font-semibold text-black">Devnet program</span> <span className="font-mono">fairMPLfy3SzF2zXoM326YFg4K4dku3b79Nq44JJd7f</span> (world 6, same-ID upgrade to v1 candidate B on 2026-12-14)</div>
         <div><span className="font-semibold text-black">ProgramData</span> <span className="font-mono">HJSj1sjnHrHvPTLoEZvDdNeB3p7gsoqusEHS1XS5XbpS</span></div>
         <div><span className="font-semibold text-black">Upgrade authority</span> <span className="font-mono">JAw2puwRMQ3z29sv7LnHn5x12SprJfVhCg6qQUeq4DHk</span> (team deploy key; single key during the grey period, moved to a 2-of-3 multisig once stable — <span className="font-semibold">not revoked today</span>)</div>
         <div><span className="font-semibold text-black">[history] world 5</span> <span className="font-mono line-through">481b8pBnm5wf3Zsku11LFW7SeSw5dnigE5oFYjMv69PY</span> (superseded 2026-12-09 — do not interact)</div>
         <div><span className="font-semibold text-black">[history] world 4</span> <span className="font-mono line-through">9CV11MupjwxtFfgm5tF47XR85eBRoceBSJvTFSeXEy5j</span> (closed — do not interact)</div>
-        <div><span className="font-semibold text-black">Production bytecode</span> 707,080 B · sha256 <span className="font-mono break-all">0b49fcad8f8659ea946d7f3465659979adafda00663050273aebd0f62b275f06</span> (official image <span className="font-mono text-xs">solana-verifiable-build:4.4.1</span> with <span className="font-mono text-xs">--arch v3</span>, same-ID upgrade on 2026-12-11, slot 532,211,552)</div>
-        <div><span className="font-semibold text-black">Method</span> line-by-line authority review + constant table check + 20 read-only Devnet assertions</div>
+        <div><span className="font-semibold text-black">Production bytecode</span> 739,280 B · sha256 <span className="font-mono break-all">55f4ac5f997d4b49f9543af62a030f2de4f8213241858d907b0aadef43e9c284</span> (official image <span className="font-mono text-xs">solana-verifiable-build:4.4.1</span> with <span className="font-mono text-xs">--arch v3</span>, same-ID upgrade on 2026-12-14, slot 532,738,860)</div>
+        <div><span className="font-semibold text-black">Method</span> line-by-line authority review + constant table check + 24 read-only Devnet assertions</div>
         <div><span className="font-semibold text-black">Conclusion</span> on-chain state matches the source; the mutable surface is six admin-only setters plus two-step admin transfer; the upgrade authority is retained and disclosed as a risk</div>
       </div>
 
@@ -296,11 +296,11 @@ function EnBody() {
 
       <h2 className="mt-12 text-xl font-bold text-black">3. Devnet read-only regression: all passing</h2>
       <p className="mt-3 text-sm leading-7 text-black/70">
-        Read-only assertions — no transaction is sent. The script reads on-chain accounts and checks them against the design (<span className="font-mono text-xs">scripts/_audit-v1.mjs</span>, re-run against world 6 on 2026-12-12): config and all five vault PDAs match the values derived locally; the mother is registered (token_count = 4, i.e. mother plus three registered children) with a 1e15 supply and a revoked mint authority; migration and the 5% clock have not started (mother_created_at = 0, dev_released = 0), which matches the fact that the mother has not graduated yet.
+        Read-only assertions — no transaction is sent. The script reads on-chain accounts and checks them against the design (<span className="font-mono text-xs">scripts/_audit-v1.mjs</span>, re-run against world 6 on 2026-12-14): config and all five vault PDAs match the values derived locally; the mother is registered (token_count = 4, i.e. mother plus three registered children) with a 1e15 supply and a revoked mint authority; migration and the 5% clock have not started (mother_created_at = 0, dev_released = 0), which matches the fact that the mother has not graduated yet.
       </p>
       <Table head={['ID', 'Assertion', 'Result']} rows={EN_CHECKS} />
 
-      <h3 className="mt-8 text-base font-bold text-black">On-chain facts: mother mint and program accounts (read-only, re-checked 2026-12-12)</h3>
+      <h3 className="mt-8 text-base font-bold text-black">On-chain facts: mother mint and program accounts (read-only, re-checked 2026-12-14)</h3>
       <div className="mt-3 space-y-2 rounded-xl border border-black/10 p-4 text-xs leading-6 text-black/70">
         <div><span className="font-semibold text-black">Mother mint</span> <span className="font-mono">BR9VyXbLpBWc4HY4JBkmtnJK7u9M2s6E5nqhVcN1fair</span>, owned by the <span className="font-semibold">Token-2022</span> program (<span className="font-mono">TokenzQdBN…</span>), decimals 6, supply <span className="font-mono">1,000,000,000</span></div>
         <div><span className="font-semibold text-black">mintAuthority = null</span> — no further issuance is possible</div>
@@ -308,7 +308,7 @@ function EnBody() {
         <div><span className="font-semibold text-black">metadataPointer extension</span> — points at the mint itself, authority = <span className="font-semibold">null</span></div>
         <div><span className="font-semibold text-black">tokenMetadata extension</span> — name <span className="font-mono">FAIR</span> / symbol <span className="font-mono">FAIR</span> / uri <span className="font-mono break-all">arweave.net/8kKv5HDEn…</span>, updateAuthority = <span className="font-semibold">null</span> (name and logo target are permanent)</div>
         <div><span className="font-semibold text-black">Program account fairMPLfy…</span> — 36 B, lamports <span className="font-mono">422,300</span>, exactly the rent-exempt minimum for that size</div>
-        <div><span className="font-semibold text-black">ProgramData HJSj1s…</span> — 707,125 B (<span className="font-mono">707,080</span> code + <span className="font-mono">45</span> B loader header), lamports <span className="font-mono">1,821,176,475</span>, also exactly rent-exempt</div>
+        <div><span className="font-semibold text-black">ProgramData HJSj1s…</span> — 739,325 B (<span className="font-mono">739,280</span> code + <span className="font-mono">45</span> B loader header), lamports <span className="font-mono">1,904,091,475</span>, also exactly rent-exempt</div>
       </div>
       <div className="mt-3 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 font-mono text-xs leading-6 text-black/70">
         <div className="break-all">node scripts/audit-mint.mjs&nbsp;&nbsp;# prints all 7 items and checks the rent floor</div>
@@ -322,21 +322,21 @@ function EnBody() {
 
       <h2 className="mt-12 text-xl font-bold text-black">4. Reproducible build</h2>
       <div className="mt-4 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
-        <div><span className="font-semibold">Deployed bytecode</span> 707,080 B · sha256 <span className="font-mono break-all">0b49fcad8f8659ea946d7f3465659979adafda00663050273aebd0f62b275f06</span> (slot 532,211,552)</div>
-        <div><span className="font-semibold">Build source</span> <span className="font-mono text-xs">solana-verify build --arch v3 --base-image solanafoundation/solana-verifiable-build:4.4.1 --library-name fair_core</span> (public mirror commit <span className="font-mono">fc5e889</span>); the bytes downloaded from chain hash identically to that build</div>
+        <div><span className="font-semibold">Deployed bytecode</span> 739,280 B · sha256 <span className="font-mono break-all">55f4ac5f997d4b49f9543af62a030f2de4f8213241858d907b0aadef43e9c284</span> (slot 532,738,860)</div>
+        <div><span className="font-semibold">Build source</span> <span className="font-mono text-xs">solana-verify build --arch v3 --base-image solanafoundation/solana-verifiable-build:4.4.1 --library-name fair_core</span> (public mirror commit <span className="font-mono">6e8947f</span>); the bytes downloaded from chain hash identically to that build</div>
         <div><span className="font-semibold">Compute budget</span> <span className="font-mono text-xs">add_liquidity_vault</span> measured at <span className="font-semibold">146,228 CU</span> (ceiling 200,000, headroom 53,772; measured on the local validator on 2026-12-11 — exceeding the ceiling fails the quoting transaction instead of silently leaving a residue)</div>
         <div><span className="font-semibold">Pool layout consistency</span> On startup the keeper re-checks, against the current cluster, the cp-amm Config (length 328, discriminator, owner, and the <span className="font-mono text-xs">pool_creator_authority</span> at offset 40 must equal DBC&apos;s <span className="font-mono text-xs">pool_authority</span>) plus <span className="font-mono text-xs">layout_version</span> of every bound pool, and refuses to start — sending no transaction at all — if any check fails (devnet run on 2026-12-11: configs 1, EXIT=0). This exists so a mainnet cp-amm whose layout differs from devnet can never be read through stale offsets.</div>
-        <div><span className="font-semibold">Verifiable hash</span> <span className="font-mono break-all">72b5a470b8ae5d9d7b809c0cb0c725efb5a1383f5a983ee233cf570d1c44d5bb</span> (<span className="font-semibold">now covers the 2026-12-12 deployment</span>; equals the on-chain hash)</div>
+        <div><span className="font-semibold">Verifiable hash</span> <span className="font-mono break-all">3beb2c52df19e98827bc892c06ebf080e83c1fbd3f36a3153f7286b3e09a9fc5</span> (<span className="font-semibold">now covers the 2026-12-14 deployment</span>; equals the on-chain hash)</div>
         <div><span className="font-semibold">IDL</span> sha256 <span className="font-mono break-all">cf65e50868969db6aaeba82303e19196f1ea7f258a9050837d1766b402d21dd4</span></div>
-        <div><span className="font-semibold">Public source</span> github.com/rocakere/fairbackers · mirror commit <span className="font-mono">fc5e889</span> (key-free; build target sBPFv3)</div>
-        <div><span className="font-semibold">solana-verify</span> <span className="font-semibold">current badge</span>: <span className="font-mono text-xs">verify-from-repo</span> (<span className="font-mono">--commit-hash fc5e889</span> / <span className="font-mono">--arch v3</span> / image <span className="font-mono">solanafoundation/solana-verifiable-build:4.4.1</span>) reported <span className="font-semibold">Program hash matches ✅</span> and wrote the record on-chain (tx <span className="font-mono break-all">3QmSEEMfVnVVWR57vRgy2xcsErgXqHJX1RNUbwEmyxwZJVz7DEHtuzaU7RJJfMjNBbiRndFz5hnSTYq2ekXeqJpm</span>, PDA <span className="font-mono">3i41Hjg9YtBD6tHTeWHLYZJ8jH1SUmiSjevfWw8gtEj9</span>, updated for this deployment). Third-party front-ends (Solscan etc.) may lag when showing the Verified badge — trust the PDA contents and the on-chain hash.</div>
+        <div><span className="font-semibold">Public source</span> github.com/rocakere/fairbackers · mirror commit <span className="font-mono">6e8947f</span> (key-free; build target sBPFv3)</div>
+        <div><span className="font-semibold">solana-verify</span> <span className="font-semibold">current badge</span>: <span className="font-mono text-xs">verify-from-repo</span> (<span className="font-mono">--commit-hash 6e8947f</span> / <span className="font-mono">--arch v3</span> / image <span className="font-mono">solanafoundation/solana-verifiable-build:4.4.1</span>) reported <span className="font-semibold">Program hash matches ✅</span> and wrote the record on-chain (tx <span className="font-mono break-all">5rR57C5YEg5VLEuZXH6VUScd6dpiwNYNy9rQNy7M7EkWWRj1AJhM7REMr6y9x1odvF3LGsNaVXC6nBx32sJZXDgs</span>, PDA <span className="font-mono">3i41Hjg9YtBD6tHTeWHLYZJ8jH1SUmiSjevfWw8gtEj9</span>, updated for this deployment). Third-party front-ends (Solscan etc.) may lag when showing the Verified badge — trust the PDA contents and the on-chain hash.</div>
       </div>
       <div className="mt-3 space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
         <div className="font-mono break-all">shasum -a 256 target/deploy/fair_core.so　# must equal the hash above</div>
         <div className="font-mono break-all">solana program show fairMPLfy3SzF2zXoM326YFg4K4dku3b79Nq44JJd7f -u devnet</div>
       </div>
       <p className="mt-3 text-xs leading-6 text-black/50">
-        Note: the devnet upgrade authority is still a team hot key, so this proves “deployed bytes = the same source rebuilt with the same image”, not “authority is gone”. For the 2026-12-11 upgrade the reproducible check is either dumping the program account bytes and hashing them with <span className="font-semibold">sha256</span> (must be <span className="font-mono">0b49fcad…</span>) or <span className="font-mono">solana-verify get-program-hash</span> (must be <span className="font-mono">72b5a470…</span> — a different hash scheme, not sha256 — matching the build args stored in PDA <span className="font-mono">3i41Hjg9…</span>). The mainnet order is fixed: same-ID deploy → re-run solana-verify against the new program ID (same <span className="font-mono">--arch v3</span>) → hand the upgrade authority to a 2-of-3 multisig (revocation is a separate later step).
+        Note: the devnet upgrade authority is still a team hot key, so this proves “deployed bytes = the same source rebuilt with the same image”, not “authority is gone”. For the 2026-12-14 upgrade the reproducible check is either dumping the program account bytes and hashing them with <span className="font-semibold">sha256</span> (must be <span className="font-mono">55f4ac5f…</span>) or <span className="font-mono">solana-verify get-program-hash</span> (must be <span className="font-mono">3beb2c52…</span> — a different hash scheme, not sha256 — matching the build args stored in PDA <span className="font-mono">3i41Hjg9…</span>). The mainnet order is fixed: same-ID deploy → re-run solana-verify against the new program ID (same <span className="font-mono">--arch v3</span>) → hand the upgrade authority to a 2-of-3 multisig (revocation is a separate later step).
       </p>
 
       <h2 className="mt-12 text-xl font-bold text-black">5. Known limitations (disclosed)</h2>
@@ -347,7 +347,7 @@ function EnBody() {
         <p><span className="font-semibold text-black">4. The 5% recipient is hardcoded.</span> <span className="font-mono text-xs">dev_beneficiary</span> is written at initialize_config with no setter; get it wrong and that 5% is lost.</p>
         <p><span className="font-semibold text-black">5. Dividends are claim-based.</span> Bucket splits can be triggered by anyone; buyback-and-burn and liquidity top-ups can only be signed by config.ops; dividends need the holder to submit a Merkle proof, and claiming may not be worth the rent for small holders — a deliberate trade-off.</p>
         <p><span className="font-semibold text-black">6. Thin liquidity early and cross-transaction MEV.</span> Migration and pool creation settle inside one curve transaction, so there is no in-transaction sandwich; cross-transaction front-running cannot be removed.</p>
-        <p><span className="font-semibold text-black">7. The badge now covers the 2026-12-12 deployment, but it does not survive an upgrade and the build target is gated by the cluster.</span> This build used the public image <span className="font-mono text-xs">solanafoundation/solana-verifiable-build:4.4.1</span> with <span className="font-mono text-xs">--arch v3</span>; verifiable hash <span className="font-mono text-xs">72b5a470…</span> equals the 707,080 B deployment on chain, and the record sits in verify PDA <span className="font-mono text-xs">3i41Hjg9…</span>. Caveat: devnet currently rejects upgrades built for non-sBPFv3 targets (observed as <span className="font-mono text-xs">Detected sbpf_version required by the executable which are not enabled</span>; v0/v1 artifacts cannot go live). Before the mainnet deploy, confirm the target cluster’s sBPF gate and build with <span className="font-mono text-xs">--arch v3</span>; after it, the badge must be re-run against the new program ID.</p>
+        <p><span className="font-semibold text-black">7. The badge now covers the 2026-12-14 deployment, but it does not survive an upgrade and the build target is gated by the cluster.</span> This build used the public image <span className="font-mono text-xs">solanafoundation/solana-verifiable-build:4.4.1</span> with <span className="font-mono text-xs">--arch v3</span>; verifiable hash <span className="font-mono text-xs">3beb2c52…</span> equals the 739,280 B deployment on chain, and the record sits in verify PDA <span className="font-mono text-xs">3i41Hjg9…</span>. Caveat: devnet currently rejects upgrades built for non-sBPFv3 targets (observed as <span className="font-mono text-xs">Detected sbpf_version required by the executable which are not enabled</span>; v0/v1 artifacts cannot go live). Before the mainnet deploy, confirm the target cluster’s sBPF gate and build with <span className="font-mono text-xs">--arch v3</span>; after it, the badge must be re-run against the new program ID.</p>
       </div>
 
       <h2 className="mt-12 text-xl font-bold text-black">6. Verify it yourself</h2>
@@ -367,12 +367,12 @@ function EnBody() {
         <div className="space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
           <div>
             World manifest anchor-manifest.json (world-6):
-            <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/6YXn3BYx5vzwHK136agJZe0bnt4w1ne2jxjvhDDbenE" target="_blank" rel="noopener noreferrer">
-              https://arweave.net/6YXn3BYx5vzwHK136agJZe0bnt4w1ne2jxjvhDDbenE
+            <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/c9PKlcC3CbX4Txr9GwwQht6uD_jxnlvZKar7cCvxmc8" target="_blank" rel="noopener noreferrer">
+              https://arweave.net/c9PKlcC3CbX4Txr9GwwQht6uD_jxnlvZKar7cCvxmc8
             </a>
           </div>
           <div>sha256: <span className="break-all font-mono">24c4a30dcc661edbcdb1be6d4bce85fe87f9956facda857d18cb14f7e3762137</span> (5,473 B, mined in block 2061017 on 2026-12-12)</div>
-          <div>It records program_id <span className="font-mono">fairMPLfy…</span>, ProgramData 707,125 B / program 707,080 B, executable hash <span className="font-mono">72b5a470…</span>, public source commit <span className="font-mono">fc5e889</span> and verify PDA <span className="font-mono">3i41Hjg9…</span> (image 4.4.1, --arch v3).</div>
+          <div>It records program_id <span className="font-mono">fairMPLfy…</span>, ProgramData 739,325 B / program 739,280 B, executable hash <span className="font-mono">3beb2c52…</span>, public source commit <span className="font-mono">6e8947f</span> and verify PDA <span className="font-mono">3i41Hjg9…</span> (image 4.4.1, --arch v3).</div>
           <div>Same bytes are served here: <span className="font-mono">/anchor-manifest.json</span> (compare its sha256 with the anchor).</div>
           <div>
             Mother metadata fair.json (name / symbol / logo, updateAuthority = null):
