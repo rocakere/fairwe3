@@ -11,6 +11,9 @@ const ALLOWED_METHODS = new Set([
   'getLatestBlockhash',
   'getSlot',
   'getBlockTime',
+  // clone 链防伪（chain-guard 第 3 层）每次加载都会调它核 genesis；
+  // 漏在这张名单里会让代理回 403，前端一律判 unreachable → 全站黄条停签名（2026-12-14 生产事故）。
+  'getGenesisHash',
   'getTokenAccountBalance',
   // RPC 真名＝sendTransaction（web3.js sendRawTransaction/sendTransaction 与钱包适配器均落到它）。
   'sendTransaction',

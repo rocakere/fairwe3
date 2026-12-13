@@ -48,6 +48,7 @@ export async function verifyNetwork(net: NetworkInfo): Promise<GuardResult> {
 
   // 链上回读：先核 genesis（链身份），再核 config PDA 存在且 owner 是该程序。
   const expectedGenesis = GENESIS(net.id);
+  let lastErr = '';
   for (let attempt = 0; attempt < 2; attempt++) {
     try {
       const rpcUrl = rpcEndpointFor(net);
@@ -69,11 +70,19 @@ export async function verifyNetwork(net: NetworkInfo): Promise<GuardResult> {
         return { state: 'tampered', detail: `config owner 不匹配 / owner mismatch: ${info.owner.toBase58()}` };
       }
       return { state: 'ok', detail: expectedGenesis ? `${derived.config} @ ${expectedGenesis.slice(0, 10)}…` : derived.config };
-    } catch {
+    } catch (e) {
+      // 记下真实原因（例如代理 403 / 429），否则黄条只写「不可达」，线上排查全靠猜。
+      lastErr = (e as Error)?.message || String(e);
       if (attempt === 0) await new Promise((r) => setTimeout(r, 1500));
     }
   }
   // RPC 暂时不可达：不是篡改证据，但地址校验没完成，按 fail-closed 处理——
   // 页面出提示条、签名停交互（solana-provider 与 launch/dividend 均只放行 'ok'）。
-  return { state: 'unreachable', detail: 'RPC 暂不可达，地址校验未完成，签名已暂停 / RPC unreachable, signing paused' };
+  const why = lastErr.replace(/\s+/g, ' ').slice(0, 160);
+  return {
+    state: 'unreachable',
+    detail: why
+      ? `RPC 暂不可达，地址校验未完成，签名已暂停 / RPC unreachable, signing paused — ${why}`
+      : 'RPC 暂不可达，地址校验未完成，签名已暂停 / RPC unreachable, signing paused',
+  };
 }
