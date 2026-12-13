@@ -63,3 +63,5 @@ scripts/.grinder-lock-token
 # editor swap / backup residues carry secrets — never public
 *.swp
 *.bak
+# 回归脚本的运行时产物
+scripts/round-*.json
