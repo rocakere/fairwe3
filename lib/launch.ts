@@ -150,7 +150,14 @@ export async function launchToken(
   if (!registeredOpsVault.equals(opsVault)) {
     throw new Error(`运营金库与 config 登记不一致：页面派生 ${opsVault.toBase58()} / config 登记 ${registeredOpsVault.toBase58()}`);
   }
-  if (!(await connection.getAccountInfo(opsVault, 'confirmed'))) throw new Error('运营金库账户不存在（ops_vault 未初始化），发币手续费无处可去');
+  // 账户「不存在」不算错：合约收手续费走的是 System transfer，第一笔 0.01 SOL 会自动建户；
+  // 而 ops_vault 是零数据的 System 账户，sweep_ops_vault 把它清零后运行时就会回收它，
+  // 所以「刚被 sweep 过」的正常状态就是查不到账户（2026-12-13 devnet 就是这样被误拦的）。
+  // 只有地址被别的账户占了（owner 非 System 或带数据）才是真错，那种情况合约必 VaultMismatch。
+  const opsVaultInfo = await connection.getAccountInfo(opsVault, 'confirmed');
+  if (opsVaultInfo && (!opsVaultInfo.owner.equals(SystemProgram.programId) || opsVaultInfo.data.length !== 0)) {
+    throw new Error('运营金库地址被非系统账户占用，拒绝发币');
+  }
 
   // 先确认这张曲线表已经在程序里登记过且仍启用。缺这行白名单时，建池会成功、登记必定失败，
   // 结果是留下一个孤儿池 + 一枚没人认领的 mint（2026-12-09 devnet 现场踩过）。
