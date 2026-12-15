@@ -101,7 +101,7 @@ function Donut({
 
 export default function HomeContent({ lang }: { lang: Lang }) {
   const t = dict[lang].home;
-  const { network } = useNetwork();
+  const { network, guard } = useNetwork();
   const [p, setP] = useState<Platform | null>(null);
   const [copied, setCopied] = useState<string | null>(null);
 
@@ -127,7 +127,9 @@ export default function HomeContent({ lang }: { lang: Lang }) {
   // 只有主网真的有池子才敢写 LIVE；devnet 上的测试池不算上线。
   const live = network.id === 'mainnet' && !!p && (p.pools?.length ?? 0) > 0;
   const cluster = network.id === 'mainnet' ? '' : '?cluster=devnet';
-  const programId = network.programId || '';
+  // 合约地址只在该网络真的部署后才显示：主网还没上线时 programId 可能被 env 填成 devnet 地址，
+  // 直接展示会给出一个主网上根本不存在的地址（并链到 solscan 主网的空白页）。
+  const programId = guard === 'ok' ? network.programId || '' : '';
   // 母币 mint：优先实时数据，其次常量；都没有就留空显示占位。
   const fairMint = p?.fairMint || mother?.mint || FAIR_MINT || '';
   // 总发币量：按链上实际的池子数（stats.poolCount，含母币），与下方动态条的数量一致。

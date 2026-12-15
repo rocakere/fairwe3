@@ -1,6 +1,7 @@
 // 代码层防劫持（第 2 层）：页面地址不再单信 env。
 // 由 PROGRAM_ID 用 findProgramAddressSync 现场推导 config PDA，再读链上确认账户存在且 owner 就是该程序。
-// 任何一环不一致 = tampered：全局红条 + 签名入口停交互。
+// 不一致分两类：真矛盾（genesis 不对 / config owner 不是本程序 / 程序账户不可执行）= tampered 红条；
+// 只是「还没上线」（程序账户不存在 / config 未初始化）= undeployed 中性条，同样停签名但不喊篡改。
 // 2026-12-13 修正：v1 合约没有 stats 这个 PDA，删除 stats 推导与 env 比对——
 // 否则主网遗留的 statsPda 配置会让页面误判 tampered。RPC 不可达仍为 fail-closed（签名停）。
 // 注意：PROGRAM_ID 本身被整体替换仍需带外锚（Arweave manifest）兜底。
@@ -62,9 +63,27 @@ export async function verifyNetwork(net: NetworkInfo): Promise<GuardResult> {
           };
         }
       }
+      // 2026-12-15 修正（主网假警报）：先确认「程序账户本身在不在」。
+      // 主网 programId 被配成 devnet 地址（或主网刚部署还没 init）时，链上什么都没有，
+      // 旧逻辑直接报「config PDA 缺失 = 篡改」，红条喊「请勿签名」，把「还没上线」说成「被劫持」。
+      // 现在把「程序不存在」与「config 未初始化」都归到 undeployed（中性灰条：合约未就绪，签名关闭），
+      // 红条只留给真正的矛盾：genesis 不对、config 存在但 owner 不是本程序、程序账户不可执行。
+      const programInfo = await conn.getAccountInfo(new PublicKey(net.programId));
+      if (!programInfo) {
+        return {
+          state: 'undeployed',
+          detail: `程序账户在 ${net.id} 上不存在 / program not found on ${net.id}: ${net.programId}`,
+        };
+      }
+      if (!programInfo.executable) {
+        return { state: 'tampered', detail: `程序账户存在但不可执行 / program account not executable: ${net.programId}` };
+      }
       const info = await conn.getAccountInfo(new PublicKey(derived.config));
       if (!info) {
-        return { state: 'tampered', detail: `链上不存在 config PDA / config PDA missing on-chain: ${derived.config}` };
+        return {
+          state: 'undeployed',
+          detail: `config 尚未创建（合约未初始化）/ config PDA not initialized yet: ${derived.config}`,
+        };
       }
       if (info.owner.toBase58() !== net.programId) {
         return { state: 'tampered', detail: `config owner 不匹配 / owner mismatch: ${info.owner.toBase58()}` };

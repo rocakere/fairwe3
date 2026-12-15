@@ -147,6 +147,17 @@ export function SolanaProvider({ children }: { children: ReactNode }) {
                 </div>
               </div>
             )}
+            {/* 合约未就绪（程序不存在 / config 未初始化）：不是篡改，但签名同样关闭。
+                以前这里什么都不显示，用户只会看到按钮点了没反应；红条又会把「还没上线」说成「被劫持」。 */}
+            {guard === 'undeployed' && (
+              <div className="sticky top-0 z-[100] border-b border-white/15 bg-[#1b1b22] px-4 py-2 text-center text-xs leading-5 text-white/75">
+                {network.label} 上的 v1 合约尚未就绪（程序未部署或 config 未初始化），签名入口已关闭。
+                <div className="mt-1 break-all font-mono text-[11px] text-white/45">{guardDetail}</div>
+                <div className="mt-1 text-[11px] text-white/45">
+                  The v1 program is not live on {network.label} yet — signing stays disabled until deployment is complete.
+                </div>
+              </div>
+            )}
             {children}
           </WalletModalProvider>
         </WalletProvider>
