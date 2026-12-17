@@ -70,7 +70,7 @@ const zh = {
     howTitle: '四步，没有人为裁量',
     howSub: '下面每一步都是程序指令，不是运营动作。',
     steps: [
-      { t: '建币', d: '一键钉死总量、曲线与池子。建池与首买装进同一个 Jito bundle。' },
+      { t: '建币', d: '一键钉死总量、曲线与池子。建池与首买放进同一笔交易原子执行。' },
       { t: '税费分账', d: '税金按 40/30/20/10 自动流向销毁、分红、加池与运营，由代码执行。' },
       { t: '回购销毁', d: '按固定比例定时回购并销毁，通缩节奏可预测、可链上复核。' },
       { t: '持币分红', d: '按持仓生成 Merkle 树，持币者在本站自行申领 SOL。' },
@@ -369,7 +369,7 @@ const en: typeof zh = {
     howTitle: 'Four steps, zero discretion',
     howSub: 'Every step below is a program instruction, not an operator action.',
     steps: [
-      { t: 'Create', d: 'One click pins supply, curve and pool. Creation and first buy land in a single Jito bundle.' },
+      { t: 'Create', d: 'One click pins supply, curve and pool. Creation and first buy land in the same atomic transaction.' },
       { t: 'Fees split', d: 'Tax is routed 40/30/20/10 to burn, holder fee share, liquidity and operations — by code.' },
       { t: 'Buy back & burn', d: 'Timed burns at a fixed ratio keep deflation predictable and provable on chain.' },
       { t: 'Fee share', d: 'A Merkle tree is built from holdings; holders claim SOL directly on this site.' },

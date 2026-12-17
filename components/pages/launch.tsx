@@ -47,6 +47,24 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
     exitProgramAddr: '',
   });
 
+  const launchClosed = !network.dbcConfig;
+  const closedMessage =
+    network.id === 'mainnet'
+      ? lang === 'en'
+        ? 'Mainnet token and child-token launches are closed'
+        : '主网发币与子币发行暂未开放'
+      : lang === 'en'
+        ? 'Token launches are not configured on this network'
+        : '当前网络尚未配置发币参数';
+  const closedDetail =
+    network.id === 'mainnet'
+      ? lang === 'en'
+        ? 'The mainnet program is deployed and verified, but issuance is intentionally closed until January 1, 2027 (subject to official announcement). Trading is also disabled on mainnet; FAIR will trade on an external DEX after launch.'
+        : '主网程序已部署并核验，但代币与子币发行目前保持关闭，预计 2027-01-01 开放（以官方公告为准）。主网买卖入口也已关闭，正式发行后 FAIR 在外部 DEX 交易。'
+      : lang === 'en'
+        ? 'Launching requires a DBC partner config for this network.'
+        : '发币需要该网络已配置 DBC partner config。';
+
   const handleChange = (
     e: React.ChangeEvent<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>
   ) => {
@@ -92,6 +110,8 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
     if (!network.programId) return setError(t.alertNoProgram.replace('{net}', network.label));
     // fail-closed（第六轮 P1-12）：只有 'ok' 才放行；unreachable/undeployed/checking 一律停
     if (guard !== 'ok') return setError(`链上地址未通过校验（${guard}），已停止签名 / address verification required: ${guardDetail}`);
+    // 主网发币尚未放行：在图片上传、领取 mint 租约之前直接拦住，避免留下无效上传与租约。
+    if (launchClosed) return setError(`${closedMessage} — ${closedDetail}`);
     if (!form.name.trim() || !form.symbol.trim()) return setError(t.alertName);
     if (!form.image) return setError(t.alertImage);
     let exitProgram: string | undefined;
@@ -369,6 +389,13 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
           )}
         </div>
 
+        {launchClosed && (
+          <div className="rounded-xl border border-amber-300 bg-amber-50 px-3 py-3 text-xs leading-6 text-amber-900 sm:px-4 sm:py-4">
+            <div className="text-sm font-semibold">{closedMessage}</div>
+            <div>{closedDetail}</div>
+          </div>
+        )}
+
         <div className="rounded-xl border border-purple-200 bg-purple-50 px-3 py-3 text-xs leading-6 text-purple-900 sm:px-4 sm:py-4">
           <div className="text-sm font-semibold">{t.jitoTitle}</div>
           <div>{t.jitoBody}</div>
@@ -416,10 +443,16 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
 
         <button
           onClick={submit}
-          disabled={!connected || busy || (form.exitChoice === 'program' && !routeAck)}
+          disabled={!connected || busy || launchClosed || (form.exitChoice === 'program' && !routeAck)}
           className="w-full rounded bg-purple-600 py-3 font-bold text-white transition hover:bg-purple-700 disabled:bg-black/20"
         >
-          {busy ? t.btnBusy : connected ? t.btnLaunch : t.btnConnect}
+          {launchClosed
+            ? closedMessage
+            : busy
+              ? t.btnBusy
+              : connected
+                ? t.btnLaunch
+                : t.btnConnect}
         </button>
         <div className="text-center text-[11px] text-black/40">{t.netLine.replace('{net}', network.label)}</div>
       </div>
