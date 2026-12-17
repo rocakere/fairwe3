@@ -65,11 +65,14 @@ export const NETWORKS: Record<NetworkId, NetworkInfo> = {
     id: 'mainnet',
     label: 'Mainnet',
     rpc: process.env.SOLANA_RPC_MAINNET || '',
-    programId: process.env.NEXT_PUBLIC_PROGRAM_ID_MAINNET || '',
+    // 2026-12-18 主网程序已部署并核验；协议当前 paused=true，主网发币配置暂不启用。
+    // 仅写入 Program ID 让 guard 显示主网程序已部署；DBC 配置与 DAMM config 待正式放行时再填。
+    programId:
+      process.env.NEXT_PUBLIC_PROGRAM_ID_MAINNET ||
+      'fairMPLfy3SzF2zXoM326YFg4K4dku3b79Nq44JJd7f',
     statsPda: process.env.NEXT_PUBLIC_STATS_MAINNET || '',
     dbcConfig: process.env.NEXT_PUBLIC_DBC_CONFIG_MAINNET || '',
     motherDbcConfig: process.env.NEXT_PUBLIC_DBC_MOTHER_CONFIG_MAINNET || '',
-    // 主网迁移配置必须由 env 显式给（不给 = 官网不做规范池地址校验，只按 owner/长度/交易对判）。
     dammConfig: process.env.NEXT_PUBLIC_DAMM_CONFIG_MAINNET || '',
   },
 };
