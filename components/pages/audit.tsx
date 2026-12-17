@@ -107,6 +107,11 @@ function ZhBody() {
         本页是<strong>团队内部审查 + Devnet 链上回归</strong>的结果，<strong>不是第三方审计报告</strong>。第三方审计（OtterSec / Neodyme / Halborn 级）尚未签约，签约与报告发布后会在此页更新。请不要把本页当作背书。
       </div>
 
+      <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-xs leading-6 text-red-900">
+        <span className="font-semibold">废弃池/旧 mint 声明（2026-12-18）：</span>
+        主网曾误建的旧池 <span className="font-mono break-all">4a6PFxN7e1xd9rSraKdPy7UxYHuXgLU7addcxCwLfcSK</span> 与旧 mint <span className="font-mono break-all">6rJ2yXLVbuyhNQrJBdCYgQEXw7tcyojqiqYYfKMnPGAs</span> 不归属 FAIR 正式发行，已从官网与 keeper 隔离并永久废弃；请勿买入、提供流动性或交互。旧池无法在链上关闭，任何仍显示该池的入口均非官方。
+      </div>
+
       <h2 className="mt-12 text-xl font-bold text-black">一、审查范围与版本</h2>
       <div className="mt-4 space-y-2 rounded-xl border border-black/10 p-4 text-xs leading-6 text-black/70">
         <div><span className="font-semibold text-black">程序</span>　fair-core（Anchor，25 条指令；无 set_params / close / migrate / set_upgrade_authority）</div>
@@ -264,6 +269,11 @@ function EnBody() {
 
       <div className="mt-8 rounded-xl border border-amber-200 bg-amber-50 p-4 text-xs leading-6 text-amber-900">
         <span className="font-semibold">Status:</span> this page reports an <strong>internal review plus a Devnet on-chain regression</strong>. It is <strong>not</strong> a third-party audit report. No external audit (OtterSec / Neodyme / Halborn grade) has been commissioned; this page will be updated when one is signed and published. Do not treat this page as an endorsement.
+      </div>
+
+      <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-xs leading-6 text-red-900">
+        <span className="font-semibold">Deprecated pool / old mint notice (2026-12-18):</span>
+        the accidentally created mainnet pool <span className="font-mono break-all">4a6PFxN7e1xd9rSraKdPy7UxYHuXgLU7addcxCwLfcSK</span> and old mint <span className="font-mono break-all">6rJ2yXLVbuyhNQrJBdCYgQEXw7tcyojqiqYYfKMnPGAs</span> are not part of the official FAIR launch. They are isolated from the site and keeper and permanently deprecated; do not buy, provide liquidity, or interact. The old pool cannot be closed on-chain, so any entry still showing it is unofficial.
       </div>
 
       <h2 className="mt-12 text-xl font-bold text-black">1. Scope and version</h2>

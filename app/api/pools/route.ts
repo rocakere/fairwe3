@@ -8,6 +8,7 @@ import { fetchMetadata } from '@/lib/safe-metadata-fetch';
 import { getDammPoolMany, getMetaMany, putDammPoolMany, putMetaMany, type TokenMeta } from '@/lib/pool-cache';
 import { metadataFromMint } from '@/lib/token-meta';
 import { CONFIG_OFF, TOKEN_CONFIG_OFF, MINT_OFF, DISC } from '@/lib/layout';
+import { isRetiredMint, isRetiredPool } from '@/lib/retired-pools';
 
 
 export const maxDuration = 30;
@@ -507,6 +508,8 @@ async function buildPayload(net: NetworkId, cfg: NetworkInfo): Promise<PlatformP
     // v1 Config 布局（state.rs 字段顺序）：admin 8..40、pending_admin 40..72、mother_mint 72..104。
     // 版本0 这里是 admin 在 8..40，照抄会把 admin 钱包当成母币显示（2026-12-09 修）。
     fairMint = new PublicKey(b.subarray(CONFIG_OFF.motherMint, CONFIG_OFF.motherMint + 32)).toBase58();
+    // 防御：即便配置误指旧 mint，也绝不把它当官方 FAIR 展示。
+    if (fairMint === '11111111111111111111111111111111' || isRetiredMint(fairMint)) fairMint = '';
     // v1 没有累计分红/加池计数器，也不再返回这两个恒 0 的字段（C8）。
     platform.totalBurned = 0;
     platform.vaults = { dividend: divPda.toBase58(), ops: opsPda.toBase58(), liq: liqPda.toBase58() };
@@ -571,6 +574,10 @@ async function buildPayload(net: NetworkId, cfg: NetworkInfo): Promise<PlatformP
   const rows: Array<{ key: PublicKey; ps: (typeof accs)[number]['account']['poolState'] }> = [];
   for (const acc of [...accs, ...motherAccs]) {
     const key = acc.publicKey.toBase58();
+    const mint = acc.account.poolState.baseMint.toBase58();
+    // 2026-12-18：误建主网旧池/旧 mint 永久废弃；一旦主网母 config 启用，
+    // getPoolsByConfig 会把它扫出来，必须在这里 fail-closed 拦掉，绝不展示。
+    if (isRetiredPool(key, mint)) continue;
     if (seen.has(key)) continue;
     seen.add(key);
     rows.push({ key: acc.publicKey, ps: acc.account.poolState });
