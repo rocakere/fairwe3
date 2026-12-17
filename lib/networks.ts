@@ -65,12 +65,23 @@ export const NETWORKS: Record<NetworkId, NetworkInfo> = {
     id: 'mainnet',
     label: 'Mainnet',
     rpc: process.env.SOLANA_RPC_MAINNET || '',
-    programId: process.env.NEXT_PUBLIC_PROGRAM_ID_MAINNET || '',
+    // 2026-12-17 主网部署完成：Program ID 与两张 DBC 配置表均已上链并核验。
+    // 仍允许 env 覆盖；未配置或为空时使用这组已核验的主网默认值。
+    programId:
+      process.env.NEXT_PUBLIC_PROGRAM_ID_MAINNET ||
+      'fairMPLfy3SzF2zXoM326YFg4K4dku3b79Nq44JJd7f',
     statsPda: process.env.NEXT_PUBLIC_STATS_MAINNET || '',
-    dbcConfig: process.env.NEXT_PUBLIC_DBC_CONFIG_MAINNET || '',
-    motherDbcConfig: process.env.NEXT_PUBLIC_DBC_MOTHER_CONFIG_MAINNET || '',
-    // 主网迁移配置必须由 env 显式给（不给 = 官网不做规范池地址校验，只按 owner/长度/交易对判）。
-    dammConfig: process.env.NEXT_PUBLIC_DAMM_CONFIG_MAINNET || '',
+    // 子表 70/30/0（J51P…）；母表 65/30/5（Ek74…）；均 400 SOL / 150 bps / creatorTradingFee 100。
+    dbcConfig:
+      process.env.NEXT_PUBLIC_DBC_CONFIG_MAINNET ||
+      'J51PsvNF6sn53JrCMMCkJWUXbJNGaEc4zFceJZtHfsgd',
+    motherDbcConfig:
+      process.env.NEXT_PUBLIC_DBC_MOTHER_CONFIG_MAINNET ||
+      'Ek74sG6k3dG6byFGB8H16az2MP5yqr8F6hmXQAtNLqwv',
+    // 主网 cp-amm 迁移配置（= allow_damm 登记的那张 migration_config）。
+    dammConfig:
+      process.env.NEXT_PUBLIC_DAMM_CONFIG_MAINNET ||
+      'A8gMrEPJkacWkcb3DGwtJwTe16HktSEfvwtuDh2MCtck',
   },
 };
 
