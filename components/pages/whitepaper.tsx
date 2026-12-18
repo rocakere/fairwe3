@@ -198,10 +198,10 @@ function ZhBody() {
               ['总量', '1,000,000,000 FAIR（固定）', '1,000,000,000（固定）'],
               ['开发者预留', '固定 5%（50,000,000 枚），创世锁定归属 dev_vault、迁移时一次性到账；到账后 180 天 cliff + 10 期月度释放，第 480 天释放完毕', '0（无任何预留，项目方不持币）'],
               ['供给切分', '5% 锁定 / 65% 曲线 + 30% 迁移池（6.5 亿 / 3 亿）', '0 预留：70% 曲线 / 30% 迁移池（7 亿 / 3 亿）'],
-              ['曲线阶段费率（SOL 侧结算）', '1.5%（协议抽 20%，项目方 80%）', '1.5%（协议抽 20%，创作者 80%）'],
+              ['曲线阶段费率（SOL 侧结算）', '1.5%（协议抽 20%，项目方 80%）', '1.5%（协议抽 20%，项目方 80%）'],
               ['迁移后池费率（SOL 侧结算）', '0.5%（OnlyB）', '0.5%（OnlyB）'],
               ['费用分配', '销毁 40% / 分红 30% / 加池 20% / 运营 10%', '创作者 85% / 回购销毁 FAIR 10% / FAIR 加池 5%'],
-              ['开发者收入来源', '运营档 10% + 预留份额的月度释放', '85% 交易税分成（平台不抽成）'],
+              ['开发者收入来源', '运营档 10% + 预留份额的月度释放', '0.01 SOL 发币费，无其它'],
             ].map(([k, a, b]) => (
               <tr key={k} className="border-b border-black/5 last:border-0">
                 <td className="w-32 px-4 py-3 align-top text-black/50">{k}</td>
@@ -269,7 +269,7 @@ function ZhBody() {
         公平发射意味着没有预售轮、没有私募折扣、没有白名单、没有内部价。平台发射的每一个新币都是零预留：任何人在同一时刻、以同一个起点价格买入，价格由链上曲线按买入量自动抬升，规则写死在合约里，发币方无法在过程中改价或插队。
       </p>
       <p className="mt-3 text-sm leading-7 text-black/70">
-        协议自身不抽取代币作为费用，运营成本从发币固定手续费（0.01 SOL）与交易税的运营部分支出。唯一的例外是 FAIR 母币自身为覆盖审计与初期开发预留的 5%（见 2.8）——该份额创世即写进池子参数、迁移绑池时到账、180 天后按月度释放、收款地址写死且公开可查；开发者不参与曲线首发的前排购买，也不在二级市场自买自卖制造成交量。
+        协议自身不抽取代币作为费用，运营成本从发币固定手续费（0.01 SOL）与交易税的运营部分支出。唯一的例外是 FAIR 母币自身为覆盖审计与初期开发预留的 5%（见 2.8）——该份额创世即写进池子参数、迁移绑池时到账、180 天后按月度释放、收款地址写死且公开可查。
       </p>
 
       <h3 className="mt-8 font-semibold text-black">3.4 首发机制与流动性安排</h3>
@@ -571,10 +571,10 @@ function EnBody() {
               ['Total supply', '1,000,000,000 FAIR (fixed)', '1,000,000,000 (fixed)'],
               ['Developer allocation', 'Fixed 5% (50,000,000), locked to dev_vault at genesis and delivered at graduation; then 180-day cliff and ten monthly releases, complete on day 480', '0 (no allocation; the issuer holds no tokens)'],
               ['Supply split', '5% locked / 65% curve + 30% migration pool (650M / 300M)', 'No allocation: 70% curve / 30% migration pool (700M / 300M)'],
-              ['Curve-stage fee (SOL side)', '1.5% (protocol 20%, project 80%)', '1.5% (protocol 20%, creator 80%)'],
+              ['Curve-stage fee (SOL side)', '1.5% (protocol 20%, project 80%)', '1.5% (protocol 20%, project 80%)'],
               ['Post-migration pool fee (SOL side)', '0.5% (OnlyB)', '0.5% (OnlyB)'],
               ['Fee split', 'Burn 40% / Dividends 30% / Liquidity 20% / Operations 10%', 'Creator 85% / FAIR buyback-and-burn 10% / FAIR liquidity 5%'],
-              ['Developer revenue', '10% operations leg + the monthly allocation releases', '85% of the trading fee (no platform cut)'],
+              ['Developer revenue', '10% operations leg + the monthly allocation releases', '0.01 SOL launch fee; no other revenue'],
             ].map(([k, a, b]) => (
               <tr key={k} className="border-b border-black/5 last:border-0">
                 <td className="w-32 px-4 py-3 align-top text-black/50">{k}</td>
@@ -644,7 +644,7 @@ function EnBody() {
         A fair launch means no presale round, no private discount, no allowlist and no insider price. Every token the platform launches is zero-allocation: everyone buys at the same starting price at the same moment, and the price rises with purchases along an on-chain curve whose rules are fixed in the contract, so the issuer cannot reprice mid-way or jump the queue.
       </p>
       <p className="mt-3 text-sm leading-7 text-black/70">
-        The protocol does not skim tokens as a fee; operating costs are paid from the flat 0.01 SOL launch fee and the operations share of trading fees. The single exception is the 5% that FAIR itself reserves to cover audits and initial development (see 2.8) — written into the pool parameters at genesis, delivered in one transfer when the pool is bound after migration, then released monthly after a 180-day cliff, to an address fixed in the contract and publicly verifiable. The developer does not take a position at the front of the curve and does not trade against the book to manufacture volume.
+        The protocol does not skim tokens as a fee; operating costs are paid from the flat 0.01 SOL launch fee and the operations share of trading fees. The single exception is the 5% that FAIR itself reserves to cover audits and initial development (see 2.8) — written into the pool parameters at genesis, delivered in one transfer when the pool is bound after migration, then released monthly after a 180-day cliff, to an address fixed in the contract and publicly verifiable.
       </p>
 
       <h3 className="mt-8 font-semibold text-black">3.4 Launch Mechanics and Liquidity Plan</h3>
