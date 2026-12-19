@@ -215,9 +215,8 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
           return;
         }
         if (probe?.mintExists) {
-          setMint(probe.mint);
           setError(
-            `只完成了建池、链上没有登记成功：${msg}（这个 mint 已占用，重试会沿用同一 mint 续跑；若一直失败说明这张曲线表或出口参数有问题）`,
+            `只完成了建池、链上没有登记成功：${msg}（mint：${probe.mint}，曲线池：${probe.pool}；这个 mint 已占用，重试会沿用同一 mint 续跑；若一直失败说明这张曲线表或出口参数有问题）`,
           );
           return;
         }
@@ -432,7 +431,6 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
                 {t.buySig}: {info.buySignature}
               </div>
             )}
-            <div className="mt-2 text-black/45">{t.routeWarn}</div>
             {reconciled && (
               <div className="mt-2 text-amber-700">
                 界面报了错，但链上 token_config 已登记：发射其实成功，无需重发。
