@@ -44,6 +44,7 @@ type Platform = {
     vaultLamports: { dividend: number; ops: number; liq: number };
     opsOwner?: string;
     opsOwnerLamports?: number;
+    totalDividends?: number;
     fairCurveBound: boolean;
   };
   fetchedAt?: number;
@@ -143,6 +144,8 @@ export default function HomeContent({ lang }: { lang: Lang }) {
 
   const dividendBal = p?.platform?.vaultLamports?.dividend ?? 0;
   const opsBal = p?.platform?.vaultLamports?.ops ?? 0;
+  // 累计分红：与图1「Dividend claims」行、状态卡「合计分红」行共用同一个字符串，保证两处数字完全一致。
+  const totalDividendsDisplay = p ? `${fmtSol(p.platform?.totalDividends ?? 0, 3)} SOL` : '—';
   // 分红进度的分母是金库起轮额 20 SOL（合约 DIVIDEND_MIN_LAMPORTS），不是曲线迁移门槛 400 SOL。
   // 旧代码拿 threshold（= 迁移门槛）当分母，进度条永远贴近 0，文案却写「分红阈值」。
   const divThresholdSol = 20;
@@ -185,6 +188,37 @@ export default function HomeContent({ lang }: { lang: Lang }) {
 
   return (
     <div className="flp-dark">
+      {/* ============ 协议 Program ID：属于整个协议，放在导航栏正下方居中条 ============ */}
+      <div className="relative z-10 border-b border-white/[0.08] bg-white/[0.015]">
+        <div className="mx-auto flex w-full max-w-[1160px] items-center justify-center gap-2 px-6 py-2.5">
+          <span className="shrink-0 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/35">
+            {t.stProgram}
+          </span>
+          {programId ? (
+            <>
+              <a
+                href={`https://solscan.io/account/${programId}${cluster}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="min-w-0 truncate font-mono text-[11.5px] text-[#C9B0FF] hover:text-white sm:text-[12px]"
+                title={programId}
+              >
+                {programId}
+              </a>
+              <button
+                type="button"
+                onClick={() => copy(programId)}
+                className="shrink-0 rounded border border-white/15 px-1.5 py-0.5 text-[10px] text-white/50 hover:text-white"
+              >
+                {copied === programId ? '✓' : t.copy}
+              </button>
+            </>
+          ) : (
+            <span className="font-mono text-[11.5px] text-white/35">TBA</span>
+          )}
+        </div>
+      </div>
+
       {/* ============ 已发币动态条 ============ */}
       <LaunchTicker pools={p?.pools ?? []} lang={lang} />
 
@@ -271,30 +305,6 @@ export default function HomeContent({ lang }: { lang: Lang }) {
             <LaunchCountdown lang={lang} variant="card" />
 
             <div className="mt-4">
-              <Row k={t.stProgram}>
-                {programId ? (
-                  <>
-                    <a
-                      href={`https://solscan.io/account/${programId}${cluster}`}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="font-mono text-[12px] text-[#C9B0FF] hover:text-white"
-                    >
-                      {short(programId)}
-                    </a>
-                    <button
-                      type="button"
-                      onClick={() => copy(programId)}
-                      className="rounded border border-white/15 px-1.5 py-0.5 text-[10px] text-white/50 hover:text-white"
-                    >
-                      {copied === programId ? '✓' : t.copy}
-                    </button>
-                  </>
-                ) : (
-                  <span className="text-white/40">TBA</span>
-                )}
-              </Row>
-
               <Row k={t.stFairMint}>
                 {fairMint ? (
                   <>
@@ -325,6 +335,10 @@ export default function HomeContent({ lang }: { lang: Lang }) {
 
               <Row k={t.stBurned}>
                 <span className="tabular-nums">{p ? fmtUnits(p.platform.totalBurned, mother?.decimals ?? 6) : '—'}</span>
+              </Row>
+
+              <Row k={t.stTotalDividends}>
+                <span className="tabular-nums">{totalDividendsDisplay}</span>
               </Row>
 
               <Row k={t.stLp}>
@@ -731,22 +745,24 @@ export default function HomeContent({ lang }: { lang: Lang }) {
                 </div>
 
                 {v.owner ? (
-                  <div className="mt-2.5 flex items-center gap-2 rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 py-2">
-                    <span className="shrink-0 text-[10px] uppercase tracking-[0.08em] text-white/35">
-                      {t.treOpsWallet}
-                    </span>
+                  <div className="mt-2.5 rounded-lg border border-white/[0.08] bg-white/[0.02] px-3 py-2">
+                    <div className="flex items-center justify-between gap-3">
+                      <span className="text-[10px] uppercase tracking-[0.08em] text-white/35">
+                        {t.treOpsWallet}
+                      </span>
+                      <span className="shrink-0 text-[11.5px] tabular-nums text-white/60">
+                        {fmtSol(v.ownerBal, 3)} SOL
+                      </span>
+                    </div>
                     <a
                       href={`https://solscan.io/account/${v.owner}${cluster}`}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="truncate font-mono text-[11px] text-white/50 hover:text-white"
+                      className="mt-1 block break-all font-mono text-[11px] text-white/55 hover:text-white"
                       title={v.owner}
                     >
                       {v.owner}
                     </a>
-                    <span className="ml-auto shrink-0 text-[11.5px] tabular-nums text-white/60">
-                      {fmtSol(v.ownerBal, 3)} SOL
-                    </span>
                   </div>
                 ) : null}
               </div>
@@ -754,7 +770,7 @@ export default function HomeContent({ lang }: { lang: Lang }) {
           </div>
 
           <div className="flp-card mt-4 rounded-[15px] px-6 py-5">
-            <DividendClaim lang={lang} dark />
+            <DividendClaim lang={lang} dark totalDividends={totalDividendsDisplay} />
             <p className="mt-3 border-t border-white/[0.08] pt-3 text-[11.5px] text-white/30">{t.treHidden}</p>
           </div>
         </div>

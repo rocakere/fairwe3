@@ -18,7 +18,7 @@ const u64le = (v: bigint) => { const b = new Uint8Array(8); new DataView(b.buffe
 const u32le = (n: number) => { const b = new Uint8Array(4); new DataView(b.buffer).setUint32(0, n, true); return b; };
 const disc = (name: string) => Buffer.from(createHash('sha256').update(`global:${name}`).digest().subarray(0, 8));
 
-export default function DividendClaim({ lang, dark = false }: { lang: Lang; dark?: boolean }) {
+export default function DividendClaim({ lang, dark = false, totalDividends }: { lang: Lang; dark?: boolean; totalDividends?: string }) {
   const { connection } = useConnection();
   const { publicKey, sendTransaction } = useWallet();
   const { network, guard, guardDetail } = useNetwork();
@@ -118,11 +118,18 @@ export default function DividendClaim({ lang, dark = false }: { lang: Lang; dark
 
   return (
     <div className="flex flex-col gap-3">
-      <div className={`text-sm font-semibold ${dark ? 'text-white' : 'text-black'}`}>
-        {lang === 'en' ? 'Dividend claims' : '分红申领'}
-        <span className={`ml-2 text-xs font-normal ${dark ? 'text-white/45' : 'text-black/45'}`}>
-          {!publicKey ? (lang === 'en' ? 'connect wallet to check all rounds' : '连接钱包查询全部历史轮次') : `${claims.length} ${lang === 'en' ? 'rounds' : '轮记录'}`}
-        </span>
+      <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-3">
+        <div className={`text-sm font-semibold ${dark ? 'text-white' : 'text-black'}`}>
+          {lang === 'en' ? 'Dividend claims' : '分红申领'}
+          <span className={`ml-2 text-xs font-normal ${dark ? 'text-white/45' : 'text-black/45'}`}>
+            {!publicKey ? (lang === 'en' ? 'connect wallet to check all rounds' : '连接钱包查询全部历史轮次') : `${claims.length} ${lang === 'en' ? 'rounds' : '轮记录'}`}
+          </span>
+        </div>
+        <div className={`text-center text-xs ${dark ? 'text-white/55' : 'text-black/55'}`}>
+          {lang === 'en' ? 'Total dividends' : '合计分红'}{' '}
+          <span className={`font-semibold tabular-nums ${dark ? 'text-white' : 'text-black'}`}>{totalDividends ?? '—'}</span>
+        </div>
+        <span aria-hidden />
       </div>
       {claims.map((info) => (
         <div key={info.round} className={`flex items-center justify-between gap-3 text-xs ${dark ? 'text-white/70' : ''}`}>

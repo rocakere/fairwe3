@@ -4,7 +4,7 @@ import path from "node:path";
 import { list } from "@vercel/blob";
 import { Connection, PublicKey } from "@solana/web3.js";
 import { getNetwork, isNetworkId, rpcEndpointFor } from "@/lib/networks";
-import { SEED_DIVIDEND_CLAIM } from "@/lib/layout";
+import { DIVIDEND_ROUND_OFF, SEED_DIVIDEND_CLAIM, SEED_DIVIDEND_ROUND } from "@/lib/layout";
 
 type RoundFile = {
   round: number;
@@ -79,22 +79,44 @@ export async function GET(req: NextRequest) {
     files.sort((a, b) => b.round - a.round);
     const seen = new Set<number>();
     const rounds = files.filter((f) => (seen.has(f.round) ? (skipped++, false) : (seen.add(f.round), true)));
-    const claims: Array<{ round: number; amount: number; proof: string[]; root: string; claimed: boolean }> = [];
-    const claimRecords: PublicKey[] = [];
-    for (const meta of rounds) {
-      if (meta.programId !== network.programId) continue;
+    // 先按钱包筛出候选轮次，再回链核对 DividendRound：同一 Program ID 在 devnet / mainnet
+    // 派生出的 PDA 地址相同，但账户只存在于发轮的那条链上。只信归档会把 devnet 的轮次
+    // 显示到 mainnet（2026-12-19 修复）；以本网络链上账户存在且 root 一致为准，跨网不串。
+    const conn = new Connection(rpcEndpointFor(network), "confirmed");
+    const candidates = rounds.flatMap((meta) => {
+      if (meta.programId !== network.programId) return [];
       const entry = meta.claims?.[wallet];
-      if (!entry || !Number.isSafeInteger(entry.amount) || entry.amount <= 0) continue;
+      if (!entry || !Number.isSafeInteger(entry.amount) || entry.amount <= 0) return [];
       const roundLe = Buffer.alloc(8);
       roundLe.writeBigUInt64LE(BigInt(meta.round));
+      const [roundPda] = PublicKey.findProgramAddressSync(
+        [Buffer.from(SEED_DIVIDEND_ROUND), roundLe],
+        programId,
+      );
+      return [{ meta, entry, roundLe, roundPda }];
+    });
+    const roundAccounts = candidates.length
+      ? await conn.getMultipleAccountsInfo(candidates.map((c) => c.roundPda), "confirmed")
+      : [];
+    const claims: Array<{ round: number; amount: number; proof: string[]; root: string; claimed: boolean }> = [];
+    const claimRecords: PublicKey[] = [];
+    candidates.forEach(({ meta, entry, roundLe, roundPda }, index) => {
+      const onchain = roundAccounts[index];
+      if (!onchain || !onchain.owner.equals(programId) || onchain.data.length < DIVIDEND_ROUND_OFF.bump + 1) return;
+      const onchainRoot = Buffer.from(
+        onchain.data.subarray(DIVIDEND_ROUND_OFF.root, DIVIDEND_ROUND_OFF.root + 32),
+      ).toString("hex");
+      if (
+        onchainRoot !== meta.root ||
+        onchain.data.readBigUInt64LE(DIVIDEND_ROUND_OFF.id) !== BigInt(meta.round)
+      ) return;
       const [record] = PublicKey.findProgramAddressSync(
         [Buffer.from(SEED_DIVIDEND_CLAIM), roundLe, owner.toBuffer()],
         programId,
       );
       claimRecords.push(record);
       claims.push({ round: meta.round, amount: entry.amount, proof: entry.proof, root: meta.root, claimed: false });
-    }
-    const conn = new Connection(rpcEndpointFor(network), "confirmed");
+    });
     for (let offset = 0; offset < claimRecords.length; offset += 100) {
       const accounts = await conn.getMultipleAccountsInfo(claimRecords.slice(offset, offset + 100), "confirmed");
       accounts.forEach((account, index) => {

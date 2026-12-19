@@ -7,7 +7,7 @@ import { getSolUsd } from '@/lib/sol-usd';
 import { fetchMetadata } from '@/lib/safe-metadata-fetch';
 import { getDammPoolMany, getMetaMany, putDammPoolMany, putMetaMany, type TokenMeta } from '@/lib/pool-cache';
 import { metadataFromMint } from '@/lib/token-meta';
-import { CONFIG_OFF, TOKEN_CONFIG_OFF, MINT_OFF, DISC } from '@/lib/layout';
+import { CONFIG_OFF, TOKEN_CONFIG_OFF, MINT_OFF, DISC, DIVIDEND_ROUND_OFF } from '@/lib/layout';
 import { isRetiredMint, isRetiredPool } from '@/lib/retired-pools';
 
 
@@ -99,6 +99,8 @@ type PlatformPayload = {
     /** 运营收款钱包（config.ops_owner，主网计划 2/3 多签）及其 SOL 余额。 */
     opsOwner: string;
     opsOwnerLamports: number;
+    /** 累计分红 = 本网络全部 DividendRound.total_lamports 之和（lamports）。 */
+    totalDividends: number;
     /** 母币是否已迁移（TokenConfig.migrated）。 */
     fairCurveBound: boolean;
   };
@@ -380,7 +382,7 @@ export async function GET(req: Request) {
   const net: NetworkId = isNetworkId(raw) ? raw : DEFAULT_NETWORK;
   const cfg = NETWORKS[net];
 
-  if (!cfg.programId || !cfg.dbcConfig) {
+  if (!cfg.programId) {
     return json(emptyPayload(net, cfg));
   }
 
@@ -453,6 +455,7 @@ function emptyPayload(net: NetworkId, cfg: NetworkInfo): PlatformPayload {
       vaultLamports: { dividend: 0, ops: 0, liq: 0 },
       opsOwner: '',
       opsOwnerLamports: 0,
+      totalDividends: 0,
       fairCurveBound: false,
     },
     fetchedAt: Date.now(),
@@ -466,7 +469,9 @@ async function buildPayload(net: NetworkId, cfg: NetworkInfo): Promise<PlatformP
   const conn = await makeConnection(rpc);
   const client = new DynamicBondingCurveClient(conn, 'confirmed');
   const flpId = new PublicKey(flpProgramId(net));
-  const dbcConfig = new PublicKey(cfg.dbcConfig);
+  // 主网正式发币配置待放行：没有 DBC config 时仍要读链上 Config / 金库 / ops_owner / 累计分红，
+  // 否则首页会退回前端常量、运营多签栏为空。池子相关查询在 dbcConfig 为空时跳过。
+  const dbcConfig = cfg.dbcConfig ? new PublicKey(cfg.dbcConfig) : null;
   // 母币池挂独立 MOTHER config；与子币同表时（devnet）为 null，避免重复查询。
   const motherConfig =
     cfg.motherDbcConfig && cfg.motherDbcConfig !== cfg.dbcConfig ? new PublicKey(cfg.motherDbcConfig) : null;
@@ -478,20 +483,29 @@ async function buildPayload(net: NetworkId, cfg: NetworkInfo): Promise<PlatformP
 
   const solUsdStarted = Date.now();
 
-  // 平台配置、三个金库、统计账户、池子列表、config 参数、汇率 —— 全部并行，一个 RTT。
-  // 改造前池子列表要 1 次 getProgramAccounts + 每个池一次 getPool，串行跑完几百秒。
-  const [configInfo, statsInfo, dv, ov, lv, accs, cfgState, solUsd, motherAccs, motherCfgState] = await Promise.all([
+  // 平台配置、三个金库、统计账户、池子列表、config 参数、汇率、累计分红 —— 全部并行。
+  // DividendRound 账户固定 82 字节，dataSlice 只取 total_lamports（偏移 48），避免拉全量账户。
+  const [configInfo, statsInfo, dv, ov, lv, accs, cfgState, solUsd, motherAccs, motherCfgState, roundAccs] = await Promise.all([
     conn.getAccountInfo(configPda),
     cfg.statsPda ? conn.getAccountInfo(new PublicKey(cfg.statsPda)) : Promise.resolve(null),
     conn.getAccountInfo(divPda),
     conn.getAccountInfo(opsPda),
     conn.getAccountInfo(liqPda),
-    client.state.getPoolsByConfig(dbcConfig),
-    client.state.getPoolConfig(dbcConfig).catch(() => null),
+    dbcConfig ? client.state.getPoolsByConfig(dbcConfig) : Promise.resolve([]),
+    dbcConfig ? client.state.getPoolConfig(dbcConfig).catch(() => null) : Promise.resolve(null),
     getSolUsd(),
     motherConfig ? client.state.getPoolsByConfig(motherConfig) : Promise.resolve([]),
     motherConfig ? client.state.getPoolConfig(motherConfig).catch(() => null) : Promise.resolve(null),
+    conn.getProgramAccounts(flpId, {
+      filters: [{ dataSize: 82 }],
+      dataSlice: { offset: DIVIDEND_ROUND_OFF.totalLamports, length: 8 },
+    }).catch(() => []),
   ]);
+
+  const totalDividends = roundAccs.reduce((sum, a) => {
+    const d = Buffer.from(a.account.data);
+    return sum + (d.length >= 8 ? d.readBigUInt64LE(0) : 0n);
+  }, 0n);
 
   let fairMint = '';
   const platform: PlatformPayload['platform'] = {
@@ -500,6 +514,7 @@ async function buildPayload(net: NetworkId, cfg: NetworkInfo): Promise<PlatformP
     vaultLamports: { dividend: 0, ops: 0, liq: 0 },
     opsOwner: '',
     opsOwnerLamports: 0,
+    totalDividends: Number(totalDividends),
     fairCurveBound: false,
   };
 
