@@ -173,7 +173,7 @@ export default function HomeContent({ lang }: { lang: Lang }) {
     },
     {
       label: t.treOps,
-      tag: t.treOpsTag,
+      tag: null as string | null,
       bal: opsBal,
       addr: p?.platform?.vaults?.ops || VAULTS.ops,
       barPct: opsPct,
