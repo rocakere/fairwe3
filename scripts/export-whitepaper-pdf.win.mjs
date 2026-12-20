@@ -1,4 +1,5 @@
 import puppeteer from 'puppeteer-core';
+import { guardPrintPage } from './pdf-print-guard.mjs';
 
 const CHROME = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
 const browser = await puppeteer.launch({
@@ -16,6 +17,7 @@ async function printIt(url, out, cookies = []) {
   }, url);
   await new Promise((r) => setTimeout(r, 1500));
   await page.emulateMediaType('print');
+  await guardPrintPage(page, out, { audit: false });
   await page.pdf({
     path: out,
     format: 'A4',
