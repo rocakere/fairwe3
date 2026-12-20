@@ -128,7 +128,7 @@ export function SolanaProvider({ children }: { children: ReactNode }) {
         <WalletProvider wallets={wallets} autoConnect>
           <WalletModalProvider>
             {guard === 'tampered' && (
-              <div className="sticky top-0 z-[100] border-b-2 border-red-600 bg-red-600 px-4 py-3 text-center text-sm font-bold leading-6 text-white">
+              <div className="sticky top-0 z-[100] border-b-2 border-red-600 bg-red-600 px-4 py-3 text-center text-sm font-bold leading-6 text-white print:hidden">
                 ⚠ 地址校验失败：页面合约地址与链上推导不一致，已停止一切签名交互。请勿签名，并到审计页核对 Arweave 带外锚。
                 <div className="mt-1 break-all font-mono text-xs font-normal text-red-100">{guardDetail}</div>
                 <div className="mt-1 text-xs font-normal text-red-100">
@@ -139,7 +139,7 @@ export function SolanaProvider({ children }: { children: ReactNode }) {
             {/* fail-closed 的可见部分（第六轮 P1-12）：RPC 不可达时也停签名，且必须让人看见原因，
                 否则用户只会觉得「按钮没反应」 */}
             {guard === 'unreachable' && (
-              <div className="sticky top-0 z-[100] border-b-2 border-amber-500 bg-amber-500 px-4 py-3 text-center text-sm font-bold leading-6 text-black">
+              <div className="sticky top-0 z-[100] border-b-2 border-amber-500 bg-amber-500 px-4 py-3 text-center text-sm font-bold leading-6 text-black print:hidden">
                 ⚠ 链上校验暂时不可达（RPC 未返回），签名已暂停；恢复后自动解除。
                 <div className="mt-1 break-all font-mono text-xs font-normal">{guardDetail}</div>
                 <div className="mt-1 text-xs font-normal">
@@ -150,7 +150,7 @@ export function SolanaProvider({ children }: { children: ReactNode }) {
             {/* 合约未就绪（程序不存在 / config 未初始化）：不是篡改，但签名同样关闭。
                 以前这里什么都不显示，用户只会看到按钮点了没反应；红条又会把「还没上线」说成「被劫持」。 */}
             {guard === 'undeployed' && (
-              <div className="sticky top-0 z-[100] border-b border-white/15 bg-[#1b1b22] px-4 py-2 text-center text-xs leading-5 text-white/75">
+              <div className="sticky top-0 z-[100] border-b border-white/15 bg-[#1b1b22] px-4 py-2 text-center text-xs leading-5 text-white/75 print:hidden">
                 {network.label} 上的 v1 合约尚未就绪（程序未部署或 config 未初始化），签名入口已关闭。
                 <div className="mt-1 break-all font-mono text-[11px] text-white/45">{guardDetail}</div>
                 <div className="mt-1 text-[11px] text-white/45">

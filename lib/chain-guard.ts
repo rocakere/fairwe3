@@ -97,11 +97,19 @@ export async function verifyNetwork(net: NetworkInfo): Promise<GuardResult> {
   }
   // RPC 暂时不可达：不是篡改证据，但地址校验没完成，按 fail-closed 处理——
   // 页面出提示条、签名停交互（solana-provider 与 launch/dividend 均只放行 'ok'）。
-  const why = lastErr.replace(/\s+/g, ' ').slice(0, 160);
+  // 公开页面只显示通用文案；原始错误可能含 RPC URL/API key 或内部 env 名，脱敏后只进控制台日志。
+  if (lastErr) {
+    const redacted = lastErr
+      .replace(/\s+/g, ' ')
+      .replace(/https?:\/\/\S+/gi, '[url]')
+      .replace(/(api[-_]?key|access[-_]?token|token)=[^&\s]+/gi, '$1=[redacted]')
+      .replace(/NEXT_PUBLIC_[A-Z0-9_]+/g, '[env]')
+      .replace(/(?:missing|invalid)\s+env(?:ironment)?(?:\s+var(?:iable)?)?\s*[:=]?\s*[A-Za-z0-9_.-]+/gi, '[env]')
+      .slice(0, 160);
+    console.warn(`[chain-guard] RPC unreachable on ${net.id}: ${redacted}`);
+  }
   return {
     state: 'unreachable',
-    detail: why
-      ? `RPC 暂不可达，地址校验未完成，签名已暂停 / RPC unreachable, signing paused — ${why}`
-      : 'RPC 暂不可达，地址校验未完成，签名已暂停 / RPC unreachable, signing paused',
+    detail: 'RPC 暂不可达，地址校验未完成，签名已暂停 / RPC unreachable, signing paused',
   };
 }
