@@ -51,6 +51,7 @@ export async function POST(req: NextRequest) {
   } catch {
     return NextResponse.json({ jsonrpc: '2.0', id: null, error: { code: -32700, message: 'parse error' } }, { status: 400 });
   }
+  const isBatch = Array.isArray(parsed);
   const calls = Array.isArray(parsed) ? parsed : [parsed];
   if (calls.length > 20) {
     return NextResponse.json({ jsonrpc: '2.0', id: null, error: { code: -32000, message: 'batch too large' } }, { status: 400 });
@@ -73,6 +74,20 @@ export async function POST(req: NextRequest) {
     .split(',')
     .map((s) => s.trim())
     .filter(Boolean);
+  const usableRpcResponse = (text: string): boolean => {
+    try {
+      const parsedResp: unknown = JSON.parse(text);
+      if (isBatch) {
+        return Array.isArray(parsedResp) && parsedResp.length > 0 && parsedResp.every(
+          (entry) => entry !== null && typeof entry === 'object' && (entry as { jsonrpc?: unknown }).jsonrpc === '2.0',
+        );
+      }
+      return parsedResp !== null && typeof parsedResp === 'object' && !Array.isArray(parsedResp)
+        && (parsedResp as { jsonrpc?: unknown }).jsonrpc === '2.0';
+    } catch {
+      return false;
+    }
+  };
   const nodes = [primary, ...fallbacks];
   let lastText = '';
   let lastStatus = 502;
@@ -87,7 +102,7 @@ export async function POST(req: NextRequest) {
         const text = await up.text();
         lastText = text;
         lastStatus = up.status;
-        if (up.ok && text.trimStart().startsWith('{') && text.includes('"jsonrpc"')) {
+        if (up.ok && usableRpcResponse(text)) {
           return new NextResponse(text, { status: up.status, headers: { 'Content-Type': 'application/json' } });
         }
       } catch {

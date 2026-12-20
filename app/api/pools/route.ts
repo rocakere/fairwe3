@@ -7,7 +7,7 @@ import { getSolUsd } from '@/lib/sol-usd';
 import { fetchMetadata } from '@/lib/safe-metadata-fetch';
 import { getDammPoolMany, getMetaMany, putDammPoolMany, putMetaMany, type TokenMeta } from '@/lib/pool-cache';
 import { metadataFromMint } from '@/lib/token-meta';
-import { CONFIG_OFF, TOKEN_CONFIG_OFF, MINT_OFF, DISC, DIVIDEND_ROUND_OFF } from '@/lib/layout';
+import { CONFIG_OFF, TOKEN_CONFIG_OFF, MINT_OFF, DIVIDEND_ROUND_OFF } from '@/lib/layout';
 import { isRetiredMint, isRetiredPool } from '@/lib/retired-pools';
 
 

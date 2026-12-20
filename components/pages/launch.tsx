@@ -1,5 +1,5 @@
 'use client';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useConnection, useWallet } from '@solana/wallet-adapter-react';
 import { PublicKey } from '@solana/web3.js';
 import { dict, type Lang } from '@/lib/i18n';
@@ -47,7 +47,16 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
     exitProgramAddr: '',
   });
 
-  const launchClosed = !network.dbcConfig;
+  const [issuanceMode, setIssuanceMode] = useState<string>('closed');
+  useEffect(() => {
+    let alive = true;
+    fetch('/api/issuance-status', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((j) => { if (alive) setIssuanceMode(typeof j?.mode === 'string' ? j.mode : 'closed'); })
+      .catch(() => { if (alive) setIssuanceMode('closed'); });
+    return () => { alive = false; };
+  }, []);
+  const launchClosed = !network.dbcConfig || issuanceMode !== 'open';
   const closedMessage =
     network.id === 'mainnet'
       ? lang === 'en'

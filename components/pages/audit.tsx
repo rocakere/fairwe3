@@ -1,4 +1,4 @@
-import { REPO_CONTRACT, REPO_SITE } from '@/lib/repo';
+import { REPO_SITE } from '@/lib/repo';
 import type { Lang } from '@/lib/i18n';
 
 type Row = [string, string, string];
@@ -107,6 +107,11 @@ function ZhBody() {
         本页是<strong>团队内部审查 + Devnet 链上回归</strong>的结果，<strong>不是第三方审计报告</strong>。第三方审计（OtterSec / Neodyme / Halborn 级）尚未签约，签约与报告发布后会在此页更新。请不要把本页当作背书。
       </div>
 
+      <div className="mt-4 rounded-xl border border-purple-200 bg-purple-50 p-4 text-xs leading-6 text-purple-950">
+        <span className="font-semibold">当前主网状态（2026-12-20 更新）：</span>
+        FAIR 程序已部署到 Solana 主网，Program ID <span className="font-mono">fairMPLfy3SzF2zXoM326YFg4K4dku3b79Nq44JJd7f</span>，当前 <span className="font-semibold">paused = true</span>、母币尚未正式发行。主网升级权（同时是 config.admin）为冷钱包 1 <span className="font-mono break-all">9G94KPpvS297Fk9DgH8oi1aif2hbBkdEqutWiV6HnoCb</span>；白名单登记与启停（allow_* / set_*_active）是 admin 权限；config.dividend_authority 与 config.ops_owner 是 Squads v4 运营/分红多签；config.ops 为 keeper 热钥，仅可执行 bind_pool / burn_buyback / add_liquidity_vault；DBC 与 CP-AMM 仍由外部升级权 <span className="font-mono break-all">JADaUV8kvDpDbJr55wxXJHVaBS3VCj8thZZHjfeuCVLd</span> 管理升级。程序字节仍是 <span className="font-mono">55f4ac5f…c284</span>（739,280 B），主网实际写入 slot 482,686,853。第一、三、四、七节保留的是 Devnet 历史验证证据，<span className="font-semibold">不能当作主网当前状态</span>；主网实时清单以 <a className="font-mono underline" href="/anchor-manifest.json">/anchor-manifest.json</a> 为准。
+      </div>
+
       <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-xs leading-6 text-red-900">
         <span className="font-semibold">废弃池/旧 mint 声明（2026-12-18）：</span>
         主网曾误建的旧池 <span className="font-mono break-all">4a6PFxN7e1xd9rSraKdPy7UxYHuXgLU7addcxCwLfcSK</span> 与旧 mint <span className="font-mono break-all">6rJ2yXLVbuyhNQrJBdCYgQEXw7tcyojqiqYYfKMnPGAs</span> 不归属 FAIR 正式发行，已从官网与 keeper 隔离并永久废弃；请勿买入、提供流动性或交互。旧池无法在链上关闭，任何仍显示该池的入口均非官方。
@@ -133,11 +138,11 @@ function ZhBody() {
         <span className="font-semibold">可变面只有两处，且全部要 admin 签名：</span>
       </p>
       <ul className="mt-3 space-y-2 text-sm leading-7 text-black/70">
-        <li>• <span className="font-semibold">六条 setter，不含参数</span>：<span className="font-mono text-xs">set_ops_owner</span> / <span className="font-mono text-xs">set_dividend_authority</span> / <span className="font-mono text-xs">set_ops</span>（三个收款地址轮换）、<span className="font-mono text-xs">set_paused</span>（全局暂停）、<span className="font-mono text-xs">set_curve_active</span> / <span className="font-mono text-xs">set_damm_active</span>（白名单登记与启停）。<span className="font-semibold">没有任何一条能改比例、金额、门槛或金库去向</span>。</li>
+        <li>• <span className="font-semibold">admin-only setter（不含经济参数）</span>：<span className="font-mono text-xs">set_ops_owner</span> / <span className="font-mono text-xs">set_dividend_authority</span> / <span className="font-mono text-xs">set_ops</span>（三个收款地址轮换）、<span className="font-mono text-xs">set_paused</span>（全局暂停）、<span className="font-mono text-xs">set_curve_active</span> / <span className="font-mono text-xs">set_damm_active</span> / <span className="font-mono text-xs">set_exit_active</span>（白名单启停）。<span className="font-semibold">没有任何一条能改比例、金额、门槛或金库去向</span>。</li>
         <li>• <span className="font-semibold">admin 两步移交</span>：<span className="font-mono text-xs">propose_admin</span> + <span className="font-mono text-xs">accept_admin</span>，不接受单方改主。</li>
       </ul>
       <p className="mt-3 text-sm leading-7 text-black/70">
-        其余指令按「谁必须签名」分三类。<span className="font-semibold">（1）admin 签名</span>：<span className="font-mono text-xs">initialize_config</span>、<span className="font-mono text-xs">create_mother_mint</span>、<span className="font-mono text-xs">allow_curve</span> / <span className="font-mono text-xs">allow_damm</span>。<span className="font-semibold">（2）分红签名权</span>（<span className="font-mono text-xs">config.dividend_authority</span>，冷钱包）：<span className="font-mono text-xs">create_dividend_round</span>、<span className="font-mono text-xs">close_round</span>。<span className="font-semibold">（3）回购与加池执行人</span>（<span className="font-mono text-xs">config.ops</span>，keeper 专用热钥）：<span className="font-mono text-xs">burn_buyback</span>、<span className="font-mono text-xs">add_liquidity_vault</span> —— 单笔上限 5 SOL、10% 价差下限、金库起提 5 SOL，钱只能按市价买成母币并销毁、转不走；改成单签执行是为了让「什么时候买」对外不可预测。<span className="font-semibold">其余 permissionless</span>：<span className="font-mono text-xs">create_child_token</span>、<span className="font-mono text-xs">claim_curve_fees</span>、<span className="font-mono text-xs">split_mother_fees</span>、<span className="font-mono text-xs">split_child_fees</span>、<span className="font-mono text-xs">harvest_dev_vesting</span>、<span className="font-mono text-xs">claim_pool_fee</span>、<span className="font-mono text-xs">claim_dividend</span>、<span className="font-mono text-xs">bind_pool</span>、<span className="font-mono text-xs">sweep_ops_vault</span>（归集运营金库任何人都能触发，但收款地址只能是 <span className="font-mono text-xs">config.ops_owner</span>，除 admin 的 <span className="font-mono text-xs">set_ops_owner</span> 外没有第二条去向）。这些动作的收款地址、池地址、曲线地址全部由 <span className="font-mono text-xs">config</span> 与 <span className="font-mono text-xs">seeds</span> 钉死，调用者只能执行、不能改去向；分红的 5% 预留释放地址 <span className="font-mono text-xs">dev_beneficiary</span> 写死在 config、没有任何 setter。
+        其余指令按「谁必须签名」分三类。<span className="font-semibold">（1）admin 签名</span>：<span className="font-mono text-xs">initialize_config</span>、<span className="font-mono text-xs">create_mother_mint</span>、<span className="font-mono text-xs">allow_curve</span> / <span className="font-mono text-xs">allow_damm</span> / <span className="font-mono text-xs">allow_exit</span>。<span className="font-semibold">（2）分红签名权</span>（<span className="font-mono text-xs">config.dividend_authority</span>，主网为 Squads 运营/分红多签，不是冷钱包）：<span className="font-mono text-xs">create_dividend_round</span>、<span className="font-mono text-xs">close_round</span>。<span className="font-semibold">（3）ops 授权指令</span>（<span className="font-mono text-xs">config.ops</span>，keeper 热钥）：<span className="font-mono text-xs">burn_buyback</span>、<span className="font-mono text-xs">add_liquidity_vault</span>、<span className="font-mono text-xs">bind_pool</span>（首次绑池必须由 config.ops 签名，不是 permissionless） —— 单笔上限 5 SOL、10% 价差下限、金库起提 5 SOL，钱只能按市价买成母币并销毁、转不走；改成单签执行是为了让「什么时候买」对外不可预测。<span className="font-semibold">其余 permissionless</span>：<span className="font-mono text-xs">create_child_token</span>、<span className="font-mono text-xs">claim_curve_fees</span>、<span className="font-mono text-xs">split_mother_fees</span>、<span className="font-mono text-xs">split_child_fees</span>、<span className="font-mono text-xs">harvest_dev_vesting</span>、<span className="font-mono text-xs">claim_pool_fee</span>、<span className="font-mono text-xs">claim_dividend</span>、<span className="font-mono text-xs">sweep_ops_vault</span>（归集运营金库任何人都能触发，但收款地址只能是 <span className="font-mono text-xs">config.ops_owner</span>，除 admin 的 <span className="font-mono text-xs">set_ops_owner</span> 外没有第二条去向）。这些动作的收款地址、池地址、曲线地址全部由 <span className="font-mono text-xs">config</span> 与 <span className="font-mono text-xs">seeds</span> 钉死，调用者只能执行、不能改去向；分红的 5% 预留释放地址 <span className="font-mono text-xs">dev_beneficiary</span> 写死在 config、没有任何 setter。
       </p>
 
       <h2 className="mt-12 text-xl font-bold text-black">三、Devnet 链上只读回归：全部通过</h2>
@@ -211,17 +216,26 @@ function ZhBody() {
           <span className="font-mono"> program_id </span>核对；不一致就停止签名。
         </p>
         <div className="space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
+          <div className="font-semibold text-black">
+            当前主网清单：<a className="break-all font-mono underline" href="/anchor-manifest.json" target="_blank" rel="noopener noreferrer">https://fairbackers.com/anchor-manifest.json</a>
+            <span className="font-normal">（network=mainnet、prelaunch、paused=true，计划母币 mint 65Gfc7s…fair，metadata v3 的 anchor_manifest 指向此入口）</span>
+          </div>
           <div>
-            世界清单 anchor-manifest.json（六号世界）：
+            当前正式 metadata v3（主网九要素）：<a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/diFz5oxyL6oqoM5fAPyX_GPjmOCUdrhk76OHDOieC-g" target="_blank" rel="noopener noreferrer">https://arweave.net/diFz5oxyL6oqoM5fAPyX_GPjmOCUdrhk76OHDOieC-g</a>
+            <span className="font-mono">（sha256 33c788ad…4c58b）</span>
+          </div>
+          <div className="text-black/50">以下为 Devnet 六号世界历史验证证据，不是主网当前状态：</div>
+          <div>
+            世界清单 anchor-manifest.json（六号世界历史）：
             <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/gDTaMV2EBDcWSofFHEPaxwGzkzFO9H4fFFlFb1jLpyU" target="_blank" rel="noopener noreferrer">
               https://arweave.net/gDTaMV2EBDcWSofFHEPaxwGzkzFO9H4fFFlFb1jLpyU
             </a>
           </div>
           <div>sha256：<span className="break-all font-mono">24c4a30dcc661edbcdb1be6d4bce85fe87f9956facda857d18cb14f7e3762137</span>（5,473 B，2026-12-12 落块 2061017）</div>
-          <div>锚内记：program_id <span className="font-mono">fairMPLfy…</span>、ProgramData 739,325 B / 程序体 739,280 B、可执行哈希 <span className="font-mono">3beb2c52…</span>、公开源提交 <span className="font-mono">6e8947f</span>、verify PDA <span className="font-mono">3i41Hjg9…</span>（镜像 4.4.1，--arch v3）</div>
-          <div>本站同内容副本：<span className="font-mono">/anchor-manifest.json</span>（与 Arweave 上字节一致，可对 sha256）</div>
+          <div>历史锚内记：program_id <span className="font-mono">fairMPLfy…</span>、ProgramData 739,325 B / 程序体 739,280 B、可执行哈希 <span className="font-mono">3beb2c52…</span>、公开源提交 <span className="font-mono">6e8947f</span>、verify PDA <span className="font-mono">3i41Hjg9…</span>（镜像 4.4.1，--arch v3）</div>
+          <div>说明：本站 <span className="font-mono">/anchor-manifest.json</span> 现已切换为主网 prelaunch 清单，不再与上述 Devnet 历史 Arweave 字节一致。</div>
           <div>
-            母币 metadata fair.json（名称 / 符号 / logo，updateAuthority = null）：
+            Devnet 历史母币 metadata fair.json（名称 / 符号 / logo，updateAuthority = null）：
             <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/8kKv5HDEn774EQQyUmsf1FY_O-AHE-RpSh9XwRfMT2o" target="_blank" rel="noopener noreferrer">
               https://arweave.net/8kKv5HDEn774EQQyUmsf1FY_O-AHE-RpSh9XwRfMT2o
             </a>
@@ -271,6 +285,11 @@ function EnBody() {
         <span className="font-semibold">Status:</span> this page reports an <strong>internal review plus a Devnet on-chain regression</strong>. It is <strong>not</strong> a third-party audit report. No external audit (OtterSec / Neodyme / Halborn grade) has been commissioned; this page will be updated when one is signed and published. Do not treat this page as an endorsement.
       </div>
 
+      <div className="mt-4 rounded-xl border border-purple-200 bg-purple-50 p-4 text-xs leading-6 text-purple-950">
+        <span className="font-semibold">Current mainnet status (updated 2026-12-20):</span>
+        The FAIR program is deployed on Solana mainnet at Program ID <span className="font-mono">fairMPLfy3SzF2zXoM326YFg4K4dku3b79Nq44JJd7f</span>; <span className="font-semibold">paused = true</span> and the mother token has not been officially launched yet. Mainnet upgrade authority (also config.admin) is cold wallet 1 <span className="font-mono break-all">9G94KPpvS297Fk9DgH8oi1aif2hbBkdEqutWiV6HnoCb</span>. Whitelist registration and enable/disable (allow_* / set_*_active) are admin permissions; config.dividend_authority and config.ops_owner are the Squads v4 operations/dividend multisig; config.ops is the keeper hot key and is limited to bind_pool / burn_buyback / add_liquidity_vault. The DBC and CP-AMM programs remain upgradeable by external authority <span className="font-mono break-all">JADaUV8kvDpDbJr55wxXJHVaBS3VCj8thZZHjfeuCVLd</span>. The executable remains <span className="font-mono">55f4ac5f…c284</span> (739,280 B); the latest mainnet executable write was at slot 482,686,853. Sections 1, 3, 4 and 7 below retain Devnet historical verification evidence and <span className="font-semibold">must not be read as current mainnet state</span>; the live mainnet manifest is <a className="font-mono underline" href="/anchor-manifest.json">/anchor-manifest.json</a>.
+      </div>
+
       <div className="mt-4 rounded-xl border border-red-200 bg-red-50 p-4 text-xs leading-6 text-red-900">
         <span className="font-semibold">Deprecated pool / old mint notice (2026-12-18):</span>
         the accidentally created mainnet pool <span className="font-mono break-all">4a6PFxN7e1xd9rSraKdPy7UxYHuXgLU7addcxCwLfcSK</span> and old mint <span className="font-mono break-all">6rJ2yXLVbuyhNQrJBdCYgQEXw7tcyojqiqYYfKMnPGAs</span> are not part of the official FAIR launch. They are isolated from the site and keeper and permanently deprecated; do not buy, provide liquidity, or interact. The old pool cannot be closed on-chain, so any entry still showing it is unofficial.
@@ -297,11 +316,11 @@ function EnBody() {
         <span className="font-semibold">Two mutable surfaces, both admin-signed:</span>
       </p>
       <ul className="mt-3 space-y-2 text-sm leading-7 text-black/70">
-        <li>• <span className="font-semibold">Six setters, no parameters</span>: <span className="font-mono text-xs">set_ops_owner</span> / <span className="font-mono text-xs">set_dividend_authority</span> / <span className="font-mono text-xs">set_ops</span> (rotating the three receiving addresses), <span className="font-mono text-xs">set_paused</span> (global pause), <span className="font-mono text-xs">set_curve_active</span> / <span className="font-mono text-xs">set_damm_active</span> (whitelist registration and enable/disable). <span className="font-semibold">None of them can change a ratio, an amount, a threshold or a vault destination.</span></li>
+        <li>• <span className="font-semibold">Admin-only setters (no economic parameters)</span>: <span className="font-mono text-xs">set_ops_owner</span> / <span className="font-mono text-xs">set_dividend_authority</span> / <span className="font-mono text-xs">set_ops</span> (rotating the three receiving addresses), <span className="font-mono text-xs">set_paused</span> (global pause), <span className="font-mono text-xs">set_curve_active</span> / <span className="font-mono text-xs">set_damm_active</span> / <span className="font-mono text-xs">set_exit_active</span> (whitelist enable/disable). <span className="font-semibold">None of them can change a ratio, an amount, a threshold or a vault destination.</span></li>
         <li>• <span className="font-semibold">Two-step admin transfer</span>: <span className="font-mono text-xs">propose_admin</span> + <span className="font-mono text-xs">accept_admin</span> — no unilateral handover.</li>
       </ul>
       <p className="mt-3 text-sm leading-7 text-black/70">
-        The rest of the instruction surface works for the protocol and splits into three signer classes. <span className="font-semibold">(1) admin-signed</span>: <span className="font-mono text-xs">initialize_config</span>, <span className="font-mono text-xs">create_mother_mint</span>, <span className="font-mono text-xs">allow_curve</span> / <span className="font-mono text-xs">allow_damm</span>. <span className="font-semibold">(2) dividend authority</span> (<span className="font-mono text-xs">config.dividend_authority</span>, cold wallet): <span className="font-mono text-xs">create_dividend_round</span>, <span className="font-mono text-xs">close_round</span>. <span className="font-semibold">(3) buyback and top-up operator</span> (<span className="font-mono text-xs">config.ops</span>, keeper hot key): <span className="font-mono text-xs">burn_buyback</span>, <span className="font-mono text-xs">add_liquidity_vault</span> — 5 SOL per call cap, 10% price floor, 5 SOL vault minimum; the money can only buy the mother coin at market and burn it, never be redirected, and single-signer execution keeps the timing unpredictable. Permissionless: <span className="font-mono text-xs">create_child_token</span>, <span className="font-mono text-xs">claim_curve_fees</span>, <span className="font-mono text-xs">split_mother_fees</span>, <span className="font-mono text-xs">split_child_fees</span>, <span className="font-mono text-xs">harvest_dev_vesting</span>, <span className="font-mono text-xs">claim_pool_fee</span>, <span className="font-mono text-xs">claim_dividend</span>, <span className="font-mono text-xs">bind_pool</span>, <span className="font-mono text-xs">sweep_ops_vault</span> (anyone may sweep the operations vault, but the only recipient is <span className="font-mono text-xs">config.ops_owner</span>; the sole way to change it is the admin-signed <span className="font-mono text-xs">set_ops_owner</span>). Every destination, pool and curve address is pinned by <span className="font-mono text-xs">config</span> and <span className="font-mono text-xs">seeds</span>: a caller can execute but never redirect. The 5% reserve recipient <span className="font-mono text-xs">dev_beneficiary</span> is written into config with no setter.
+        The rest of the instruction surface works for the protocol and splits into three signer classes. <span className="font-semibold">(1) admin-signed</span>: <span className="font-mono text-xs">initialize_config</span>, <span className="font-mono text-xs">create_mother_mint</span>, <span className="font-mono text-xs">allow_curve</span> / <span className="font-mono text-xs">allow_damm</span> / <span className="font-mono text-xs">allow_exit</span>. <span className="font-semibold">(2) dividend authority</span> (<span className="font-mono text-xs">config.dividend_authority</span>; on mainnet this is the Squads operations/dividend multisig, not a cold wallet): <span className="font-mono text-xs">create_dividend_round</span>, <span className="font-mono text-xs">close_round</span>. <span className="font-semibold">(3) ops-authorized instructions</span> (<span className="font-mono text-xs">config.ops</span>, keeper hot key): <span className="font-mono text-xs">burn_buyback</span>, <span className="font-mono text-xs">add_liquidity_vault</span>, <span className="font-mono text-xs">bind_pool</span> (first pool binding requires the config.ops signature and is not permissionless) — 5 SOL per call cap, 10% price floor, 5 SOL vault minimum; the money can only buy the mother coin at market and burn it, never be redirected, and single-signer execution keeps the timing unpredictable. Permissionless: <span className="font-mono text-xs">create_child_token</span>, <span className="font-mono text-xs">claim_curve_fees</span>, <span className="font-mono text-xs">split_mother_fees</span>, <span className="font-mono text-xs">split_child_fees</span>, <span className="font-mono text-xs">harvest_dev_vesting</span>, <span className="font-mono text-xs">claim_pool_fee</span>, <span className="font-mono text-xs">claim_dividend</span>, <span className="font-mono text-xs">sweep_ops_vault</span> (anyone may sweep the operations vault, but the only recipient is <span className="font-mono text-xs">config.ops_owner</span>; the sole way to change it is the admin-signed <span className="font-mono text-xs">set_ops_owner</span>). Every destination, pool and curve address is pinned by <span className="font-mono text-xs">config</span> and <span className="font-mono text-xs">seeds</span>: a caller can execute but never redirect. The 5% reserve recipient <span className="font-mono text-xs">dev_beneficiary</span> is written into config with no setter.
       </p>
 
       <h2 className="mt-12 text-xl font-bold text-black">3. Devnet read-only regression: all passing</h2>
@@ -353,7 +372,7 @@ function EnBody() {
       <div className="mt-4 space-y-3 text-sm leading-7 text-black/70">
         <p><span className="font-semibold text-black">1. No third-party audit.</span> An internal review cannot replace an external one; commission one before mainnet if budget allows, otherwise keep saying so.</p>
         <p><span className="font-semibold text-black">2. The upgrade authority is retained — the single biggest trust assumption in this version.</span> Until it is revoked, the deploy key can replace the program’s bytes, so “immutable economics” rests on a promise not to upgrade rather than on an on-chain constraint. How to check: look at the ProgramData upgrade authority (address above). Treat it as replaceable until you see a multisig or none.</p>
-        <p><span className="font-semibold text-black">3. Admin is still a single key.</span> The six setters, dividend round creation, whitelisting and the mother mint all sit behind that one key. Mainnet plans a 2-of-3 multisig (Squads v4); until then both devnet and mainnet are single-signer.</p>
+        <p><span className="font-semibold text-black">3. Admin is still a single key.</span> The admin-only setters, dividend round creation, whitelisting and the mother mint all sit behind that one key. Mainnet plans a 2-of-3 multisig (Squads v4); until then both devnet and mainnet are single-signer.</p>
         <p><span className="font-semibold text-black">4. The 5% recipient is hardcoded.</span> <span className="font-mono text-xs">dev_beneficiary</span> is written at initialize_config with no setter; get it wrong and that 5% is lost.</p>
         <p><span className="font-semibold text-black">5. Dividends are claim-based.</span> Bucket splits can be triggered by anyone; buyback-and-burn and liquidity top-ups can only be signed by config.ops; dividends need the holder to submit a Merkle proof, and claiming may not be worth the rent for small holders — a deliberate trade-off.</p>
         <p><span className="font-semibold text-black">6. Thin liquidity early and cross-transaction MEV.</span> Migration and pool creation settle inside one curve transaction, so there is no in-transaction sandwich; cross-transaction front-running cannot be removed.</p>
@@ -375,17 +394,26 @@ function EnBody() {
           <span className="font-mono"> program_id </span> in the anchor; stop if they differ.
         </p>
         <div className="space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
+          <div className="font-semibold text-black">
+            Current mainnet manifest: <a className="break-all font-mono underline" href="/anchor-manifest.json" target="_blank" rel="noopener noreferrer">https://fairbackers.com/anchor-manifest.json</a>
+            <span className="font-normal"> (network=mainnet, prelaunch, paused=true, planned mother mint 65Gfc7s…fair; the metadata v3 anchor_manifest URL points here)</span>
+          </div>
           <div>
-            World manifest anchor-manifest.json (world-6):
+            Current official metadata v3 (mainnet, nine required elements): <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/diFz5oxyL6oqoM5fAPyX_GPjmOCUdrhk76OHDOieC-g" target="_blank" rel="noopener noreferrer">https://arweave.net/diFz5oxyL6oqoM5fAPyX_GPjmOCUdrhk76OHDOieC-g</a>
+            <span className="font-mono"> (sha256 33c788ad…4c58b)</span>
+          </div>
+          <div className="text-black/50">The following is Devnet world-6 historical verification evidence, not current mainnet state:</div>
+          <div>
+            World manifest anchor-manifest.json (world-6 history):
             <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/gDTaMV2EBDcWSofFHEPaxwGzkzFO9H4fFFlFb1jLpyU" target="_blank" rel="noopener noreferrer">
               https://arweave.net/gDTaMV2EBDcWSofFHEPaxwGzkzFO9H4fFFlFb1jLpyU
             </a>
           </div>
           <div>sha256: <span className="break-all font-mono">24c4a30dcc661edbcdb1be6d4bce85fe87f9956facda857d18cb14f7e3762137</span> (5,473 B, mined in block 2061017 on 2026-12-12)</div>
-          <div>It records program_id <span className="font-mono">fairMPLfy…</span>, ProgramData 739,325 B / program 739,280 B, executable hash <span className="font-mono">3beb2c52…</span>, public source commit <span className="font-mono">6e8947f</span> and verify PDA <span className="font-mono">3i41Hjg9…</span> (image 4.4.1, --arch v3).</div>
-          <div>Same bytes are served here: <span className="font-mono">/anchor-manifest.json</span> (compare its sha256 with the anchor).</div>
+          <div>Historical anchor records: program_id <span className="font-mono">fairMPLfy…</span>, ProgramData 739,325 B / program 739,280 B, executable hash <span className="font-mono">3beb2c52…</span>, public source commit <span className="font-mono">6e8947f</span> and verify PDA <span className="font-mono">3i41Hjg9…</span> (image 4.4.1, --arch v3).</div>
+          <div>Note: this site&apos;s <span className="font-mono">/anchor-manifest.json</span> has been switched to the mainnet prelaunch manifest and no longer matches the Devnet historical Arweave bytes above.</div>
           <div>
-            Mother metadata fair.json (name / symbol / logo, updateAuthority = null):
+            Devnet historical mother metadata fair.json (name / symbol / logo, updateAuthority = null):
             <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/8kKv5HDEn774EQQyUmsf1FY_O-AHE-RpSh9XwRfMT2o" target="_blank" rel="noopener noreferrer">
               https://arweave.net/8kKv5HDEn774EQQyUmsf1FY_O-AHE-RpSh9XwRfMT2o
             </a>

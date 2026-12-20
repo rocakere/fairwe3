@@ -8,6 +8,7 @@ import {
   mintPoolSize,
   reserveMint,
 } from "@/lib/mint-pool";
+import { publicIssuanceBlocked } from "@/lib/issuance-gate";
 
 
 function ipOf(req: Request): string {
@@ -15,6 +16,8 @@ function ipOf(req: Request): string {
 }
 
 export async function GET(req: Request) {
+  const gate = publicIssuanceBlocked();
+  if (gate) return gate;
   try {
     const wallet = new URL(req.url).searchParams.get("wallet") ?? "";
     new PublicKey(wallet);
@@ -40,6 +43,8 @@ export async function POST(req: Request) {
       await finishMintLease(body.leaseId, body.action);
       return NextResponse.json({ ok: true });
     }
+    const gate = publicIssuanceBlocked();
+    if (gate) return gate;
     if (!body.wallet || !body.nonce || !body.signature) {
       return NextResponse.json({ error: "签名租约参数不完整" }, { status: 400 });
     }

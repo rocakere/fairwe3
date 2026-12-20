@@ -4,6 +4,7 @@ import path from 'path';
 import crypto from 'crypto';
 import { put } from '@vercel/blob';
 import { Redis } from '@upstash/redis';
+import { publicIssuanceBlocked } from '@/lib/issuance-gate';
 
 
 const EXT: Record<string, string> = {
@@ -123,6 +124,8 @@ async function store(bytes: Buffer, key: string, contentType: string, origin: st
  * 不能指向临时文件或只读文件系统。
  */
 export async function POST(req: Request) {
+  const gate = publicIssuanceBlocked();
+  if (gate) return gate;
   const ip =
     (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() ||
     req.headers.get('x-real-ip') ||

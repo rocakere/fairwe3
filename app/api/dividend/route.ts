@@ -100,7 +100,7 @@ export async function GET(req: NextRequest) {
       : [];
     const claims: Array<{ round: number; amount: number; proof: string[]; root: string; claimed: boolean }> = [];
     const claimRecords: PublicKey[] = [];
-    candidates.forEach(({ meta, entry, roundLe, roundPda }, index) => {
+    candidates.forEach(({ meta, entry, roundLe }, index) => {
       const onchain = roundAccounts[index];
       if (!onchain || !onchain.owner.equals(programId) || onchain.data.length < DIVIDEND_ROUND_OFF.bump + 1) return;
       const onchainRoot = Buffer.from(

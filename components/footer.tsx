@@ -187,7 +187,7 @@ export default function Footer() {
             </a>
             <span aria-hidden className="hidden text-white/20 md:inline">·</span>
             <a
-              href={`https://solscan.io/account/${PROGRAM_ID}?cluster=devnet`}
+              href={`https://solscan.io/account/${PROGRAM_ID}`}
               target="_blank"
               rel="noopener noreferrer"
               title={`Solscan · ${PROGRAM_ID}`}
