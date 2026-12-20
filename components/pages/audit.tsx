@@ -221,12 +221,12 @@ function ZhBody() {
             <span className="font-normal">（network=mainnet、prelaunch、paused=true，计划母币 mint 65Gfc7s…fair，metadata v3 的 anchor_manifest 指向此入口）</span>
           </div>
           <div>
-            主网清单 Arweave L1 永久锚：<a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/IEC-9hfFwP431M3I0Qb4_8uHJ_mqDLEIiNnD-oTjV54" target="_blank" rel="noopener noreferrer">https://arweave.net/IEC-9hfFwP431M3I0Qb4_8uHJ_mqDLEIiNnD-oTjV54</a>
-            <span className="font-mono">（sha256 3e75454cddaeb663bbf804df73c9f2cca050c05ad5d73c93d1ef47a9015cb979，6,332 B，2026-12-20 L1 已落块且哈希一致）</span>
+            主网清单 Arweave L1 永久锚：<a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/_F0yn4aGbmrudqyNq-CTbQ0hq_1exBGBJvguQgU-yrk" target="_blank" rel="noopener noreferrer">https://arweave.net/_F0yn4aGbmrudqyNq-CTbQ0hq_1exBGBJvguQgU-yrk</a>
+            <span className="font-mono">（sha256 dd9c186770169d95cc3d21cd0d77c8cca10c13d0cb58faee7cf29bd3c819d02c，6,401 B，2026-12-20 L1 已落块且哈希一致）</span>
           </div>
           <div>
-            当前正式 metadata v3（主网九要素）：<a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/diFz5oxyL6oqoM5fAPyX_GPjmOCUdrhk76OHDOieC-g" target="_blank" rel="noopener noreferrer">https://arweave.net/diFz5oxyL6oqoM5fAPyX_GPjmOCUdrhk76OHDOieC-g</a>
-            <span className="font-mono">（sha256 33c788ad…4c58b）</span>
+            当前正式 metadata v3（主网九要素）：<a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/yKGPJ-XTcwTUyTAQLPDmr_y0PcIRK3Yir8PZ_o-6IfA" target="_blank" rel="noopener noreferrer">https://arweave.net/yKGPJ-XTcwTUyTAQLPDmr_y0PcIRK3Yir8PZ_o-6IfA</a>
+            <span className="font-mono">（sha256 76377f78…deadb3e，GitHub → github.com/rocakere/fairbackers）</span>
           </div>
           <div className="text-black/50">以下为 Devnet 六号世界历史验证证据，不是主网当前状态：</div>
           <div>
@@ -403,12 +403,12 @@ function EnBody() {
             <span className="font-normal"> (network=mainnet, prelaunch, paused=true, planned mother mint 65Gfc7s…fair; the metadata v3 anchor_manifest URL points here)</span>
           </div>
           <div>
-            Mainnet manifest Arweave L1 permanent anchor: <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/IEC-9hfFwP431M3I0Qb4_8uHJ_mqDLEIiNnD-oTjV54" target="_blank" rel="noopener noreferrer">https://arweave.net/IEC-9hfFwP431M3I0Qb4_8uHJ_mqDLEIiNnD-oTjV54</a>
-            <span className="font-mono"> (sha256 3e75454cddaeb663bbf804df73c9f2cca050c05ad5d73c93d1ef47a9015cb979, 6,332 B, mined on L1 with matching sha256 on 2026-12-20)</span>
+            Mainnet manifest Arweave L1 permanent anchor: <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/_F0yn4aGbmrudqyNq-CTbQ0hq_1exBGBJvguQgU-yrk" target="_blank" rel="noopener noreferrer">https://arweave.net/_F0yn4aGbmrudqyNq-CTbQ0hq_1exBGBJvguQgU-yrk</a>
+            <span className="font-mono"> (sha256 dd9c186770169d95cc3d21cd0d77c8cca10c13d0cb58faee7cf29bd3c819d02c, 6,401 B, mined on L1 with matching sha256 on 2026-12-20)</span>
           </div>
           <div>
-            Current official metadata v3 (mainnet, nine required elements): <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/diFz5oxyL6oqoM5fAPyX_GPjmOCUdrhk76OHDOieC-g" target="_blank" rel="noopener noreferrer">https://arweave.net/diFz5oxyL6oqoM5fAPyX_GPjmOCUdrhk76OHDOieC-g</a>
-            <span className="font-mono"> (sha256 33c788ad…4c58b)</span>
+            Current official metadata v3 (mainnet, nine required elements): <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/yKGPJ-XTcwTUyTAQLPDmr_y0PcIRK3Yir8PZ_o-6IfA" target="_blank" rel="noopener noreferrer">https://arweave.net/yKGPJ-XTcwTUyTAQLPDmr_y0PcIRK3Yir8PZ_o-6IfA</a>
+            <span className="font-mono"> (sha256 76377f78…deadb3e, GitHub → github.com/rocakere/fairbackers)</span>
           </div>
           <div className="text-black/50">The following is Devnet world-6 historical verification evidence, not current mainnet state:</div>
           <div>
