@@ -39,9 +39,10 @@ if (args.includes('--expect-sha')) {
   if (exp && localSha !== exp) fail(`本地 manifest sha256 ${localSha} ≠ expect ${exp}`);
 }
 
-async function fetchBytes(url, label) {
+async function fetchBytes(url, label, bust = true) {
   const sep = url.includes('?') ? '&' : '?';
-  const res = await fetch(`${url}${sep}verify_ts=${Date.now()}`, {
+  const target = bust ? `${url}${sep}verify_ts=${Date.now()}` : url;
+  const res = await fetch(target, {
     headers: { 'cache-control': 'no-cache', pragma: 'no-cache' },
   });
   if (!res.ok) throw new Error(`${label} HTTP ${res.status} ${url}`);
@@ -61,7 +62,7 @@ if (!localOnly) {
   } catch (e) { fail(`生产 URL 校验失败：${e.message}`); }
   if (arweaveUrl) {
     try {
-      const ar = await fetchBytes(arweaveUrl, 'arweave');
+      const ar = await fetchBytes(arweaveUrl, 'arweave', false);
       if (ar.sha !== localSha) fail(`Arweave sha256 ${ar.sha} ≠ 本地 LF ${localSha}`);
       if (ar.buf.length !== local.length) fail(`Arweave 字节数 ${ar.buf.length} ≠ 本地 ${local.length}`);
       if (ar.buf.includes(0x0d)) fail('Arweave manifest 含 CR/CRLF');
