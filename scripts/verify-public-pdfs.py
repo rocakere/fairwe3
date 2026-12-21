@@ -7,12 +7,14 @@ BANNED = [
     '127.0.0.1', 'localhost', 'RPC unreachable', 'RPC 暂不可达', 'RPC 500', 'RPC 403',
     'missing env', '主网实际写入 slot 482,686,853',
     'latest mainnet executable write was at slot 482,686,853', 'upgrade_tx fKHaT7',
+    'hpIm66jvWThwUkOX6a01JryWVoVibNvVW4PDNMKe2o4',
+    '42815b1dfcc37813d1b982bfe70af89c449994100b472753862a0850fa41f513',
     'cUamVQt74qrCFee7dkTKYsl-LN5PKdCSUmQcUnkFqg8',
     '5491d31ad787a5b72f4b1afeec3c42cd9a749a8ce80620bff6ade751169f88e8',
 ]
 AUDIT_REQUIRED = [
-    'hpIm66jvWThwUkOX6a01JryWVoVibNvVW4PDNMKe2o4',
-    '42815b1dfcc37813d1b982bfe70af89c449994100b472753862a0850fa41f513',
+    'FOe1Wy4hbJwWHMc2AS7vBOAPbDOQ-aTSq_86nISggUA',
+    '9eb5e16681fde405e3d748dc3774d07edb57fa5c55c36ee7983cb2f76ad652a7',
     '482,633,638', '482,677,425',
     'Fs9heSEr49F2LBB3AenptQc2aZguucsxzrteVmAzhyLi',
     'QZbJJkCKxK3esfVmkuSfctMNimkBvhSJ7tDUcLjqewUTwxn4q8s4afvwLwVJDnNNyc1fcMuX5pE6BzqR6jkPke2',

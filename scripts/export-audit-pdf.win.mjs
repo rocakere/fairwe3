@@ -25,9 +25,10 @@ async function printIt(url, out) {
   });
   const text = await page.evaluate(() => document.body.innerText);
   console.log(out, 'chars:', text.length,
-    '| mainnet20261220:', text.includes('2026-12-20'),
-    '| L1Anchor:', text.includes('hpIm66jvWThwUkOX6a01JryWVoVibNvVW4PDNMKe2o4'),
-    '| manifestHash:', text.includes('42815b1dfcc37813d1b982bfe70af89c449994100b472753862a0850fa41f513'),
+    '| mainnet20261221:', text.includes('2026-12-21'),
+    '| L1Anchor:', text.includes('FOe1Wy4hbJwWHMc2AS7vBOAPbDOQ-aTSq_86nISggUA'),
+    '| manifestHash:', text.includes('9eb5e16681fde405e3d748dc3774d07edb57fa5c55c36ee7983cb2f76ad652a7'),
+    '| manifestBytesLF:', text.includes('7,303 B'),
     '| metadataURI:', text.includes('yKGPJ-XTcwTUyTAQLPDmr_y0PcIRK3Yir8PZ_o-6IfA'),
     '| metadataHashPrefix:', text.includes('76377f78…deadb3e'),
     '| githubContract:', text.includes('github.com/rocakere/fairbackers'));

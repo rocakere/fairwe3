@@ -7,7 +7,10 @@
     "build": "next build",
     "start": "next start",
     "lint": "eslint",
-    "test:security": "npx --yes tsx scripts/security-self-test.mts"
+    "test:security": "npx --yes tsx scripts/security-self-test.mts",
+    "verify:manifest": "node scripts/verify-manifest-hash.mjs",
+    "verify:manifest:local": "node scripts/verify-manifest-hash.mjs --local-only",
+    "verify:pdfs": "python scripts/verify-public-pdfs.py"
   },
   "dependencies": {
     "@meteora-ag/cp-amm-sdk": "^1.5.1",

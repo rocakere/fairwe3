@@ -221,8 +221,8 @@ function ZhBody() {
             <span className="font-normal">（network=mainnet、prelaunch、paused=true，计划母币 mint 65Gfc7s…fair，metadata v3 的 anchor_manifest 指向此入口）</span>
           </div>
           <div>
-            主网清单 Arweave L1 永久锚：<a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/hpIm66jvWThwUkOX6a01JryWVoVibNvVW4PDNMKe2o4" target="_blank" rel="noopener noreferrer">https://arweave.net/hpIm66jvWThwUkOX6a01JryWVoVibNvVW4PDNMKe2o4</a>
-            <span className="font-mono">（sha256 42815b1dfcc37813d1b982bfe70af89c449994100b472753862a0850fa41f513，7,370 B，2026-12-20 L1 已落块且哈希一致）</span>
+            主网清单 Arweave L1 永久锚：<a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/FOe1Wy4hbJwWHMc2AS7vBOAPbDOQ-aTSq_86nISggUA" target="_blank" rel="noopener noreferrer">https://arweave.net/FOe1Wy4hbJwWHMc2AS7vBOAPbDOQ-aTSq_86nISggUA</a>
+            <span className="font-mono">（sha256 9eb5e16681fde405e3d748dc3774d07edb57fa5c55c36ee7983cb2f76ad652a7，7,303 B 规范 LF，2026-12-21 L1 已落块且哈希一致）</span>
           </div>
           <div>
             当前正式 metadata v3（主网九要素）：<a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/yKGPJ-XTcwTUyTAQLPDmr_y0PcIRK3Yir8PZ_o-6IfA" target="_blank" rel="noopener noreferrer">https://arweave.net/yKGPJ-XTcwTUyTAQLPDmr_y0PcIRK3Yir8PZ_o-6IfA</a>
@@ -403,8 +403,8 @@ function EnBody() {
             <span className="font-normal"> (network=mainnet, prelaunch, paused=true, planned mother mint 65Gfc7s…fair; the metadata v3 anchor_manifest URL points here)</span>
           </div>
           <div>
-            Mainnet manifest Arweave L1 permanent anchor: <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/hpIm66jvWThwUkOX6a01JryWVoVibNvVW4PDNMKe2o4" target="_blank" rel="noopener noreferrer">https://arweave.net/hpIm66jvWThwUkOX6a01JryWVoVibNvVW4PDNMKe2o4</a>
-            <span className="font-mono"> (sha256 42815b1dfcc37813d1b982bfe70af89c449994100b472753862a0850fa41f513, 7,370 B, mined on L1 with matching sha256 on 2026-12-20)</span>
+            Mainnet manifest Arweave L1 permanent anchor: <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/FOe1Wy4hbJwWHMc2AS7vBOAPbDOQ-aTSq_86nISggUA" target="_blank" rel="noopener noreferrer">https://arweave.net/FOe1Wy4hbJwWHMc2AS7vBOAPbDOQ-aTSq_86nISggUA</a>
+            <span className="font-mono"> (sha256 9eb5e16681fde405e3d748dc3774d07edb57fa5c55c36ee7983cb2f76ad652a7, 7,303 B canonical LF, mined on L1 with matching sha256 on 2026-12-21)</span>
           </div>
           <div>
             Current official metadata v3 (mainnet, nine required elements): <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/yKGPJ-XTcwTUyTAQLPDmr_y0PcIRK3Yir8PZ_o-6IfA" target="_blank" rel="noopener noreferrer">https://arweave.net/yKGPJ-XTcwTUyTAQLPDmr_y0PcIRK3Yir8PZ_o-6IfA</a>

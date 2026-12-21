@@ -71,6 +71,7 @@ const manifest = {
   usage: 'Before signing, compare the program ID shown in your wallet popup with program_id in this manifest. This file describes the world-5 devnet program (deployed slot 530381576). Reproducibility chain: lib.rs sha256 65d0f77c… is byte-identical in the public repo (79b4ba6) and the private repo (03285bc); solana-verify build under container solana-verifiable-build:4.2.0 produced build_sha256 43ff42ec… twice independently, and the on-chain executable hash equals executable_hash d548f4c8… (check with `solana-verify get-program-hash -u devnet 481b8pBnm5wf3Zsku11LFW7SeSw5dnigE5oFYjMv69PY`). verify_pda holds the on-chain verification record whose git url, commit 79b4ba6, --library-name flp_treasury and --arch v3 all match; verify_tx is the transaction that uploaded it. The public remote build worker only serves mainnet, so on devnet the build reproduction is proven by the two independent Docker builds above rather than by a worker signature. upgrade_tx records that no upgrade exists: world-5 is an initial deploy, not an upgrade. This document is anchored on Arweave and cannot be altered; if the website or DNS is ever compromised, this anchor remains the source of truth.',
 };
 const bytes = Buffer.from(JSON.stringify(manifest, null, 2) + '\n', 'utf8');
+if (bytes.includes(0x0d)) throw new Error('manifest bytes contain CR; canonical manifest must be LF only');
 const sha = crypto.createHash('sha256').update(bytes).digest('hex');
 
 const irys = new NodeIrys({
