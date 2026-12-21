@@ -1,6 +1,6 @@
 // 公开 PDF 导出前检查：错误横幅、内部地址与旧锚不得进入打印稿。
-export const NEW_ANCHOR = 'hpIm66jvWThwUkOX6a01JryWVoVibNvVW4PDNMKe2o4';
-export const NEW_SHA = '42815b1dfcc37813d1b982bfe70af89c449994100b472753862a0850fa41f513';
+export const NEW_ANCHOR = 'FOe1Wy4hbJwWHMc2AS7vBOAPbDOQ-aTSq_86nISggUA';
+export const NEW_SHA = '9eb5e16681fde405e3d748dc3774d07edb57fa5c55c36ee7983cb2f76ad652a7';
 export const BANNED_TEXT = [
   '127.0.0.1',
   'localhost',
@@ -10,6 +10,8 @@ export const BANNED_TEXT = [
   'RPC 403',
   'RPC 错误',
   'missing env',
+  'hpIm66jvWThwUkOX6a01JryWVoVibNvVW4PDNMKe2o4',
+  '42815b1dfcc37813d1b982bfe70af89c449994100b472753862a0850fa41f513',
   '主网实际写入 slot 482,686,853',
   'latest mainnet executable write was at slot 482,686,853',
   'upgrade_tx fKHaT7',
