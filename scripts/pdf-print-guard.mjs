@@ -1,6 +1,6 @@
 // 公开 PDF 导出前检查：错误横幅、内部地址与旧锚不得进入打印稿。
-export const NEW_ANCHOR = 'FOe1Wy4hbJwWHMc2AS7vBOAPbDOQ-aTSq_86nISggUA';
-export const NEW_SHA = '9eb5e16681fde405e3d748dc3774d07edb57fa5c55c36ee7983cb2f76ad652a7';
+export const NEW_ANCHOR = 'UuGbNMgUhCDny9JKRnhcdA9gLEEBFCHR12oFQvmq3i4';
+export const NEW_SHA = '5aaf48c8ee1dd053e0297befbe04267682b1723f0a63359519005975394a5320';
 export const BANNED_TEXT = [
   '127.0.0.1',
   'localhost',
@@ -32,7 +32,7 @@ export async function guardPrintPage(page, out, { audit = false } = {}) {
   if (badLinks.length) throw new Error(`${out} has visible links resolving to localhost: ${JSON.stringify(badLinks.slice(0, 5))}`);
 
   if (audit) {
-    const required = [NEW_ANCHOR, NEW_SHA, '482,633,638', '482,677,425', 'Fs9heSEr49F2LBB3AenptQc2aZguucsxzrteVmAzhyLi', 'QZbJJkCKxK3esfVmkuSfctMNimkBvhSJ7tDUcLjqewUTwxn4q8s4afvwLwVJDnNNyc1fcMuX5pE6BzqR6jkPke2', 'yKGPJ-XTcwTUyTAQLPDmr_y0PcIRK3Yir8PZ_o-6IfA', '76377f78…deadb3e'];
+    const required = [NEW_ANCHOR, NEW_SHA, '482,633,638', '482,677,425', 'Fs9heSEr49F2LBB3AenptQc2aZguucsxzrteVmAzhyLi', 'QZbJJkCKxK3esfVmkuSfctMNimkBvhSJ7tDUcLjqewUTwxn4q8s4afvwLwVJDnNNyc1fcMuX5pE6BzqR6jkPke2', '0eV5z4TUiM9l48VbCngHpp5dlFkdEMyuFhafkaYMEnA', 'e9fbce3a…2e479c'];
     const missing = required.filter((s) => !text.includes(s));
     if (missing.length) throw new Error(`${out} audit page missing required evidence strings: ${JSON.stringify(missing)}`);
     const manifestLinks = visibleLinks.filter((l) => l.abs === 'https://fairbackers.com/anchor-manifest.json');

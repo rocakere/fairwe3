@@ -1,0 +1,45 @@
+{
+  "schema": "fair-token-metadata/v1",
+  "version": 4,
+  "name": "Fairbackers",
+  "symbol": "FAIR",
+  "decimals": 6,
+  "description": "FAIR is a token launch protocol on Solana. It turns fair launch from a marketing phrase into rules enforced by smart contracts: fixed supply, no pre-mine, tax and burn written in code, Meteora DBC launch with DAMM v2 migration. Issuers cannot change tax rates, mint new supply or pull liquidity after launch.",
+  "image": "https://arweave.net/LJNyhU963qib46UmeoPJ_qNZPZWB5RiPC6FJGbvwjeE",
+  "external_url": "https://fairbackers.com",
+  "website": "https://fairbackers.com",
+  "twitter": "https://x.com/fairbackers",
+  "telegram": "https://t.me/FAIRProtocolOfficial",
+  "whitepaper": "https://fairbackers.com/whitepaper.pdf",
+  "audit": "https://fairbackers.com/audit.pdf",
+  "github": "https://github.com/rocakere/fairbackers",
+  "properties": {
+    "category": "image",
+    "files": [
+      {
+        "uri": "https://arweave.net/LJNyhU963qib46UmeoPJ_qNZPZWB5RiPC6FJGbvwjeE",
+        "type": "image/jpeg"
+      }
+    ]
+  },
+  "extensions": {
+    "website": "https://fairbackers.com",
+    "twitter": "https://x.com/fairbackers",
+    "telegram": "https://t.me/FAIRProtocolOfficial",
+    "whitepaper": "https://fairbackers.com/whitepaper.pdf",
+    "whitepaper_en": "https://fairbackers.com/whitepaper-en.pdf",
+    "whitepaper_page": "https://fairbackers.com/whitepaper",
+    "audit": "https://fairbackers.com/audit.pdf",
+    "audit_en": "https://fairbackers.com/audit-en.pdf",
+    "github": "https://github.com/rocakere/fairbackers",
+    "anchor_manifest": "https://fairbackers.com/anchor-manifest.json",
+    "program_id": "fairMPLfy3SzF2zXoM326YFg4K4dku3b79Nq44JJd7f"
+  },
+  "disclosures": {
+    "audit_type": "Internal security review plus devnet on-chain read-only regression. Not a third-party audit; no OtterSec/Neodyme/Halborn engagement has been commissioned.",
+    "network_at_publish": "mainnet",
+    "verified_on_devnet": "2026-12-13, mint 67kuKtXcNNqc1FfdZo3xdRaMvcWUGNv6Wp52rjmkfair and mint FqaJtyi454cwv8AwpyQxA3aokFqgWBz3RxN3Hmotfair (same json structure, uri-path smoke test)",
+    "supply_policy": "Fixed supply, no mint authority retained for new issuance, no pre-mine."
+  },
+  "created_at": "2026-12-24"
+}
