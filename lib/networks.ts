@@ -10,6 +10,8 @@ export type NetworkInfo = {
   rpc: string;
   /** 空字符串 = 该网络还没部署合约，页面会拦住发射。 */
   programId: string;
+  /** 母币（FAIR）mint。主网发行前留空：宁可显示占位，也不把计划地址当成已存在的 mint 展示。 */
+  motherMint: string;
   statsPda: string;
   /** DBC partner config（子币）；空 = 不建曲线池，只建币。 */
   dbcConfig: string;
@@ -31,6 +33,7 @@ export const NETWORKS: Record<NetworkId, NetworkInfo> = {
       process.env.NEXT_PUBLIC_PROGRAM_ID_LOCALNET ||
       process.env.NEXT_PUBLIC_PROGRAM_ID ||
       '3uvGiB1BshLcuLBtGk6bJceYGoYruPo3mxLs39tc4vGT',
+    motherMint: process.env.NEXT_PUBLIC_FAIR_MINT_LOCALNET || '',
     statsPda: process.env.NEXT_PUBLIC_STATS_LOCALNET || '5uaGmaVsmVFLytgpK9FeNfGMPTLM1Z4igVV6Wp3eDuG5',
     dbcConfig: process.env.NEXT_PUBLIC_DBC_CONFIG_LOCALNET || '79CzKzFedEn5bK5t2BNHm6xNrZo21bg5PpwswrspEk21',
     motherDbcConfig: process.env.NEXT_PUBLIC_DBC_MOTHER_CONFIG_LOCALNET || 'AEPmsk2LY9JBT9rFvUGvyJrs226ASfcpyCcytnbBrAHB',
@@ -45,6 +48,8 @@ export const NETWORKS: Record<NetworkId, NetworkInfo> = {
     programId:
       process.env.NEXT_PUBLIC_PROGRAM_ID_DEVNET ||
       'fairMPLfy3SzF2zXoM326YFg4K4dku3b79Nq44JJd7f',
+    // Devnet 母币 mint 是真实存在的，页面上必须带 (Devnet) 标注，避免和主网计划 mint 看混。
+    motherMint: process.env.NEXT_PUBLIC_FAIR_MINT_DEVNET || 'BR9VyXbLpBWc4HY4JBkmtnJK7u9M2s6E5nqhVcN1fair',
     // v1 没有独立的 stats 账户：发币数在 config.token_count 上，统计走 /api/stats + /api/pools 聚合。
     // 这里**故意不读 NEXT_PUBLIC_STATS_DEVNET**：旧世界的 stats PDA（5sWRLAoB…）留在环境变量里
     // 会让 chain-guard 拿新 program 推导出的 PDA 去比对、直接红条停签名，也会让统计读到死账户。
@@ -70,6 +75,8 @@ export const NETWORKS: Record<NetworkId, NetworkInfo> = {
     programId:
       process.env.NEXT_PUBLIC_PROGRAM_ID_MAINNET ||
       'fairMPLfy3SzF2zXoM326YFg4K4dku3b79Nq44JJd7f',
+    // 计划 mint 65Gfc7sU…RRfair 在发行前链上不存在，这里留空，由发币后的实时数据回填。
+    motherMint: process.env.NEXT_PUBLIC_FAIR_MINT_MAINNET || '',
     statsPda: process.env.NEXT_PUBLIC_STATS_MAINNET || '',
     dbcConfig: process.env.NEXT_PUBLIC_DBC_CONFIG_MAINNET || '',
     motherDbcConfig: process.env.NEXT_PUBLIC_DBC_MOTHER_CONFIG_MAINNET || '',
@@ -77,12 +84,15 @@ export const NETWORKS: Record<NetworkId, NetworkInfo> = {
   },
 };
 
-// 本地链已隐藏：下拉只暴露 Devnet 与 Mainnet（localnet 配置保留供开发期直连，但不出现在 UI）
-export const NETWORK_ORDER: NetworkId[] = ['devnet', 'mainnet'];
+// 下拉顺序：主网在前（2026-12-24 起站点默认主网，devnet 只作测试入口）。
+export const NETWORK_ORDER: NetworkId[] = ['mainnet', 'devnet'];
 
+// 默认网络：主网。环境变量大小写写错（Mainnet / MAINNET）不再悄悄退回 devnet——
+// 以前 v 不在白名单就回落 devnet，是「明明配了主网、打开还是 devnet」的一个来源。
 export const DEFAULT_NETWORK: NetworkId = (() => {
-  const v = process.env.NEXT_PUBLIC_DEFAULT_NETWORK as NetworkId;
-  return NETWORK_ORDER.includes(v) ? v : 'devnet';
+  const v = (process.env.NEXT_PUBLIC_DEFAULT_NETWORK || '').trim().toLowerCase();
+  if (v === 'devnet' || v === 'localnet') return v as NetworkId;
+  return 'mainnet';
 })();
 
 export const isNetworkId = (v: string): v is NetworkId => NETWORK_ORDER.includes(v as NetworkId);

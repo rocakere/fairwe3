@@ -54,7 +54,7 @@ const zh = {
     statusVerified: '链上已校验',
     statusSyncing: '字段同步中',
     stProgram: '协议程序地址',
-    stFairMint: '母币地址',
+    stFairMint: 'FAIR mint',
     stSupply: '总量',
     stBurned: '已销毁',
     stTotalDividends: '合计分红',

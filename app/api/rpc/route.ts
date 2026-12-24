@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { serverRpcFor, type NetworkId } from '@/lib/networks';
+import { DEFAULT_NETWORK, serverRpcFor, type NetworkId } from '@/lib/networks';
 import { bodyLimited, clientIp, crossOrigin, rateLimited } from '@/lib/api-guard';
 
 // G1：只代理读链与发交易必需的方法，其余一律拒（防把本代理当开放 RPC 滥用）。
@@ -62,7 +62,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ jsonrpc: '2.0', id: null, error: { code: -32601, message: `method not allowed: ${String(m)}` } }, { status: 403 });
     }
   }
-  const net = (new URL(req.url).searchParams.get('net') || 'devnet') as NetworkId;
+  // 缺 net 参数时跟随站点默认网络（主网），不再硬编码 devnet。
+  const net = (new URL(req.url).searchParams.get('net') || DEFAULT_NETWORK) as NetworkId;
   const primary = serverRpcFor(net);
   if (!primary) {
     return NextResponse.json(

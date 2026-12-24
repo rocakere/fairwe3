@@ -153,7 +153,7 @@ function ZhBody() {
 
       <h3 className="mt-8 text-base font-bold text-black">链上事实：母币 mint 与程序账户（2026-12-14 只读复读）</h3>
       <div className="mt-3 space-y-2 rounded-xl border border-black/10 p-4 text-xs leading-6 text-black/70">
-        <div><span className="font-semibold text-black">母币 mint</span>　<span className="font-mono">BR9VyXbLpBWc4HY4JBkmtnJK7u9M2s6E5nqhVcN1fair</span>，归属程序 <span className="font-semibold">Token-2022</span>（<span className="font-mono">TokenzQdBN…</span>），decimals 6，supply <span className="font-mono">1,000,000,000</span></div>
+        <div><span className="font-semibold text-black">母币 mint（Devnet）</span>　<span className="font-mono">BR9VyXbLpBWc4HY4JBkmtnJK7u9M2s6E5nqhVcN1fair</span>，归属程序 <span className="font-semibold">Token-2022</span>（<span className="font-mono">TokenzQdBN…</span>），decimals 6，supply <span className="font-mono">1,000,000,000</span></div>
         <div><span className="font-semibold text-black">mintAuthority = null</span>　永不再增发</div>
         <div><span className="font-semibold text-black">freezeAuthority = null</span>　不能冻结任何持有人账户</div>
         <div><span className="font-semibold text-black">扩展 metadataPointer</span>　指向 mint 自身，authority = <span className="font-semibold">null</span></div>
@@ -335,7 +335,7 @@ function EnBody() {
 
       <h3 className="mt-8 text-base font-bold text-black">On-chain facts: mother mint and program accounts (read-only, re-checked 2026-12-14)</h3>
       <div className="mt-3 space-y-2 rounded-xl border border-black/10 p-4 text-xs leading-6 text-black/70">
-        <div><span className="font-semibold text-black">Mother mint</span> <span className="font-mono">BR9VyXbLpBWc4HY4JBkmtnJK7u9M2s6E5nqhVcN1fair</span>, owned by the <span className="font-semibold">Token-2022</span> program (<span className="font-mono">TokenzQdBN…</span>), decimals 6, supply <span className="font-mono">1,000,000,000</span></div>
+        <div><span className="font-semibold text-black">Mother mint (Devnet)</span> <span className="font-mono">BR9VyXbLpBWc4HY4JBkmtnJK7u9M2s6E5nqhVcN1fair</span>, owned by the <span className="font-semibold">Token-2022</span> program (<span className="font-mono">TokenzQdBN…</span>), decimals 6, supply <span className="font-mono">1,000,000,000</span></div>
         <div><span className="font-semibold text-black">mintAuthority = null</span> — no further issuance is possible</div>
         <div><span className="font-semibold text-black">freezeAuthority = null</span> — no holder account can be frozen</div>
         <div><span className="font-semibold text-black">metadataPointer extension</span> — points at the mint itself, authority = <span className="font-semibold">null</span></div>
