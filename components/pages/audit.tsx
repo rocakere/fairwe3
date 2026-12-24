@@ -218,15 +218,15 @@ function ZhBody() {
         <div className="space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
           <div className="font-semibold text-black">
             当前主网清单：<a className="break-all font-mono underline" href="https://fairbackers.com/anchor-manifest.json" target="_blank" rel="noopener noreferrer">https://fairbackers.com/anchor-manifest.json</a>
-            <span className="font-normal">（network=mainnet、prelaunch、paused=true，计划母币 mint 65Gfc7s…fair，metadata v3 的 anchor_manifest 指向此入口）</span>
+            <span className="font-normal">（network=mainnet、prelaunch、paused=true，计划母币 mint 65Gfc7s…fair，metadata v4 的 anchor_manifest 指向此入口）</span>
           </div>
           <div>
-            主网清单 Arweave L1 永久锚：<a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/FOe1Wy4hbJwWHMc2AS7vBOAPbDOQ-aTSq_86nISggUA" target="_blank" rel="noopener noreferrer">https://arweave.net/FOe1Wy4hbJwWHMc2AS7vBOAPbDOQ-aTSq_86nISggUA</a>
-            <span className="font-mono">（sha256 9eb5e16681fde405e3d748dc3774d07edb57fa5c55c36ee7983cb2f76ad652a7，7,303 B 规范 LF，2026-12-21 L1 已落块且哈希一致）</span>
+            主网清单 Arweave L1 永久锚：<a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/UuGbNMgUhCDny9JKRnhcdA9gLEEBFCHR12oFQvmq3i4" target="_blank" rel="noopener noreferrer">https://arweave.net/UuGbNMgUhCDny9JKRnhcdA9gLEEBFCHR12oFQvmq3i4</a>
+            <span className="font-mono">（sha256 5aaf48c8ee1dd053e0297befbe04267682b1723f0a63359519005975394a5320，7,310 B 规范 LF，2026-12-24 L1 已落块且哈希一致）</span>
           </div>
           <div>
-            当前正式 metadata v3（主网九要素）：<a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/yKGPJ-XTcwTUyTAQLPDmr_y0PcIRK3Yir8PZ_o-6IfA" target="_blank" rel="noopener noreferrer">https://arweave.net/yKGPJ-XTcwTUyTAQLPDmr_y0PcIRK3Yir8PZ_o-6IfA</a>
-            <span className="font-mono">（sha256 76377f78…deadb3e，GitHub → github.com/rocakere/fairbackers）</span>
+            当前正式 metadata v4（主网九要素）：<a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/0eV5z4TUiM9l48VbCngHpp5dlFkdEMyuFhafkaYMEnA" target="_blank" rel="noopener noreferrer">https://arweave.net/0eV5z4TUiM9l48VbCngHpp5dlFkdEMyuFhafkaYMEnA</a>
+            <span className="font-mono">（sha256 e9fbce3a…2e479c，2,258 B，name Fairbackers / symbol FAIR，GitHub → github.com/rocakere/fairbackers）</span>
           </div>
           <div className="text-black/50">以下为 Devnet 六号世界历史验证证据，不是主网当前状态：</div>
           <div>
@@ -400,15 +400,15 @@ function EnBody() {
         <div className="space-y-2 rounded-xl border border-black/10 bg-black/[0.02] p-4 text-xs leading-6 text-black/70">
           <div className="font-semibold text-black">
             Current mainnet manifest: <a className="break-all font-mono underline" href="https://fairbackers.com/anchor-manifest.json" target="_blank" rel="noopener noreferrer">https://fairbackers.com/anchor-manifest.json</a>
-            <span className="font-normal"> (network=mainnet, prelaunch, paused=true, planned mother mint 65Gfc7s…fair; the metadata v3 anchor_manifest URL points here)</span>
+            <span className="font-normal"> (network=mainnet, prelaunch, paused=true, planned mother mint 65Gfc7s…fair; the metadata v4 anchor_manifest URL points here)</span>
           </div>
           <div>
-            Mainnet manifest Arweave L1 permanent anchor: <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/FOe1Wy4hbJwWHMc2AS7vBOAPbDOQ-aTSq_86nISggUA" target="_blank" rel="noopener noreferrer">https://arweave.net/FOe1Wy4hbJwWHMc2AS7vBOAPbDOQ-aTSq_86nISggUA</a>
-            <span className="font-mono"> (sha256 9eb5e16681fde405e3d748dc3774d07edb57fa5c55c36ee7983cb2f76ad652a7, 7,303 B canonical LF, mined on L1 with matching sha256 on 2026-12-21)</span>
+            Mainnet manifest Arweave L1 permanent anchor: <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/UuGbNMgUhCDny9JKRnhcdA9gLEEBFCHR12oFQvmq3i4" target="_blank" rel="noopener noreferrer">https://arweave.net/UuGbNMgUhCDny9JKRnhcdA9gLEEBFCHR12oFQvmq3i4</a>
+            <span className="font-mono"> (sha256 5aaf48c8ee1dd053e0297befbe04267682b1723f0a63359519005975394a5320, 7,310 B canonical LF, mined on L1 with matching sha256 on 2026-12-24)</span>
           </div>
           <div>
-            Current official metadata v3 (mainnet, nine required elements): <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/yKGPJ-XTcwTUyTAQLPDmr_y0PcIRK3Yir8PZ_o-6IfA" target="_blank" rel="noopener noreferrer">https://arweave.net/yKGPJ-XTcwTUyTAQLPDmr_y0PcIRK3Yir8PZ_o-6IfA</a>
-            <span className="font-mono"> (sha256 76377f78…deadb3e, GitHub → github.com/rocakere/fairbackers)</span>
+            Current official metadata v4 (mainnet, nine required elements): <a className="break-all font-mono text-purple-700 underline" href="https://arweave.net/0eV5z4TUiM9l48VbCngHpp5dlFkdEMyuFhafkaYMEnA" target="_blank" rel="noopener noreferrer">https://arweave.net/0eV5z4TUiM9l48VbCngHpp5dlFkdEMyuFhafkaYMEnA</a>
+            <span className="font-mono"> (sha256 e9fbce3a…2e479c, 2,258 B, name Fairbackers / symbol FAIR, GitHub → github.com/rocakere/fairbackers)</span>
           </div>
           <div className="text-black/50">The following is Devnet world-6 historical verification evidence, not current mainnet state:</div>
           <div>

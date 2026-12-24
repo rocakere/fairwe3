@@ -26,11 +26,11 @@ async function printIt(url, out) {
   const text = await page.evaluate(() => document.body.innerText);
   console.log(out, 'chars:', text.length,
     '| mainnet20261221:', text.includes('2026-12-21'),
-    '| L1Anchor:', text.includes('FOe1Wy4hbJwWHMc2AS7vBOAPbDOQ-aTSq_86nISggUA'),
-    '| manifestHash:', text.includes('9eb5e16681fde405e3d748dc3774d07edb57fa5c55c36ee7983cb2f76ad652a7'),
-    '| manifestBytesLF:', text.includes('7,303 B'),
-    '| metadataURI:', text.includes('yKGPJ-XTcwTUyTAQLPDmr_y0PcIRK3Yir8PZ_o-6IfA'),
-    '| metadataHashPrefix:', text.includes('76377f78…deadb3e'),
+    '| L1Anchor:', text.includes('UuGbNMgUhCDny9JKRnhcdA9gLEEBFCHR12oFQvmq3i4'),
+    '| manifestHash:', text.includes('5aaf48c8ee1dd053e0297befbe04267682b1723f0a63359519005975394a5320'),
+    '| manifestBytesLF:', text.includes('7,310 B'),
+    '| metadataURI:', text.includes('0eV5z4TUiM9l48VbCngHpp5dlFkdEMyuFhafkaYMEnA'),
+    '| metadataHashPrefix:', text.includes('e9fbce3a…2e479c'),
     '| githubContract:', text.includes('github.com/rocakere/fairbackers'));
   await page.close();
 }
