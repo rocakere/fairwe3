@@ -131,8 +131,11 @@ export default function HomeContent({ lang }: { lang: Lang }) {
   // 合约地址只在该网络真的部署后才显示：主网还没上线时 programId 可能被 env 填成 devnet 地址，
   // 直接展示会给出一个主网上根本不存在的地址（并链到 solscan 主网的空白页）。
   const programId = guard === 'ok' ? network.programId || '' : '';
-  // 母币 mint：优先实时数据，其次常量；都没有就留空显示占位。
-  const fairMint = p?.fairMint || mother?.mint || FAIR_MINT || '';
+  // 母币 mint：优先实时数据，其次本网络固定值；都没有就留空显示占位。
+  // devnet 有真实母币 mint，主网发行前留空，避免把计划地址当成已存在的 mint 展示。
+  const fairMint = p?.fairMint || mother?.mint || network.motherMint || FAIR_MINT || '';
+  // devnet 的 mint 必须带网络标注，否则和主网计划 mint 看混。
+  const fairMintLabel = network.id === 'devnet' ? `${t.stFairMint}（Devnet）` : t.stFairMint;
   // 总发币量：按链上实际的池子数（stats.poolCount，含母币），与下方动态条的数量一致。
   const launched = p ? (p.stats?.poolCount ?? p.pools?.length ?? null) : null;
   const progress = Math.max(0, Math.min(100, Math.round((mother?.progress ?? 0) * 100)));
@@ -305,7 +308,7 @@ export default function HomeContent({ lang }: { lang: Lang }) {
             <LaunchCountdown lang={lang} variant="card" />
 
             <div className="mt-4">
-              <Row k={t.stFairMint}>
+              <Row k={fairMintLabel}>
                 {fairMint ? (
                   <>
                     <a

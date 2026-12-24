@@ -10,7 +10,9 @@ import '@solana/wallet-adapter-react-ui/styles.css';
 import { DEFAULT_NETWORK, getNetwork, isNetworkId, rpcEndpointFor, type NetworkId, type NetworkInfo } from '@/lib/networks';
 import { verifyNetwork, type GuardState } from '@/lib/chain-guard';
 
-const STORAGE_KEY = 'flp.network';
+// v2：主网上线后换键。旧键 flp.network 里存的是「最后一次点的是 devnet」，
+// 那会让配好主网的站点在部分浏览器上一直回落 devnet；换键等于一次性作废旧选择。
+const STORAGE_KEY = 'flp.network.v2';
 
 type NetworkContextValue = {
   network: NetworkInfo;

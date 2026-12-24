@@ -3,21 +3,21 @@
 import { useEffect, useState } from 'react';
 import type { Lang } from '@/lib/i18n';
 
-/** 目标时间：2027-01-01 00:30:00 GMT（全站统一 GMT/UTC，不跟随浏览器时区）。写死时间戳。 */
-export const LAUNCH_UTC = Date.parse('2027-01-01T00:30:00Z');
+/** 目标时间：2027-01-01 11:00:00 GMT（全站统一 GMT/UTC，不跟随浏览器时区）。写死时间戳。 */
+export const LAUNCH_UTC = Date.parse('2027-01-01T11:00:00Z');
 
 const COPY = {
   zh: {
     label: '距 FAIR 上线',
     units: ['天', '时', '分', '秒'],
     done: 'Launching… 链上确认中',
-    hint: '倒计时是目标时间窗口，不是硬性承诺：链上验证、回归与权限交接未完成时会顺延，以页面与官方公告为准。链上建池与首笔交易确认后，页面状态随之切换。参考时间 2027-01-01 00:30 GMT。',
+    hint: '倒计时是目标时间窗口，不是硬性承诺：链上验证、回归与权限交接未完成时会顺延，以页面与官方公告为准。链上建池与首笔交易确认后，页面状态随之切换。参考时间 2027-01-01 11:00 GMT（北京时间 19:00）。',
   },
   en: {
     label: 'FAIR launches in',
     units: ['days', 'hrs', 'min', 'sec'],
     done: 'Launching… awaiting on-chain confirmation',
-    hint: 'The countdown is a target window, not a hard commitment: it slips if on-chain verification, regression or authority handover is not finished. The page and official channels are authoritative. Page state follows the on-chain pool creation and first trade. Reference: 2027-01-01 00:30 UTC.',
+    hint: 'The countdown is a target window, not a hard commitment: it slips if on-chain verification, regression or authority handover is not finished. The page and official channels are authoritative. Page state follows the on-chain pool creation and first trade. Reference: 2027-01-01 11:00 UTC.',
   },
 } as const;
 

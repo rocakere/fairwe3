@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { list } from "@vercel/blob";
 import { Connection, PublicKey } from "@solana/web3.js";
-import { getNetwork, isNetworkId, rpcEndpointFor } from "@/lib/networks";
+import { DEFAULT_NETWORK, getNetwork, isNetworkId, rpcEndpointFor } from "@/lib/networks";
 import { DIVIDEND_ROUND_OFF, SEED_DIVIDEND_CLAIM, SEED_DIVIDEND_ROUND } from "@/lib/layout";
 
 type RoundFile = {
@@ -41,8 +41,8 @@ function staticRoundFiles(): string[] {
 export async function GET(req: NextRequest) {
   await connection();
   const wallet = req.nextUrl.searchParams.get("wallet") ?? "";
-  const netParam = req.nextUrl.searchParams.get("net") ?? "devnet";
-  const netId = isNetworkId(netParam) ? netParam : "devnet";
+  const netParam = req.nextUrl.searchParams.get("net") ?? DEFAULT_NETWORK;
+  const netId = isNetworkId(netParam) ? netParam : DEFAULT_NETWORK;
   const network = getNetwork(netId);
   // Invalid wallet is a client error, not a server fault.
   let owner: PublicKey;
