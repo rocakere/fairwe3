@@ -1,4 +1,3 @@
-// 版本1（六号世界）只读断言：只读链上账户，不发交易。用于 /audit 页第三部分的真实读数。
 import { Connection, PublicKey } from '@solana/web3.js';
 
 const RPC = process.env.RPC_URL || 'https://api.devnet.solana.com';
@@ -28,9 +27,6 @@ const cfgInfo = await conn.getAccountInfo(config, 'confirmed');
 const c = cfgInfo?.data;
 add('A01', 'config PDA 存在且 owner = 程序', cfgInfo?.owner.equals(PROGRAM) ?? false, config.toBase58());
 
-// 升级权：从 ProgramData 现场读出，再与 config.admin 做等值比较。
-// 第六轮修正：旧 A02 把链上值同时当成期望值（恒真），旧 A20 只查 owner 是可升级 loader
-// （任何可升级程序都通过）。现在两条都改成真断言。
 const LOADER = new PublicKey('BPFLoaderUpgradeab1e11111111111111111111111');
 const [programData] = PublicKey.findProgramAddressSync([PROGRAM.toBuffer()], LOADER);
 const pdInfo = await conn.getAccountInfo(programData, 'confirmed');
@@ -48,12 +44,10 @@ for (const [name, off] of [['burn_vault', 200], ['dividend_vault', 232], ['liq_v
   add(name === 'burn_vault' ? 'A06' : name === 'dividend_vault' ? 'A07' : name === 'liq_vault' ? 'A08' : name === 'ops_vault' ? 'A09' : 'A10',
     `config.${name} = PDA 现场推导值`, c ? pk(c, off).toBase58() === EXPECTED_VAULTS[name] : false, c ? pk(c, off).toBase58() : '');
 }
-// token_count 从母币创建起就是 1，之后每成功发一枚子币 +1；判定口径是「母币已登记」而不是「恰好等于 1」。
 add('A11', 'config.token_count >= 1（母币已登记，当前含子币）', c ? u64(c, 376) >= 1n : false, c ? String(u64(c, 376)) : '');
 add('A12', 'config.mother_created_at = 0（母币尚未迁移绑池）', c ? c.readBigInt64LE(360) === 0n : false, c ? String(c.readBigInt64LE(360)) : '');
 add('A13', 'config.dev_released = 0（释放时钟未起跑）', c ? u64(c, 368) === 0n : false, c ? String(u64(c, 368)) : '');
 
-// v1 的 dev_vault 只是 config 里记着的 owner 地址，账户本身不开；5% leftover 落到它的 ATA。
 const devAta = await conn.getAccountInfo(new PublicKey('C91YoJ9tgLGMhr4k2ws39Lb1Ej1hc8sn1pzNMJZdrpAd'), 'confirmed');
 add('A14', 'dev_vault 名下 ATA 已建、归 Token-2022', devAta?.owner.equals(TOKEN22) ?? false, devAta ? `${devAta.data.length} B` : 'missing');
 
@@ -75,7 +69,6 @@ add('A19', '子币 DBC 表归曲线程序', ct?.owner.equals(DBC) ?? false, CHIL
 
 const prog = await conn.getAccountInfo(PROGRAM, 'confirmed');
 const upgradeable = prog ? prog.owner.equals(LOADER) : false;
-// 第六轮修正：不只查 owner，还要把升级权读出来与 config.admin 做等值，并区分「保留」与「已弃权」。
 add('A20', '程序可升级 + 升级权与 config.admin 一致（未弃权）',
   upgradeable && !!upgradeAuthority && !!cfgAdmin && upgradeAuthority.equals(cfgAdmin),
   `${upgradeable ? 'upgradeable' : 'not upgradeable'} · authority ${upgradeAuthority ? upgradeAuthority.toBase58() : 'none'}`);

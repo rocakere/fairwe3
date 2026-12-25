@@ -1,6 +1,3 @@
-// 审计页「链上事实」一节的复现脚本（只读，不发交易）
-// 打印母币 mint 的权限与扩展、程序账户与 ProgramData 的 lamports / 免租额，并逐项 PASS/FAIL
-// 用法：node scripts/_audit-mint.mjs [--url <RPC>]
 import fs from 'fs';
 import { Connection, PublicKey } from '@solana/web3.js';
 
@@ -27,7 +24,6 @@ const ok = (name, cond, detail = '') => {
 
 console.log(`RPC: ${rpc.replace(/api-key=[^&]+/, 'api-key=***')}\n`);
 
-// ---- 程序账户 / ProgramData ----
 const prog = await conn.getAccountInfo(PROG);
 const progRent = await conn.getMinimumBalanceForRentExemption(prog.data.length);
 console.log(`[程序账户]   ${PROG.toBase58()}`);
@@ -40,12 +36,9 @@ console.log(`\n[ProgramData] ${PROGDATA.toBase58()}`);
 console.log(`  owner=${pd.owner.toBase58()}  dataLen=${pd.data.length}  lamports=${pd.lamports}  rentExempt=${pdRent}`);
 ok('ProgramData 余额恰为最低免租额', pd.lamports === pdRent, `${pd.lamports} / ${pdRent}`);
 const codeLen = pd.data.length - 45;
-// 第六轮修正：尺寸不再是写死的常量，改为「与构建产物的期望值比较」。
-// 期望值可用环境变量覆盖（主网重建后由构建脚本注入），默认取当前 devnet 部署的 707,080 B。
 const EXPECTED_CODE_LEN = Number(process.env.EXPECTED_CODE_LEN || 739280);
 ok(`扣除 45 B loader 头后等于 ${EXPECTED_CODE_LEN.toLocaleString()} B 代码`, codeLen === EXPECTED_CODE_LEN, `实际 ${codeLen} B`);
 
-// ---- 母币 mint ----
 const mi = await conn.getParsedAccountInfo(MINT);
 const info = mi.value?.data?.parsed?.info;
 console.log(`\n[母币 mint]   ${MINT.toBase58()}`);

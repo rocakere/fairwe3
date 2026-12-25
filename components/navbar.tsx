@@ -8,8 +8,6 @@ import { useNetwork } from '@/components/solana-provider';
 import { NETWORK_ORDER, NETWORKS, type NetworkId } from '@/lib/networks';
 
 export default function Navbar() {
-  // 钱包按钮依赖浏览器环境，挂载后再渲染，避免服务端/客户端不一致。
-  // rAF 回调里置位：不在 effect 体内同步 setState（防级联渲染 lint）。
   const [mounted, setMounted] = useState(false);
   const [open, setOpen] = useState(false);
   useEffect(() => {
@@ -23,9 +21,6 @@ export default function Navbar() {
   const t = dict[lang].nav;
   const { network, setNetwork } = useNetwork();
 
-  // 首页是深色版，导航跟着走；其余页面保持原来的浅色，互不影响。
-  // 全站深色：内页已通过 app/theme-dark.css 统一深色化，导航常驻深色。
-  // 显式标注 boolean，保留浅色分支以便日后加深色/浅色切换。
   const dark: boolean = true;
 
   const switchLang = (next: string) => {
@@ -73,7 +68,6 @@ export default function Navbar() {
           <img src="/logo-mark.png" alt="FAIR Logo" width={36} height={36} className="h-8 w-auto object-contain sm:h-9" />
         </Link>
 
-        {/* 桌面端单行菜单 */}
         <nav className="hidden items-center gap-6 lg:flex">
           {links.map((l) => (
             <Link
@@ -86,9 +80,7 @@ export default function Navbar() {
           ))}
         </nav>
 
-        {/* 右侧控制区 */}
         <div className="ml-auto flex shrink-0 items-center gap-2">
-          {/* 窄屏隐藏这两个选择器（用容器控制显隐，避免和 pillWrap 里的 inline-flex 打架） */}
           <div className="hidden items-center gap-2 sm:flex">
             <span className={pillWrap}>
               {dark && <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,.9)]" />}
@@ -147,7 +139,6 @@ export default function Navbar() {
             <span className="xl:hidden">{t.launchShort}</span>
           </Link>
 
-          {/* 移动端菜单按钮 */}
           <button
             type="button"
             onClick={() => setOpen((v) => !v)}
@@ -164,7 +155,6 @@ export default function Navbar() {
         </div>
       </div>
 
-      {/* 移动端展开面板 */}
       {open && (
         <div
           className={`border-t px-4 pb-5 pt-3 lg:hidden ${

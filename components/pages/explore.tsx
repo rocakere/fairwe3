@@ -10,7 +10,6 @@ import TradePanel from '@/components/trade-panel';
 const TABS = ['最新发射', '即将毕业', '已迁移', '我的持仓'];
 const TABS_EN = ['Newest', 'Graduating', 'Migrated', 'My Holdings'];
 
-/** 广场卡片：每页 24 个（桌面 4 列 × 6 行，手机 2 列 × 12 行）。 */
 const PAGE_SIZE = 24;
 
 type Pool = {
@@ -51,7 +50,6 @@ type Payload = {
 
 const sol = (lamports: number, digits = 2) => (lamports / 1e9).toFixed(digits);
 
-/** 市值缩写：$22.1K / $838 / $2.3M。 */
 function fmtCompact(v: number | null | undefined): string {
   if (v == null || !isFinite(v) || v <= 0) return '—';
   if (v >= 1e9) return `$${(v / 1e9).toFixed(v >= 1e10 ? 0 : 1)}B`;
@@ -60,12 +58,11 @@ function fmtCompact(v: number | null | undefined): string {
   return `$${v.toFixed(v < 10 ? 2 : 0)}`;
 }
 
-/** activationPoint 既可能是 slot 也可能是 unix 秒；统一换成一个"距今多久"。 */
 function timeAgo(ap: number, nowSlot: number | null, en: boolean): string {
   if (!ap) return '—';
   let createdSec: number | null = null;
-  if (ap > 1.5e9) createdSec = ap; // 已经是 unix 秒
-  else if (nowSlot != null) createdSec = Math.floor(Date.now() / 1000 - (nowSlot - ap) * 0.4); // slot → 秒（0.4s/slot）
+  if (ap > 1.5e9) createdSec = ap;
+  else if (nowSlot != null) createdSec = Math.floor(Date.now() / 1000 - (nowSlot - ap) * 0.4);
   if (createdSec == null) return '—';
   const d = Math.max(0, Math.floor(Date.now() / 1000) - createdSec);
   if (d < 60) return en ? 'just now' : '刚刚';
@@ -92,7 +89,6 @@ export default function ExplorePage({ lang }: { lang: Lang }) {
   const [nowSlot, setNowSlot] = useState<number | null>(null);
   const [copied, setCopied] = useState('');
   const tabs = en ? TABS_EN : TABS;
-  // 主网只在外部平台交易：本站不给买卖入口
   const canTrade = network.id !== 'mainnet';
 
   const load = useCallback(() => {
@@ -116,7 +112,6 @@ export default function ExplorePage({ lang }: { lang: Lang }) {
     return () => { alive = false; };
   }, [connection, data?.fetchedAt]);
 
-  // 我的持仓：直接扫钱包的 Token-2022 账户，拿 mint 集合去和池子列表做交集
   useEffect(() => {
     if (!publicKey) { queueMicrotask(() => setHeld(new Set())); return; }
     connection
@@ -142,7 +137,6 @@ export default function ExplorePage({ lang }: { lang: Lang }) {
     return pools;
   }, [active, pools, held]);
 
-  // 切 tab / 换网络后回到第一页，避免停在越界页
   useEffect(() => { queueMicrotask(() => setPage(1)); }, [active, network.id]);
 
   const pages = Math.max(1, Math.ceil(shown.length / PAGE_SIZE));

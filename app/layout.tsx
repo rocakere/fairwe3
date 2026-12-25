@@ -1,6 +1,5 @@
 import type { Metadata, Viewport } from 'next';
 import './globals.css';
-// 全站深色覆盖层，必须排在 globals.css 之后（同层覆盖，后加载者生效）
 import './theme-dark.css';
 import { SolanaProvider } from '@/components/solana-provider';
 import Navbar from '@/components/navbar';

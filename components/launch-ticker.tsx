@@ -12,11 +12,6 @@ export type TickerPool = {
   priceUsd: number | null;
 };
 
-/**
- * 首页顶部"已发币"动态条：符号 · 现价。
- * 价格全部来自 /api/pools 的现成字段，不再为涨跌幅单独扫链——
- * 原来那条 /api/candles 每个池要拉 100 笔交易，只为算出一个百分比，已下线。
- */
 export default function LaunchTicker({
   pools,
   lang,
@@ -62,7 +57,6 @@ export default function LaunchTicker({
           </span>
         ) : (
           <div className="min-w-0 flex-1 overflow-hidden [mask-image:linear-gradient(to_right,transparent_0,#000_3%,#000_92%,transparent_100%)]">
-            {/* 两份同样内容，靠 -50% 位移无缝接回去；悬停暂停 */}
             <div className="flp-ticker-track flex w-max items-center">
               <div className="flex shrink-0 items-center gap-2 pr-2">{pools.map(chip)}</div>
               <div className="flex shrink-0 items-center gap-2 pr-2" aria-hidden>

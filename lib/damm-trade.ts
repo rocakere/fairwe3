@@ -10,13 +10,8 @@ import {
 import { CpAmm } from '@meteora-ag/cp-amm-sdk';
 import type { QuoteResult, SwapDirection } from '@/lib/trade';
 
-/** 交易对里的 SOL 侧统一用 wrapped SOL。 */
 const WSOL = new PublicKey('So11111111111111111111111111111111111111112');
 
-/**
- * 毕业池（DAMM v2 / CP-AMM）的报价与交易。
- * 这里和曲线池是两套程序：曲线走 DBC，毕业后走 cpamdpZCK…，池费由迁移时写的 50bps 决定。
- */
 
 async function poolContext(connection: Connection, pool: string) {
   const cp = new CpAmm(connection);
@@ -25,12 +20,10 @@ async function poolContext(connection: Connection, pool: string) {
   const tokenMint = wsolIsB ? st.tokenAMint : st.tokenBMint;
   const tokenFlag = wsolIsB ? st.tokenAFlag : st.tokenBFlag;
   const tokenProgram = tokenFlag === 1 ? TOKEN_2022_PROGRAM_ID : TOKEN_PROGRAM_ID;
-  // 我们平台的模板固定 6 位小数，但仍以链上 mint 为准，避免以后换模板时算错。
   let tokenDecimals = 6;
   try {
     tokenDecimals = (await getMint(connection, tokenMint, 'confirmed', tokenProgram)).decimals;
   } catch {
-    /* 读不到就用模板默认 */
   }
   return { st, wsolIsB, tokenMint, tokenProgram, tokenDecimals };
 }
@@ -54,7 +47,6 @@ export async function quoteDammSwap(params: {
     poolState: st,
     currentTime: Math.floor(Date.now() / 1000),
     currentSlot: 0,
-    // tokenADecimal / tokenBDecimal 必须按 A、B 的真实顺序给，不能按买卖方向给
     tokenADecimal: wsolIsB ? tokenDecimals : 9,
     tokenBDecimal: wsolIsB ? 9 : tokenDecimals,
   } as never);
@@ -82,9 +74,6 @@ export async function executeDammSwap(params: {
   const pre: TransactionInstruction[] = [];
   const post: TransactionInstruction[] = [];
 
-  // 注意：不要在这里手动 wrap SOL。cp-amm SDK 的 swap() 在输入为 WSOL 时内部已自带
-  // wrap（transfer+sync）并在结尾 unwrap 关户；前端再 wrap 一次会让钱包一笔出双倍 SOL
-  // （Devnet 实测 0.6 买入被 Phantom 报"SOL 不足"，2026-11-30）。ATA 也由 SDK prepareTokenAccounts 幂等创建。
 
   const tx = await cp.swap({
     payer: params.wallet,
@@ -103,9 +92,6 @@ export async function executeDammSwap(params: {
     poolState: st,
   } as never);
 
-  // 卖出：把换回的 SOL 解包装回钱包。
-  // cp-amm SDK ≥1.5 在输出为 WSOL 时会自己追加一条 CloseAccount；这里只在它没加的情况下补，
-  // 否则同一账户被关两次，第二句报 InvalidAccountData 整笔回滚（Devnet 实测，2026-11-29）。
   if (params.direction === 'sell') {
     const closesWsol = tx.instructions.some(
       (ix) =>

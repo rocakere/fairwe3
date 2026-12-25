@@ -44,8 +44,6 @@ export default function DividendClaim({ lang, dark = false, totalDividends }: { 
   }, [load]);
 
   const claim = async (info: ClaimInfo) => {
-    // fail-closed（第六轮 P1-12）：只有 guard === 'ok' 才允许签名。unreachable 说明
-    // RPC 掉线、PDA 还没比对过，此时放行等于跳过地址自校验。
     if (guard !== 'ok') { setMsg(`链上地址未通过校验（${guard}），已停止签名: ${guardDetail}`); return; }
     if (!publicKey || !network.programId || info.claimed) return;
     setBusyRound(info.round); setMsg('');
@@ -54,8 +52,6 @@ export default function DividendClaim({ lang, dark = false, totalDividends }: { 
       const pda = (seeds: (Buffer | Uint8Array)[]) => PublicKey.findProgramAddressSync(seeds.map((s) => Buffer.from(s)), programId)[0];
       const roundLe = u64le(BigInt(info.round));
       const roundState = pda([Buffer.from(SEED_DIVIDEND_ROUND), roundLe]);
-      // Blob 只提供 proof；签名前必须以链上 DividendRound 的 root / id / total 为准。
-      // 账户布局见 lib/layout.ts（root@16、total_lamports@48），换结构要先改那里。
       const onchain = await connection.getAccountInfo(roundState, 'confirmed');
       if (!onchain || !onchain.owner.equals(programId) || onchain.data.length < DIVIDEND_ROUND_OFF.bump + 1) {
         throw new Error('链上分红轮次不存在');
@@ -71,10 +67,6 @@ export default function DividendClaim({ lang, dark = false, totalDividends }: { 
         throw new Error('链上 root / 轮次 / 金额校验失败');
       }
       const proofBufs = info.proof.map((h) => Buffer.from(h, 'hex'));
-      // 账户顺序与入参以 IDL 的 claim_dividend 为准：
-      // claimant / config / round / claim_record / dividend_vault / system_program，
-      // data = 判别器 + round_id(u64) + amount(u64) + proof_len(u32) + proof。
-      // 版本0 的拼法（config 打头、无 round_id、seeds 用 "round"/"claim"）会被程序直接拒绝。
       const ix = new TransactionInstruction({
         programId,
         keys: [
@@ -102,7 +94,6 @@ export default function DividendClaim({ lang, dark = false, totalDividends }: { 
       setClaims((all) => all.map((c) => c.round === info.round ? { ...c, claimed: true } : c));
       setMsg(lang === 'en' ? `Claimed round ${info.round} (tx ${sig.slice(0, 8)}…)` : `第 ${info.round} 轮已申领（tx ${sig.slice(0, 8)}…）`);
     } catch (e) {
-      // 确认超时≠失败：交易可能已落链。回链刷新 claimed 状态，避免"误报失败→重复点击→防重领拒绝"。
       await load();
       const fresh = await fetch(`/api/dividend?wallet=${publicKey.toBase58()}&net=${network.id}`, { cache: 'no-store' })
         .then((r) => r.json() as Promise<{ claims?: ClaimInfo[] }>)

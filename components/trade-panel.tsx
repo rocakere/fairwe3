@@ -16,13 +16,9 @@ type Props = {
   name: string;
   symbol: string;
   lang: 'zh' | 'en';
-  /** curve = 未毕业的 DBC 曲线池；damm = 已迁移到 DAMM v2 的池 */
   kind?: 'curve' | 'damm';
-  /** kind=damm 时必填：迁移后的 CP-AMM 池地址 */
   dammPool?: string;
-  /** SOL/USD 汇率（来自 /api/pools）；没有就只显示 SOL / 代币数量 */
   solUsd?: number | null;
-  /** 该币每枚美元价（来自 /api/pools），买入到手折算用 */
   priceUsd?: number | null;
   onClose: () => void;
   onDone: (sig: string) => void;
@@ -39,7 +35,6 @@ export default function TradePanel({ pool, mint, dbcConfig, name, symbol, lang, 
   const [quoting, setQuoting] = useState(false);
   const [busy, setBusy] = useState(false);
   const [msg, setMsg] = useState('');
-  // raw 是链上原始单位（6 位小数），MAX 与提交都用它，避免 uiAmount 浮点误差导致"余额不足"
   const [balance, setBalance] = useState<{ sol: number; token: number; raw: bigint | null }>({ sol: 0, token: 0, raw: null });
   const [usdcInput, setUsdcInput] = useState('');
   const [usdcBusy, setUsdcBusy] = useState(false);
@@ -62,7 +57,6 @@ export default function TradePanel({ pool, mint, dbcConfig, name, symbol, lang, 
       }
       setBalance({ sol: lamports / 1e9, token, raw });
     } catch {
-      /* 余额读不到就不显示，别挡住交易 */
     }
   }, [connection, publicKey, mint]);
 
@@ -70,7 +64,6 @@ export default function TradePanel({ pool, mint, dbcConfig, name, symbol, lang, 
     queueMicrotask(loadBalance);
   }, [loadBalance]);
 
-  // 输入框数字 → 链上原始单位。卖出时不得超过钱包余额（浮点误差 / 手输超量都夹到余额）
   const amountInFor = useCallback((v: number): bigint => {
     if (dir === 'buy') return BigInt(Math.round(v * 1e9));
     const amt = BigInt(Math.round(v * 1e6));
@@ -78,7 +71,6 @@ export default function TradePanel({ pool, mint, dbcConfig, name, symbol, lang, 
   }, [dir, balance.raw]);
   const rawToInput = (raw: bigint) => (Number(raw) / 1e6).toFixed(6).replace(/\.?0+$/, '');
 
-  // 输入变化就重新报价，350ms 防抖
   useEffect(() => {
     const v = Number(input);
     if (!Number.isFinite(v) || v <= 0) {
@@ -112,7 +104,6 @@ export default function TradePanel({ pool, mint, dbcConfig, name, symbol, lang, 
 
   const submit = async () => {
     setMsg('');
-    // fail-closed（第六轮 P1-12）：只有 'ok' 放行
     if (guard !== 'ok') return setMsg(`地址校验未通过（${guard}），已停止签名 / address verification required: ${guardDetail}`);
     if (!connected || !publicKey || !signTransaction) return setMsg(zh ? '请先连接钱包' : 'Connect a wallet first');
     const v = Number(input);
@@ -151,9 +142,7 @@ export default function TradePanel({ pool, mint, dbcConfig, name, symbol, lang, 
     }
   };
 
-  // USDC→SOL 兑换层（决策 5，主网开关 NEXT_PUBLIC_ENABLE_USDC=1 时显示）
   const convertUsdc = async () => {
-    // fail-closed（第六轮 P1-12）：只有 'ok' 放行
     if (guard !== 'ok') return setMsg(`地址校验未通过（${guard}），已停止签名 / address verification required: ${guardDetail}`);
     if (!connected || !publicKey || !signTransaction) return setMsg(zh ? '请先连接钱包' : 'Connect a wallet first');
     const v = Number(usdcInput);
@@ -179,7 +168,6 @@ export default function TradePanel({ pool, mint, dbcConfig, name, symbol, lang, 
     }
   };
 
-  // 到手数量 + 美元折算（汇率/单价缺失时只显示数量）
   const usdOf = (rawAmt: bigint) =>
     dir === 'buy' ? tokensToUsd(rawAmt, priceUsd) : lamportsToUsd(rawAmt, solUsd);
   const withUsd = (rawAmt: bigint, base: string) => {

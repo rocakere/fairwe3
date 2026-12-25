@@ -24,7 +24,6 @@ export async function generateMetadata({
     title: `${label} | FAIR`,
     description: `${label} on FAIR — fair launch on Solana. Contract ${mint}; supply, price and burn data read live from chain.`,
     path: `/token/${mint}`,
-    // 交给同目录的 opengraph-image.tsx 现画（带币名、符号和 logo）
     image: null,
   });
 }

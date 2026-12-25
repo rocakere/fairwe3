@@ -1,8 +1,6 @@
 import type { MetadataRoute } from 'next';
 import { SITE_URL } from '@/lib/seo';
 
-// 只列稳定页面；/token/<mint> 是链上动态页，靠代币广场内链与 Google 自然发现，
-// 避免 sitemap 每次请求都去扫链（公共 RPC 全量扫描很贵）。
 const ROUTES = ['', '/explore', '/whitepaper', '/audit', '/help', '/launch'];
 
 export default function sitemap(): MetadataRoute.Sitemap {

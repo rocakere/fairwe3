@@ -14,19 +14,12 @@ const CACHE_TTL_MS = 10 * 60_000;
 const CACHE_MAX = 500;
 const cache = new Map<string, { at: number; value: TokenMeta | null }>();
 
-/** 从 Token-2022 mint 账户里取出 metadata 的 uri（兜底：在原始字节里正则找 URL）。 */
 export function uriFromMint(data: Buffer): string {
   const s = data.toString('utf8');
   const m = s.match(/https?:\/\/[^\s"'\x00-\x1f\\]+/);
   return m ? m[0] : '';
 }
 
-/**
- * Token-2022 mint 账户布局（实测 409 字节的 DBC mint）：
- * 前 165 字节是 base 区（82 字节 mint + 83 字节填充），offset 165 = account_type(1=Mint)，
- * 扩展 TLV 从 166 起（type u16, len u16, body）。
- * 18 = MetadataPointer，19 = TokenMetadata；TokenMetadata body = updateAuthority(32) mint(32) name symbol uri（各带 u32 长度前缀）。
- */
 export function metadataFromMint(data: Buffer): { name: string; symbol: string; uri: string } {
   const fallback = { name: '', symbol: '', uri: '' };
   try {
@@ -37,7 +30,7 @@ export function metadataFromMint(data: Buffer): { name: string; symbol: string; 
       const len = data.readUInt16LE(off + 2);
       const body = off + 4;
       if (type === 19 && body + 64 <= data.length) {
-        let p = body + 64; // 跳过 updateAuthority + mint
+        let p = body + 64;
         const str = () => {
           const n = data.readUInt32LE(p);
           p += 4;
@@ -50,7 +43,6 @@ export function metadataFromMint(data: Buffer): { name: string; symbol: string; 
       off = body + len;
     }
   } catch {
-    /* 解析失败就走兜底 */
   }
   return { ...fallback, uri: uriFromMint(data) };
 }
@@ -78,7 +70,6 @@ async function readTokenMeta(mint: string, net: NetworkId): Promise<TokenMeta | 
       image = String(j.image ?? '');
       description = String(j.description ?? '');
     } catch {
-      /* uri 指向的 JSON 拿不到不影响标题 */
     }
   }
 
@@ -86,7 +77,6 @@ async function readTokenMeta(mint: string, net: NetworkId): Promise<TokenMeta | 
   return { name: parsed.name, symbol: parsed.symbol, image, description, uri: parsed.uri };
 }
 
-/** 服务端读取某个 mint 的链上 metadata（带 10 分钟进程内缓存），失败返回 null。 */
 export async function getTokenMeta(
   mint: string,
   net: NetworkId = DEFAULT_NETWORK,
@@ -101,7 +91,6 @@ export async function getTokenMeta(
   return value;
 }
 
-/** 只允许可信图床作为分享图来源，避免把任意 URL 塞进服务端渲染。 */
 export function safeImageUrl(raw: string): string | null {
   if (!raw) return null;
   try {

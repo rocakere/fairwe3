@@ -28,7 +28,6 @@ async function roundUrls(): Promise<string[]> {
   return urls;
 }
 
-/** 站点自带的静态归档（public/dividend/round-<id>.json），不依赖 Blob 凭据。 */
 function staticRoundFiles(): string[] {
   try {
     const dir = path.join(process.cwd(), "public", "dividend");
@@ -53,7 +52,6 @@ export async function GET(req: NextRequest) {
   }
   try {
     const programId = new PublicKey(network.programId);
-    // Blob 归档与站点静态归档同时生效：任一侧不可用都不能把申领列表整体拖垮。
     let urls: string[] = staticRoundFiles().map((f) => `${req.nextUrl.origin}/dividend/${f}`);
     try {
       urls = [...(await roundUrls()), ...urls];
@@ -79,9 +77,6 @@ export async function GET(req: NextRequest) {
     files.sort((a, b) => b.round - a.round);
     const seen = new Set<number>();
     const rounds = files.filter((f) => (seen.has(f.round) ? (skipped++, false) : (seen.add(f.round), true)));
-    // 先按钱包筛出候选轮次，再回链核对 DividendRound：同一 Program ID 在 devnet / mainnet
-    // 派生出的 PDA 地址相同，但账户只存在于发轮的那条链上。只信归档会把 devnet 的轮次
-    // 显示到 mainnet（2026-12-19 修复）；以本网络链上账户存在且 root 一致为准，跨网不串。
     const conn = new Connection(rpcEndpointFor(network), "confirmed");
     const candidates = rounds.flatMap((meta) => {
       if (meta.programId !== network.programId) return [];

@@ -1,5 +1,3 @@
-// 本机 Windows 一键重导四份 PDF：白皮书 + 安全审查（中英）。
-// 依赖：本机 Chrome（C:\Program Files\Google\Chrome\Application\chrome.exe）+ 本地 dev server（127.0.0.1:3000）。
 import puppeteer from 'puppeteer-core';
 import { guardPrintPage } from './pdf-print-guard.mjs';
 

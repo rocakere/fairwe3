@@ -26,7 +26,6 @@ export async function generateMetadata({
     path: `/zh/token/${mint}`,
     altPath: `/token/${mint}`,
     altLang: 'en',
-    // 交给同目录的 opengraph-image.tsx 现画（带币名、符号和 logo）
     image: null,
   });
 }

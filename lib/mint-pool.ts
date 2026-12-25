@@ -16,11 +16,6 @@ function redis(): Redis {
   return Redis.fromEnv();
 }
 
-/**
- * 加密密钥：优先用独立密钥 MINT_POOL_ENC_KEY（主网必须配），与 blob 存储令牌解耦——
- * BLOB_READ_WRITE_TOKEN 一旦轮换，用旧方式加密的库存就全成不可解的密文。
- * 未配独立密钥时回退旧口径（BLOB 令牌派生），保证存量可解、不发新错。
- */
 function encryptionKeys(): { primary: Buffer; legacy: Buffer | null } {
   const dedicated = process.env.MINT_POOL_ENC_KEY;
   const legacySecret = process.env.BLOB_READ_WRITE_TOKEN;
@@ -45,7 +40,6 @@ export function encryptMintSecret(secret: Uint8Array): string {
   });
 }
 
-/** 解密时按「独立密钥 → 旧 BLOB 派生」依次尝试：换钥那一天存量库存仍能发出去，不烂在池里。 */
 export function decryptMintSecret(payload: string): Uint8Array {
   const { primary, legacy } = encryptionKeys();
   const { ciphertext, iv } = JSON.parse(payload);
@@ -114,17 +108,13 @@ export async function reserveMint(wallet: string, ip: string): Promise<{ leaseId
     [String(now), String(now), leaseId, String(now + LEASE_SECONDS)],
   );
   if (!payload) throw new Error("fair 地址池补充中，请稍后重试");
-  // Upstash 会把 JSON 串自动反序列化成对象；String(对象) 会得到 "[object Object]"，
-  // 故对象需先 stringify 回 JSON 再解密。
   const raw = typeof payload === "string" ? payload : JSON.stringify(payload);
   const secret = Array.from(decryptMintSecret(raw));
-  // 已下发台账：灾难恢复（restore 脚本）据此跳过已用号，绝不重发同一 mint。
   await r.sadd(ISSUED, Keypair.fromSecretKey(Uint8Array.from(secret)).publicKey.toBase58());
   return { leaseId, secret };
 }
 
 export async function finishMintLease(leaseId: string, action: "commit" | "release"): Promise<void> {
-  // commit 与 release 一律作废：已下发的私钥绝不重新入池，避免两个用户取得同一 mint。
   void action;
   await redis().eval(
     `

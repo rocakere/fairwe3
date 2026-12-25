@@ -1,4 +1,3 @@
-// 临时核查：远程 Blob 池数量/后缀/唯一性/私钥完整性
 import fs from 'node:fs';
 import crypto from 'node:crypto';
 import nacl from 'tweetnacl';
