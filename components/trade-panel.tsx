@@ -144,6 +144,8 @@ export default function TradePanel({ pool, mint, dbcConfig, name, symbol, lang, 
               direction: dir,
               amountIn,
               minOut: quote.min,
+              onSent: (s) =>
+                setMsg(zh ? `已发送：${s.slice(0, 8)}… 等待确认` : `Sent: ${s.slice(0, 8)}… waiting for confirmation`),
             });
       onDone(sig);
       await loadBalance();

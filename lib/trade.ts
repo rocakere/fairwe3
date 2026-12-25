@@ -65,6 +65,7 @@ export async function executeSwap(params: {
   direction: SwapDirection;
   amountIn: bigint;
   minOut: bigint;
+  onSent?: (sig: string) => void;
 }): Promise<string> {
   if (isRetiredPool(params.pool)) throw new Error('retired pool: FAIR official trading unavailable');
   const c = client(params.connection);
@@ -80,10 +81,36 @@ export async function executeSwap(params: {
 
   tx.feePayer = params.wallet;
   tx.recentBlockhash = (await params.connection.getLatestBlockhash('confirmed')).blockhash;
-  const signed = await params.signTransaction(tx);
+
+  // A wallet can leave the request unanswered forever (blocked dApp screen, closed popup,
+  // extension reload). Without a deadline the panel would spin on "working" with nothing sent.
+  const signed = await withTimeout(
+    params.signTransaction(tx),
+    SIGN_TIMEOUT_MS,
+    '钱包没有在 3 分钟内返回签名，交易未发送、未扣款 / wallet returned no signature, nothing was sent',
+  );
   const sig = await params.connection.sendRawTransaction(signed.serialize(), { maxRetries: 3 });
+  params.onSent?.(sig);
   await confirmByPolling(params.connection, sig);
   return sig;
+}
+
+const SIGN_TIMEOUT_MS = 180_000;
+
+function withTimeout<T>(p: Promise<T>, ms: number, message: string): Promise<T> {
+  return new Promise<T>((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(message)), ms);
+    p.then(
+      (v) => {
+        clearTimeout(t);
+        resolve(v);
+      },
+      (e) => {
+        clearTimeout(t);
+        reject(e);
+      },
+    );
+  });
 }
 
 async function confirmByPolling(connection: Connection, signature: string) {
@@ -93,5 +120,5 @@ async function confirmByPolling(connection: Connection, signature: string) {
     if (status && (status.confirmationStatus === 'confirmed' || status.confirmationStatus === 'finalized')) return;
     await new Promise((r) => setTimeout(r, 800));
   }
-  throw new Error(`not confirmed in time: ${signature}`);
+  throw new Error(`已发送但未在 75 秒内确认：${signature} / sent but not confirmed in time`);
 }
