@@ -7,6 +7,7 @@ const ALLOWED_METHODS = new Set([
   'getMultipleAccounts',
   'getBalance',
   'getSignatureStatuses',
+  'getTransaction',
   'getLatestBlockhash',
   'getSlot',
   'getBlockTime',
