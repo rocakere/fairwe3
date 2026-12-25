@@ -41,6 +41,16 @@ export default function TradePanel({ pool, mint, dbcConfig, name, symbol, lang, 
 
   const zh = lang === 'zh';
 
+  // A first buy also creates the Token-2022 account, and every swap pays a signature fee out of
+  // the same wallet, so both must stay in the wallet — otherwise the transaction dies with
+  // `custom program error: 0x1` (System Program: insufficient lamports) during preflight.
+  const ATA_RENT_SOL = 0.00203928;
+  const FEE_RESERVE_SOL = 0.001;
+  const needsAta = balance.raw === null;
+  const reserveSol = FEE_RESERVE_SOL + (needsAta ? ATA_RENT_SOL : 0);
+  const maxBuySol = Math.max(0, Math.floor((balance.sol - reserveSol) * 1e6) / 1e6);
+  const maxBuyLamports = BigInt(Math.max(0, Math.round(maxBuySol * 1e9)));
+
   const loadBalance = useCallback(async () => {
     if (!publicKey) return;
     try {
@@ -65,10 +75,13 @@ export default function TradePanel({ pool, mint, dbcConfig, name, symbol, lang, 
   }, [loadBalance]);
 
   const amountInFor = useCallback((v: number): bigint => {
-    if (dir === 'buy') return BigInt(Math.round(v * 1e9));
+    if (dir === 'buy') {
+      const amt = BigInt(Math.round(v * 1e9));
+      return maxBuyLamports > 0n && amt > maxBuyLamports ? maxBuyLamports : amt;
+    }
     const amt = BigInt(Math.round(v * 1e6));
     return balance.raw != null && amt > balance.raw ? balance.raw : amt;
-  }, [dir, balance.raw]);
+  }, [dir, balance.raw, maxBuyLamports]);
   const rawToInput = (raw: bigint) => (Number(raw) / 1e6).toFixed(6).replace(/\.?0+$/, '');
 
   useEffect(() => {
@@ -221,10 +234,26 @@ export default function TradePanel({ pool, mint, dbcConfig, name, symbol, lang, 
         <div className="mt-1 flex items-center gap-2 rounded-xl border border-black/15 px-3 py-2">
           <input
             value={input}
-            onChange={(e) => setInput(e.target.value.replace(/[^0-9.]/g, ''))}
+            onChange={(e) => {
+              const next = e.target.value.replace(/[^0-9.]/g, '');
+              const n = Number(next);
+              if (dir === 'buy' && connected && Number.isFinite(n) && n > maxBuySol) {
+                setInput(maxBuySol > 0 ? String(maxBuySol) : '');
+                return;
+              }
+              setInput(next);
+            }}
             placeholder="0.0"
             className="min-w-0 flex-1 bg-transparent text-lg font-semibold text-black outline-none"
           />
+          {dir === 'buy' && connected && maxBuySol > 0 && (
+            <button
+              onClick={() => setInput(String(maxBuySol))}
+              className="rounded-full border border-black/15 px-2 py-0.5 text-[10px] text-black/60"
+            >
+              MAX {maxBuySol.toFixed(4)}
+            </button>
+          )}
           {dir === 'sell' && balance.raw != null && balance.raw > 0n && (
             <button
               onClick={() => setInput(rawToInput(balance.raw!))}
@@ -238,6 +267,13 @@ export default function TradePanel({ pool, mint, dbcConfig, name, symbol, lang, 
         <div className="mt-1 text-[10px] text-black/35">
           {zh ? '余额' : 'Balance'}：{balance.sol.toFixed(4)} SOL · {balance.token.toLocaleString(undefined, { maximumFractionDigits: 2 })} {symbol}
         </div>
+        {dir === 'buy' && connected && (
+          <div className="mt-1 text-[10px] text-black/35">
+            {zh
+              ? `可买上限 ${maxBuySol.toFixed(4)} SOL（已预留 ${needsAta ? '0.0020 账户租金 + ' : ''}0.001 手续费）`
+              : `Max ${maxBuySol.toFixed(4)} SOL (reserving ${needsAta ? '0.0020 account rent + ' : ''}0.001 fee)`}
+          </div>
+        )}
 
         <div className="mt-4 flex items-center gap-2 text-xs text-black/50">
           <span>{zh ? '滑点' : 'Slippage'}</span>
