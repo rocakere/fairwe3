@@ -3,20 +3,20 @@
 import { useEffect, useState } from 'react';
 import type { Lang } from '@/lib/i18n';
 
-export const LAUNCH_UTC = Date.parse('2027-01-01T11:00:00Z');
+export const LAUNCH_UTC = Date.parse('2026-12-25T14:21:07Z');
 
 const COPY = {
   zh: {
-    label: '距 FAIR 上线',
+    label: 'FAIR 状态',
     units: ['天', '时', '分', '秒'],
-    done: 'Launching… 链上确认中',
-    hint: '倒计时是目标时间窗口，不是硬性承诺：链上验证、回归与权限交接未完成时会顺延，以页面与官方公告为准。链上建池与首笔交易确认后，页面状态随之切换。参考时间 2027-01-01 11:00 GMT（北京时间 19:00）。',
+    done: 'FAIR 已上线',
+    hint: '母币已于 2026-12-25 在 Solana 主网发行，曲线在 DBC 上公开交易；子币发行为分阶段开放。链上数据与官方公告为准。',
   },
   en: {
-    label: 'FAIR launches in',
+    label: 'FAIR status',
     units: ['days', 'hrs', 'min', 'sec'],
-    done: 'Launching… awaiting on-chain confirmation',
-    hint: 'The countdown is a target window, not a hard commitment: it slips if on-chain verification, regression or authority handover is not finished. The page and official channels are authoritative. Page state follows the on-chain pool creation and first trade. Reference: 2027-01-01 11:00 UTC.',
+    done: 'FAIR is live',
+    hint: 'The FAIR mother token launched on Solana mainnet on 2026-12-25 and the bonding curve trades publicly on DBC; child-token issuance opens in stages. On-chain data and official channels are authoritative.',
   },
 } as const;
 
