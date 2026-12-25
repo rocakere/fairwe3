@@ -118,6 +118,17 @@ async function confirmByPolling(connection: Connection, signature: string) {
     const status = (await connection.getSignatureStatus(signature, { searchTransactionHistory: true }))?.value;
     if (status?.err) throw new Error(`swap failed: ${JSON.stringify(status.err)} sig=${signature}`);
     if (status && (status.confirmationStatus === 'confirmed' || status.confirmationStatus === 'finalized')) return;
+    // Some RPC proxies report a null status for a transaction that did land. Fall back to
+    // reading the transaction itself so a successful swap is never reported as a failure.
+    if (!status && i >= 4 && i % 3 === 0) {
+      const tx = await connection
+        .getTransaction(signature, { commitment: 'confirmed', maxSupportedTransactionVersion: 0 })
+        .catch(() => null);
+      if (tx) {
+        if (tx.meta?.err) throw new Error(`swap failed: ${JSON.stringify(tx.meta.err)} sig=${signature}`);
+        return;
+      }
+    }
     await new Promise((r) => setTimeout(r, 800));
   }
   throw new Error(`已发送但未在 75 秒内确认：${signature} / sent but not confirmed in time`);
