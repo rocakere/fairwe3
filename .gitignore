@@ -63,5 +63,10 @@ scripts/.grinder-lock-token
 # editor swap / backup residues carry secrets — never public
 *.swp
 *.bak
-# 回归脚本的运行时产物
+# runtime artifacts from regression scripts
 scripts/round-*.json
+
+# internal-only documents: kept on disk, never published
+AGENTS.md
+WHITEPAPER-PENDING.md
+UPSTASH-MINT-POOL.md
