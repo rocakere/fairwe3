@@ -59,16 +59,16 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
   const closedMessage =
     network.id === 'mainnet'
       ? lang === 'en'
-        ? 'Mainnet token and child-token launches are closed'
-        : '主网发币与子币发行暂未开放'
+        ? 'Mainnet is live, but issuance is closed on this server'
+        : '主网已上线，但本服务器当前未开放发行'
       : lang === 'en'
         ? 'Token launches are not configured on this network'
         : '当前网络尚未配置发币参数';
   const closedDetail =
     network.id === 'mainnet'
       ? lang === 'en'
-        ? 'The mainnet program is deployed and verified, but issuance is intentionally closed until January 1, 2027 (subject to official announcement). Trading is also disabled on mainnet; FAIR will trade on an external DEX after launch.'
-        : '主网程序已部署并核验，但代币与子币发行目前保持关闭，预计 2027-01-01 开放（以官方公告为准）。主网买卖入口也已关闭，正式发行后 FAIR 在外部 DEX 交易。'
+        ? 'The FAIR mother token launched on Solana mainnet on 2026-12-25 and trades on the DBC curve and external DEXs. Child-token issuance opens in stages; this page reflects the server issuance gate.'
+        : 'FAIR 母币已于 2026-12-25 在 Solana 主网发行，在 DBC 曲线与外部 DEX 交易。子币发行按阶段开放，本页状态以服务器发行闸为准。'
       : lang === 'en'
         ? 'Launching requires a DBC partner config for this network.'
         : '发币需要该网络已配置 DBC partner config。';
