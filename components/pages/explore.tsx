@@ -32,6 +32,7 @@ type Pool = {
   dammPool: string;
   supply?: number;
   decimals?: number;
+  ownerConfig?: string;
 };
 
 type Payload = {
@@ -89,7 +90,8 @@ export default function ExplorePage({ lang }: { lang: Lang }) {
   const [nowSlot, setNowSlot] = useState<number | null>(null);
   const [copied, setCopied] = useState('');
   const tabs = en ? TABS_EN : TABS;
-  const canTrade = network.id !== 'mainnet';
+  // Mainnet curve trading is live; a graduated token without an indexed DAMM pool has no on-site venue.
+  const venueOf = (p: Pool): 'curve' | 'damm' | null => (p.isMigrated ? (p.dammPool ? 'damm' : null) : 'curve');
 
   const load = useCallback(() => {
     setLoading(true);
@@ -275,7 +277,7 @@ export default function ExplorePage({ lang }: { lang: Lang }) {
                   </div>
                 </Link>
 
-                {canTrade && (
+                {venueOf(p) && (
                   <div className="px-3 pb-3 sm:px-4 sm:pb-4">
                     <button
                       onClick={() => setTrade(p)}
@@ -330,8 +332,8 @@ export default function ExplorePage({ lang }: { lang: Lang }) {
         <TradePanel
           pool={trade.pool}
           mint={trade.mint}
-          dbcConfig={data.dbcConfig}
-          kind={trade.isMigrated && trade.dammPool ? 'damm' : 'curve'}
+          dbcConfig={trade.ownerConfig || data.dbcConfig}
+          kind={venueOf(trade) ?? 'curve'}
           dammPool={trade.dammPool}
           solUsd={data.solUsd ?? null}
           priceUsd={trade.priceUsd ?? null}

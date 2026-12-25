@@ -14,7 +14,7 @@ type Pool = {
   whitepaper?: string; audit?: string; github?: string;
   quoteReserve: number; baseReserve: number; threshold: number; progress: number; isMigrated: boolean;
   activationPoint: number; isMother: boolean; priceSol: number; priceUsd: number | null; dammPool: string;
-  dammQuoteReserve?: number | null; supply?: number; decimals?: number;
+  dammQuoteReserve?: number | null; supply?: number; decimals?: number; ownerConfig?: string;
 };
 type Payload = { net: string; ok: boolean; fairMint: string; fairPool: string; dbcConfig: string; pools: Pool[]; solUsd: number | null };
 
@@ -27,9 +27,17 @@ export default function TokenDetail({ mint, lang }: { mint: string; lang: Lang }
   const [supply, setSupply] = useState<number | null>(null);
   const [trade, setTrade] = useState(false);
   const [copied, setCopied] = useState(false);
-  const canTrade = network.id !== 'mainnet';
 
   const pool = useMemo(() => data?.pools.find((p) => p.mint === mint) ?? null, [data, mint]);
+
+  // Mainnet curve trading is live: buy/sell goes straight to the DBC pool, signed by the user's wallet.
+  // Only a graduated token whose DAMM pool is not indexed yet has no on-site venue.
+  const tradeKind: 'curve' | 'damm' | null = !pool
+    ? null
+    : pool.isMigrated
+      ? (pool.dammPool ? 'damm' : null)
+      : 'curve';
+  const canTrade = tradeKind !== null;
   const socials = {
     website: pool?.website || (pool?.isMother ? FAIR_SOCIALS.website : ''),
     twitter: pool?.twitter || (pool?.isMother ? FAIR_SOCIALS.twitter : ''),
@@ -60,8 +68,8 @@ export default function TokenDetail({ mint, lang }: { mint: string; lang: Lang }
   const liqReserve: number = (pool?.isMigrated && pool.dammQuoteReserve != null ? pool.dammQuoteReserve : pool?.quoteReserve) ?? 0;
   const liqUsd = data?.solUsd != null && pool ? (liqReserve / 1e9) * data.solUsd : null;
   const L = lang === 'en'
-    ? { price: 'Price', cap: 'Market cap', liq: 'Liquidity', supply: 'Supply', poolSupply: 'Pool supply', progress: 'Curve progress', raised: 'Raised', buy: 'Buy / Sell', migrated: 'Migrated', live: 'Live', mother: 'Mother', copy: 'Copy', copied: 'Copied', back: '← Explore', creator: 'Creator', contract: 'Contract', poolAddr: 'Curve pool', note: 'Trading happens on external DEXes after mainnet. Use your wallet or a DEX aggregator to trade this token.', info: 'Token info' }
-    : { price: '价格', cap: '市值', liq: '流动性', supply: '总量', poolSupply: '池内供应', progress: '曲线进度', raised: '已募', buy: '买入 / 卖出', migrated: '已迁移', live: '曲线中', mother: '母币', copy: '复制', copied: '已复制', back: '← 代币广场', creator: '创建者', contract: '合约地址', poolAddr: '曲线池', note: '主网交易在外部交易平台进行，请用钱包或 DEX 聚合器买卖该代币。', info: '代币资料' };
+    ? { price: 'Price', cap: 'Market cap', liq: 'Liquidity', supply: 'Supply', poolSupply: 'Pool supply', progress: 'Curve progress', raised: 'Raised', buy: 'Buy / Sell', migrated: 'Migrated', live: 'Live', mother: 'Mother', copy: 'Copy', copied: 'Copied', back: '← Explore', creator: 'Creator', contract: 'Contract', poolAddr: 'Curve pool', note: 'This token has graduated, but its DAMM pool is not indexed yet — refresh in a moment, or trade it on an external DEX.', info: 'Token info' }
+    : { price: '价格', cap: '市值', liq: '流动性', supply: '总量', poolSupply: '池内供应', progress: '曲线进度', raised: '已募', buy: '买入 / 卖出', migrated: '已迁移', live: '曲线中', mother: '母币', copy: '复制', copied: '已复制', back: '← 代币广场', creator: '创建者', contract: '合约地址', poolAddr: '曲线池', note: '该币已毕业，但 DAMM 池地址还没同步到本站——稍后刷新，或先用 DEX 聚合器交易。', info: '代币资料' };
 
   if (!pool) {
     return (
@@ -182,8 +190,8 @@ export default function TokenDetail({ mint, lang }: { mint: string; lang: Lang }
 
       {trade && data && canTrade && (
         <TradePanel
-          pool={pool.pool} mint={pool.mint} dbcConfig={data.dbcConfig}
-          kind={pool.isMigrated && pool.dammPool ? 'damm' : 'curve'} dammPool={pool.dammPool}
+          pool={pool.pool} mint={pool.mint} dbcConfig={pool.ownerConfig || data.dbcConfig}
+          kind={tradeKind ?? 'curve'} dammPool={pool.dammPool}
           solUsd={data.solUsd ?? null} priceUsd={pool.priceUsd ?? null} name={pool.name} symbol={pool.symbol}
           lang={lang === 'en' ? 'en' : 'zh'} onClose={() => setTrade(false)} onDone={() => { setTrade(false); load(); }}
         />
