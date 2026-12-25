@@ -1,36 +1,79 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# Fairbackers (FAIR) — Web App
 
-## Getting Started
+Official web application for the **FAIR** fair-launch protocol on Solana.
 
-First, run the development server:
+- Site: https://fairbackers.com
+- On-chain program (same Program ID on devnet and mainnet-beta): `fairMPLfy3SzF2zXoM326YFg4K4dku3b79Nq44JJd7f`
+- Contract source and reproducible build: https://github.com/rocakere/fairbackers
+
+## What this repository contains
+
+A Next.js application plus the API routes that back the launch flow:
+
+- token launch: artwork and metadata upload, mint reservation, bonding-curve creation, first buy
+- market view and trade panel, creator dividend claims, pool listing
+- documentation pages: whitepaper, audit summary, help center (zh / en)
+
+## Stack
+
+- Next.js 16.4 (App Router), React 19, TypeScript, Tailwind CSS 4
+- `@solana/web3.js`, SPL Token and Token-2022 metadata, wallet-adapter (Phantom, Solflare, mobile)
+- Meteora Dynamic Bonding Curve and CP-AMM SDKs
+- Storage and infrastructure: Vercel Blob (artwork and token metadata), Upstash Redis (mint pool, rate limits)
+
+## Networks
+
+Network presets live in `lib/networks.ts` (`mainnet`, `devnet`). The default is mainnet; the selector persists the
+choice in `localStorage` under the key `flp.network.v2`. Mainnet stays non-launchable until its DBC config is
+filled in, so the issuance gate cannot open mainnet by accident.
+
+## Local development
+
+Node.js 20 or newer.
 
 ```bash
-npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
+npm install
+npm run dev      # http://localhost:3000
+npm run build    # production build
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+## Environment variables
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Names only — values are configured in the hosting environment and are never committed.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Name | Purpose |
+| --- | --- |
+| `SOLANA_RPC_URL` | RPC endpoint used by server-side API routes |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | mint key pool and rate limiting |
+| `BLOB_READ_WRITE_TOKEN` | artwork and token metadata storage |
+| `MINT_POOL_ENC_KEY` | encryption key for the pre-generated mint key pool |
+| `FAIR_ISSUANCE_MODE` | issuance gate: `open`, `mother-only`, or `closed` (unset or blank means `closed`) |
 
-## Learn More
+## Deployment
 
-To learn more about Next.js, take a look at the following resources:
+`main` is protected: changes land through a pull request and are deployed to production on merge.
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+---
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+## 中文说明
 
-## Deploy on Vercel
+**Fairbackers（FAIR）官网**，Solana 上公平发射协议的官方前端。
 
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
+- 链上程序（devnet 与主网同一 Program ID）：`fairMPLfy3SzF2zXoM326YFg4K4dku3b79Nq44JJd7f`
+- 合约源码与可复现构建：https://github.com/rocakere/fairbackers
+- 本仓库包含：发币流程（图片与 metadata 上传、靓号 mint 领取、建曲线、首次买入）、交易与分红页面、白皮书与审计摘要、帮助中心（中英双语）。
 
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+**技术栈**：Next.js 16.4（App Router）· React 19 · TypeScript · Tailwind CSS 4 · @solana/web3.js · Token-2022 metadata · Meteora DBC 与 CP-AMM SDK · Vercel Blob · Upstash Redis。
+
+**网络**：预设写在 `lib/networks.ts`，默认主网，选择结果存在 `localStorage` 的 `flp.network.v2`。主网在 DBC 配置补齐前不可发币。
+
+**本地运行**：
+
+```bash
+npm install
+npm run dev
+```
+
+**环境变量**：只列名称，值在部署环境配置、不入库。各变量含义见上方英文表格。
+
+**部署**：`main` 有分支保护，改动走 PR，合并后自动部署生产环境。
