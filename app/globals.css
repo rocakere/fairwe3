@@ -7,12 +7,10 @@ body {
   scroll-behavior: smooth;
 }
 
-/* 锚点跳转时给 sticky 导航留出高度，标题不被压住 */
 [id] {
   scroll-margin-top: 6rem;
 }
 
-/* 入场动画：只在屏幕生效，打印/导出 PDF 时禁用（否则 puppeteer 会截到 opacity:0 的中间态） */
 @media screen {
   @keyframes fadeInUp {
     from {
@@ -29,14 +27,12 @@ body {
   }
 }
 
-/* 白皮书卡片：无边框 + 极淡阴影，替代生硬描边 */
 .wp-card {
   border-radius: 12px;
   background: #ffffff;
   box-shadow: 0 4px 20px rgba(15, 23, 42, 0.04);
 }
 
-/* 钱包按钮：品牌渐变胶囊（弹窗内按钮仍用上面的浅色覆盖） */
 .wallet-adapter-button-trigger {
   background: linear-gradient(135deg, #7c3aed, #5b21b6) !important;
   border-radius: 9999px !important;
@@ -53,7 +49,6 @@ body {
   box-shadow: 0 6px 18px rgba(124, 58, 237, 0.28) !important;
 }
 
-/* 钱包弹窗改为浅色，与整站风格一致 */
 .wallet-adapter-modal-wrapper {
   background: #ffffff !important;
   color: #1a1a1a !important;
@@ -79,7 +74,6 @@ body {
   color: #4b5563 !important;
 }
 
-/* 打印 / 导出 PDF 时的排版 */
 @media print {
   @page {
     size: A4;
@@ -97,26 +91,20 @@ body {
     color: #111111 !important;
   }
 
-  /* Chrome 按 <meta name="color-scheme" content="dark"> 取默认画布色 #121212，
-     这层底色会铺到页面四边留白上，导出后就是一整圈黑边。打印时强制回浅色方案，
-     并把根元素底色也钉成白，黑边从源头消失。 */
   html {
     color-scheme: light !important;
     background: #ffffff !important;
   }
 
-  /* 深色主题的固定光源层不要出现在纸上 */
   .theme-dark::before {
     display: none !important;
   }
 
-  /* 深色模式下靠白色字撑起来的元素，纸上统一转成近黑 */
   .theme-dark .text-white,
   .theme-dark [class*='text-white'] {
     color: #111111 !important;
   }
 
-  /* 关键：动画一律关掉，保证导出时内容完全可见 */
   * {
     animation: none !important;
     transition: none !important;
@@ -134,7 +122,6 @@ body {
     margin-bottom: 6mm;
   }
 
-  /* 标题里的分行 span 在纸上要收回成一行，并补回词间空隙 */
   h1 span {
     display: inline !important;
   }
@@ -161,13 +148,11 @@ body {
     line-height: 1.75 !important;
   }
 
-  /* 段首段尾不要孤行 */
   p {
     orphans: 2;
     widows: 2;
   }
 
-  /* 长哈希 / 合约地址 / 公钥不许冲出右边距 */
   code,
   pre,
   kbd,
@@ -194,7 +179,6 @@ body {
     -webkit-print-color-adjust: exact;
   }
 
-  /* 短卡片 / 警示框整块不拆页；长表格允许跨页，但每一行不拆 */
   table {
     break-inside: auto;
   }
@@ -212,24 +196,18 @@ body {
     text-decoration: none !important;
   }
 
-  /* 保留警示框的浅底色 */
   .bg-amber-50 {
     background: #fff8ea !important;
     print-color-adjust: exact;
     -webkit-print-color-adjust: exact;
   }
 
-  /* 打印时卡片回到朴素边框，不依赖阴影 */
   .wp-card {
     box-shadow: none !important;
     border: 1px solid #e5e7eb !important;
   }
 }
 
-/* ============================================================
-   首页深色主题：全部作用域在 .flp-dark 内。
-   不动 body 的浅色底（白皮书/审计页导出 PDF 依赖它）。
-   ============================================================ */
 body:has(.flp-dark) {
   background: #08080c;
 }
@@ -246,7 +224,6 @@ body:has(.flp-dark) {
   color: #fff;
 }
 
-/* 背景网格（径向遮罩，只在首屏中心可见） */
 .flp-grid {
   position: absolute;
   inset: 0;
@@ -259,7 +236,6 @@ body:has(.flp-dark) {
   mask-image: radial-gradient(ellipse 80% 60% at 50% 18%, #000 30%, transparent 78%);
 }
 
-/* 首屏双光源：紫（主）+ 绿（右） */
 .flp-glow {
   position: absolute;
   inset: 0;
@@ -294,7 +270,6 @@ body:has(.flp-dark) {
   color: transparent;
 }
 
-/* 卡片：1px 描边 + 顶部渐变高光 */
 .flp-card {
   position: relative;
   border: 1px solid var(--line);
@@ -330,7 +305,6 @@ body:has(.flp-dark) {
   scrollbar-width: none;
 }
 
-/* 打印（首页被打印/导出时回到白底，避免整页墨黑） */
 @media print {
   .flp-dark {
     background: #fff !important;
@@ -357,7 +331,6 @@ body:has(.flp-dark) {
   }
 }
 
-/* 深色导航里的钱包按钮降级为次要按钮：一屏只留一个主 CTA */
 .nav-dark .wallet-adapter-button-trigger {
   background: rgba(255, 255, 255, 0.06) !important;
   color: #ffffff !important;
@@ -371,7 +344,6 @@ body:has(.flp-dark) {
   transform: none !important;
 }
 
-/* 首页「已发币」跑马灯：轨道里放两份完全相同的 chips，位移 50% 正好接回起点 */
 @keyframes flp-ticker-marquee {
   from {
     transform: translate3d(0, 0, 0);

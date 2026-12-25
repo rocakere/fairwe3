@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import type { Lang } from '@/lib/i18n';
 
-/** 目标时间：2027-01-01 11:00:00 GMT（全站统一 GMT/UTC，不跟随浏览器时区）。写死时间戳。 */
 export const LAUNCH_UTC = Date.parse('2027-01-01T11:00:00Z');
 
 const COPY = {
@@ -36,11 +35,9 @@ export default function LaunchCountdown({
   variant = 'default',
 }: {
   lang: Lang;
-  /** 'default' = 旧版居中排版；'card' = 首页状态卡里的四格数字 */
   variant?: 'default' | 'card';
 }) {
   const t = COPY[lang] ?? COPY.zh;
-  // null = 尚未在客户端计时（避免 SSR 与服务端时间不一致造成闪跳）
   const [left, setLeft] = useState<number | null>(null);
 
   useEffect(() => {

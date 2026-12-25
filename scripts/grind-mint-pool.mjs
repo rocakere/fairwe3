@@ -61,7 +61,6 @@ function saveEncryptedBackup(items) {
   fs.renameSync(temp, BACKUP);
 }
 
-// 内存锁：本进程上一轮补池还在跑时，定时 tick 直接返回，绝不叠出并行循环。
 let running = false;
 
 async function topUp() {
@@ -83,9 +82,7 @@ async function topUp() {
       const encrypted = fresh.map((k) => encrypt(k.secret));
       await redis.rpush(AVAILABLE, ...encrypted);
       saveEncryptedBackup(encrypted);
-      // 整轮要连磨几十小时：每批给锁续期，避免 1 小时到期后定时 tick 误开第二条循环。
       await redis.expire(LOCK, 3600);
-      // 读真实池量而非本地累加：日志不会"倒退"，到 target 即停，不超调。
       size = Number(await redis.llen(AVAILABLE));
       console.log(new Date().toISOString(), 'added', fresh.length, 'pool', size, '/', TARGET);
     }
@@ -95,7 +92,6 @@ async function topUp() {
   }
 }
 
-// 启动自愈：只清"本机上一进程死掉后留下的锁"（pid 已不存在且锁值等于旧令牌），活实例持有的锁绝不碰。
 try {
   const st = JSON.parse(fs.readFileSync(TOKEN_FILE, 'utf8'));
   let alive = true;

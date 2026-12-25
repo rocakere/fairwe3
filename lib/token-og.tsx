@@ -5,10 +5,8 @@ import { getTokenMeta, safeImageUrl } from '@/lib/token-meta';
 export const OG_SIZE = { width: 1200, height: 630 };
 export const OG_CONTENT_TYPE = 'image/png';
 
-// 默认字体只有拉丁字形，中文名会变方块：非 ASCII 名称一律退回符号 / 通用标题
 const asciiOnly = (s: string) => (/^[\x20-\x7E]+$/.test(s) ? s : '');
 
-/** 按 mint 现画分享图：币 logo + 名称 + 符号；拿不到链上数据时退回品牌卡样式。 */
 export async function renderTokenOg(mint: string): Promise<ImageResponse> {
   const meta = await getTokenMeta(mint).catch(() => null);
 

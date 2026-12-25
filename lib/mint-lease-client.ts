@@ -37,12 +37,6 @@ export async function finishMintLease(leaseId: string, action: "commit" | "relea
   }).catch(() => undefined);
 }
 
-/**
- * 租约在浏览器的持久化：刷新页面不能让「已领取但未发射」的 mint 变成孤儿——
- * 一旦建池成功、登记失败，再领一枚新 mint 重试就会在链上留下第二个池。
- * 用 sessionStorage（同标签页刷新还在、关标签页即清、不落盘到长期存储），
- * 内容只有一次性 mint 私钥 + 租约号，超过服务端 15 分钟租期即作废。
- */
 const STORE_KEY = "fair.mint-lease.v1";
 const LEASE_MS = 15 * 60 * 1000;
 
@@ -59,7 +53,6 @@ export function saveLease(wallet: string, lease: MintLease, mint?: string): void
     };
     window.sessionStorage.setItem(STORE_KEY, JSON.stringify(entry));
   } catch {
-    /* 隐私模式/配额满：降级为不持久化，不影响本次发射 */
   }
 }
 
@@ -69,7 +62,6 @@ export function loadLease(wallet: string): StoredLease | null {
     const raw = window.sessionStorage.getItem(STORE_KEY);
     if (!raw) return null;
     const entry = JSON.parse(raw) as StoredLease;
-    // 换钱包、过期、字段坏 → 直接丢掉：不同钱包复用同一私钥等于把别人的币发出去。
     if (entry.wallet !== wallet || !entry.lease?.leaseId || !Array.isArray(entry.lease.secret) || entry.expiresAt < Date.now()) {
       window.sessionStorage.removeItem(STORE_KEY);
       return null;

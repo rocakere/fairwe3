@@ -1,6 +1,5 @@
 import type { Metadata } from 'next';
 
-// 全站唯一的对外域名（canonical / OG / sitemap 都以它为基准，末尾不带斜杠）
 export const SITE_URL = 'https://fairbackers.com';
 export const SITE_NAME = 'FAIR';
 export const OG_IMAGE_EN = '/og/fair-og.png';
@@ -8,20 +7,15 @@ export const OG_IMAGE_ZH = '/og/fair-og-zh.png';
 
 type PageMetaInput = {
   lang: 'en' | 'zh';
-  /** 完整标题，例如 '代币广场 | FAIR'，不再套模板 */
   title: string;
   description: string;
-  /** 当前语言的路径，例如 '/zh/explore' */
   path: string;
-  /** 另一种语言的对应路径；没有对应页（如 token 详情）就不传 */
   altPath?: string;
   altLang?: 'en' | 'zh';
-  /** null = 交给同目录的 opengraph-image 文件约定生成 */
   image?: string | null;
   noindex?: boolean;
 };
 
-/** 统一生成页面 metadata：canonical + hreflang + OG + Twitter 卡 */
 export function pageMetadata({
   lang,
   title,

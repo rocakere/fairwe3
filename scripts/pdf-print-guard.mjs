@@ -1,4 +1,3 @@
-// 公开 PDF 导出前检查：错误横幅、内部地址与旧锚不得进入打印稿。
 export const NEW_ANCHOR = 'UuGbNMgUhCDny9JKRnhcdA9gLEEBFCHR12oFQvmq3i4';
 export const NEW_SHA = '5aaf48c8ee1dd053e0297befbe04267682b1723f0a63359519005975394a5320';
 export const BANNED_TEXT = [

@@ -30,7 +30,6 @@ function GhIcon() {
   );
 }
 
-/** 合约仓用代码括号，和站点仓的 Octocat 一眼可分 */
 function CodeIcon() {
   return (
     <svg
@@ -55,7 +54,6 @@ export default function Footer() {
   const lang = langFromPath(pathname);
   const t = dict[lang].footer;
   const docsHref = lang === 'zh' ? '/zh/whitepaper' : '/whitepaper';
-  // 全站深色：浅色页脚分支暂时保留（未启用）。
   const dark: boolean = true;
 
   if (!dark) {
@@ -96,7 +94,6 @@ export default function Footer() {
     );
   }
 
-  /* ---------- 首页深色页脚：4 列 + 生态/工具外链 + 构建信息 ---------- */
   const colTitle = 'text-[11px] uppercase tracking-[0.11em] text-white/35';
   const colLink = 'block py-[5px] text-[13px] text-white/60 transition-colors hover:text-white';
 
@@ -115,7 +112,6 @@ export default function Footer() {
               {[
                 { href: 'https://x.com/fairbackers', label: 'X', icon: <XIcon /> },
                 { href: 'https://t.me/FAIRProtocolOfficial', label: 'Telegram', icon: <TgIcon /> },
-                // 两个仓都放出来：站点/前端仓 + 合约公开镜像仓
                 { href: REPO_SITE, label: 'GitHub · site', icon: <GhIcon /> },
                 { href: REPO_CONTRACT, label: 'GitHub · contract', icon: <CodeIcon /> },
               ].map((s) => (

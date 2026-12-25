@@ -1,4 +1,3 @@
-/** 一眼看全 mint 池状态：Redis 可用 / 本地加密备份 / 已下发台账 / 在租租约。 */
 import fs from 'fs';
 import path from 'path';
 import { fileURLToPath } from 'url';

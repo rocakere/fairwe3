@@ -25,7 +25,6 @@ type Pool = {
   name: string;
   symbol: string;
   dammPool: string;
-  /** 链上 mint supply（base units）与 decimals，用来展示总量/已销毁，直读 RPC */
   supply: number;
   decimals: number;
 };
@@ -52,13 +51,11 @@ type Platform = {
 
 const fmtSol = (lamports: number, digits = 4) => (lamports / 1e9).toFixed(digits);
 const short = (a: string) => `${a.slice(0, 6)}…${a.slice(-6)}`;
-/** 链上整数（base units）转展示用量：固定两位小数 + 千分位，数值全部来自 RPC，不做本地推算。 */
 const fmtUnits = (raw: number | null | undefined, decimals = 6) =>
   raw == null || !Number.isFinite(raw)
     ? '—'
     : (raw / 10 ** decimals).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 
-/** 状态卡里的一行键值 */
 function Row({ k, children }: { k: string; children: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3 border-t border-white/[0.08] py-3 first:border-t-0">
@@ -70,7 +67,6 @@ function Row({ k, children }: { k: string; children: React.ReactNode }) {
   );
 }
 
-/** 代币经济环图（母币 / 子币共用） */
 function Donut({
   gradient,
   center,
@@ -116,7 +112,6 @@ export default function HomeContent({ lang }: { lang: Lang }) {
         })
         .catch(() => {});
     load();
-    // 有新的发射要能自己冒出来，60s 拉一次
     const timer = setInterval(load, 60_000);
     return () => {
       dead = true;
@@ -125,18 +120,11 @@ export default function HomeContent({ lang }: { lang: Lang }) {
   }, [network.id]);
 
   const mother = p?.pools.find((x) => x.isMother);
-  // 只有主网真的有池子才敢写 LIVE；devnet 上的测试池不算上线。
   const live = network.id === 'mainnet' && !!p && (p.pools?.length ?? 0) > 0;
   const cluster = network.id === 'mainnet' ? '' : '?cluster=devnet';
-  // 合约地址只在该网络真的部署后才显示：主网还没上线时 programId 可能被 env 填成 devnet 地址，
-  // 直接展示会给出一个主网上根本不存在的地址（并链到 solscan 主网的空白页）。
   const programId = guard === 'ok' ? network.programId || '' : '';
-  // 母币 mint：优先实时数据，其次本网络固定值；都没有就留空显示占位。
-  // devnet 有真实母币 mint，主网发行前留空，避免把计划地址当成已存在的 mint 展示。
   const fairMint = p?.fairMint || mother?.mint || network.motherMint || FAIR_MINT || '';
-  // devnet 的 mint 必须带网络标注，否则和主网计划 mint 看混。
   const fairMintLabel = network.id === 'devnet' ? `${t.stFairMint}（Devnet）` : t.stFairMint;
-  // 总发币量：按链上实际的池子数（stats.poolCount，含母币），与下方动态条的数量一致。
   const launched = p ? (p.stats?.poolCount ?? p.pools?.length ?? null) : null;
   const progress = Math.max(0, Math.min(100, Math.round((mother?.progress ?? 0) * 100)));
 
@@ -147,10 +135,7 @@ export default function HomeContent({ lang }: { lang: Lang }) {
 
   const dividendBal = p?.platform?.vaultLamports?.dividend ?? 0;
   const opsBal = p?.platform?.vaultLamports?.ops ?? 0;
-  // 累计分红：与图1「Dividend claims」行、状态卡「合计分红」行共用同一个字符串，保证两处数字完全一致。
   const totalDividendsDisplay = p ? `${fmtSol(p.platform?.totalDividends ?? 0, 3)} SOL` : '—';
-  // 分红进度的分母是金库起轮额 20 SOL（合约 DIVIDEND_MIN_LAMPORTS），不是曲线迁移门槛 400 SOL。
-  // 旧代码拿 threshold（= 迁移门槛）当分母，进度条永远贴近 0，文案却写「分红阈值」。
   const divThresholdSol = 20;
   const divPct = Math.min(100, Math.round((dividendBal / 1e9 / divThresholdSol) * 100));
   const opsPct = dividendBal + opsBal > 0 ? Math.round((opsBal / (dividendBal + opsBal)) * 100) : 0;
@@ -161,7 +146,6 @@ export default function HomeContent({ lang }: { lang: Lang }) {
       setCopied(v);
       setTimeout(() => setCopied(null), 1400);
     } catch {
-      /* 剪贴板被拒就静默失败，地址本身可读 */
     }
   };
 
@@ -191,7 +175,6 @@ export default function HomeContent({ lang }: { lang: Lang }) {
 
   return (
     <div className="flp-dark">
-      {/* ============ 协议 Program ID：属于整个协议，放在导航栏正下方居中条 ============ */}
       <div className="relative z-10 border-b border-white/[0.08] bg-white/[0.015]">
         <div className="mx-auto flex w-full max-w-[1160px] items-center justify-center gap-2 px-6 py-2.5">
           <span className="shrink-0 text-[10.5px] font-semibold uppercase tracking-[0.12em] text-white/35">
@@ -222,7 +205,6 @@ export default function HomeContent({ lang }: { lang: Lang }) {
         </div>
       </div>
 
-      {/* ============ 已发币动态条 ============ */}
       <LaunchTicker pools={p?.pools ?? []} lang={lang} />
 
       {/* ============ HERO ============ */}
@@ -238,7 +220,6 @@ export default function HomeContent({ lang }: { lang: Lang }) {
                 {live ? t.badgeLive : t.badge}
               </span>
 
-              {/* 总发币量：来自 /api/pools 的 stats.launched，读不到显示 — */}
               <span className="inline-flex items-center gap-1.5 rounded-full border border-white/12 bg-white/[0.03] px-3 py-1 text-[11px] text-white/55 gap-1">
                 {lang === 'en' ? (
                   <>
@@ -295,7 +276,6 @@ export default function HomeContent({ lang }: { lang: Lang }) {
             </div>
           </div>
 
-          {/* 实时状态卡：全部字段来自 /api/pools，读不到就显示占位，不编数 */}
           <div className="flp-card relative rounded-[18px] p-6 shadow-[0_30px_70px_-30px_rgba(0,0,0,0.9)]">
             <div className="mb-4 flex items-center justify-between gap-3">
               <span className="text-[11px] uppercase tracking-[0.1em] text-white/40">{t.statusLabel}</span>
@@ -373,7 +353,6 @@ export default function HomeContent({ lang }: { lang: Lang }) {
         </div>
       </section>
 
-      {/* ============ 生态条 ============ */}
       <div className="border-y border-white/10 bg-white/[0.012]">
         <div className="mx-auto flex w-full max-w-[1160px] flex-wrap items-center gap-x-8 gap-y-3 px-6 py-5">
           <span className="text-[11px] uppercase tracking-[0.1em] text-white/30">{t.trustLabel}</span>
@@ -443,7 +422,6 @@ export default function HomeContent({ lang }: { lang: Lang }) {
           </div>
 
           <div className="mt-10 grid grid-cols-1 gap-4 lg:grid-cols-2">
-            {/* ---------- 母币 4 / 3 / 2 / 1 ---------- */}
             <div className="flp-card flex flex-col rounded-[15px] p-6">
               <div className="flex items-baseline justify-between gap-3">
                 <span className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#B79BFF]">
@@ -481,7 +459,6 @@ export default function HomeContent({ lang }: { lang: Lang }) {
               <p className="mt-auto pt-5 text-[11.5px] leading-5 text-white/35">{t.tokNoteMother}</p>
             </div>
 
-            {/* ---------- 子币 85 / 10 / 5 ---------- */}
             <div className="flp-card flex flex-col rounded-[15px] p-6">
               <div className="flex items-baseline justify-between gap-3">
                 <span className="text-[11.5px] font-semibold uppercase tracking-[0.12em] text-[#7FE9BC]">

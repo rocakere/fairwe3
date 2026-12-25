@@ -13,23 +13,16 @@ const EXT: Record<string, string> = {
   'image/webp': 'webp',
 };
 
-/**
- * 单张图上限 100KB（客户端会先压到 512px / WebP）；整个请求（图 + 表单文本）留 300KB 余量。
- * 像素另有一条 1024 上限：100KB 的 PNG 也可能是 8000×8000 的「解压炸弹」，
- * 字节数管不住解码开销，所以两头都要卡。
- */
 const MAX_FILE_BYTES = 100 * 1024;
 const MAX_BODY_BYTES = 300 * 1024;
 const MAX_EDGE_PX = 1024;
 
-/** 频率限制：同一个 IP 10 分钟内最多 8 次上传（进程内内存，多实例各自计数）。 */
 const WINDOW_MS = 10 * 60 * 1000;
 const MAX_PER_WINDOW = 8;
 const hits = new Map<string, { count: number; resetAt: number }>();
 
 function rateLimited(ip: string): { ok: boolean; retryAfter?: number } {
   const now = Date.now();
-  // 顺手清理过期条目，避免 Map 无限增长
   if (hits.size > 5000) {
     for (const [k, v] of hits) if (v.resetAt <= now) hits.delete(k);
   }
@@ -45,7 +38,6 @@ function rateLimited(ip: string): { ok: boolean; retryAfter?: number } {
   return { ok: true };
 }
 
-/** 按文件头字节判断真实图片类型，防止改扩展名上传任意文件。 */
 function sniff(buf: Buffer): 'png' | 'jpg' | 'webp' | null {
   if (buf.length < 12) return null;
   if (buf[0] === 0x89 && buf[1] === 0x50 && buf[2] === 0x4e && buf[3] === 0x47) return 'png';
@@ -54,7 +46,6 @@ function sniff(buf: Buffer): 'png' | 'jpg' | 'webp' | null {
   return null;
 }
 
-/** 从文件头读像素尺寸（PNG / JPEG）；WebP 读不到就跳过，只按字节卡。 */
 function pixelSize(buf: Buffer): { width: number; height: number } | null {
   if (buf.length > 24 && buf[0] === 0x89 && buf.toString('latin1', 1, 4) === 'PNG') {
     return { width: buf.readUInt32BE(16), height: buf.readUInt32BE(20) };
@@ -64,7 +55,6 @@ function pixelSize(buf: Buffer): { width: number; height: number } | null {
     while (i + 9 < buf.length) {
       if (buf[i] !== 0xff) { i += 1; continue; }
       const marker = buf[i + 1];
-      // SOF0/SOF1/SOF2 才带尺寸；其余段直接按段长跳过
       if (marker >= 0xc0 && marker <= 0xc3) {
         return { height: buf.readUInt16BE(i + 5), width: buf.readUInt16BE(i + 7) };
       }
@@ -90,13 +80,6 @@ const MIME: Record<string, string> = {
   webp: 'image/webp',
 };
 
-/**
- * 存一份二进制，返回可公开访问的 URL。
- *
- * 线上（Vercel）运行时文件系统只读，必须落到对象存储；这里用 Vercel Blob。
- * 本地 `npm run dev` 没有 BLOB_READ_WRITE_TOKEN 时退回写 public/ 目录，
- * 保证本地链路也能跑通。
- */
 async function store(bytes: Buffer, key: string, contentType: string, origin: string): Promise<string> {
   if (process.env.BLOB_READ_WRITE_TOKEN) {
     const blob = await put(key, bytes, {
@@ -116,13 +99,6 @@ async function store(bytes: Buffer, key: string, contentType: string, origin: st
   return `${origin}/${key}`;
 }
 
-/**
- * 上传代币图片与链下 metadata JSON。
- *
- * 图片和 JSON 都存到 Vercel Blob（公开可读），返回的 `uri` 直接写进
- * Token-2022 的 metadata 扩展 —— 所以这个 URL 必须是长期有效的，
- * 不能指向临时文件或只读文件系统。
- */
 export async function POST(req: Request) {
   const gate = publicIssuanceBlocked();
   if (gate) return gate;

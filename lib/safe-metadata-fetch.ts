@@ -10,7 +10,6 @@ const ALLOWED_HOSTS = new Set([
   "cf-ipfs.com",
 ]);
 
-/** arweave.net 现在会 302 到 `https://<txid>.arweave.net/<txid>`，一级子域名同样是官方网关。 */
 const ARWEAVE_SUBDOMAIN = /^[a-z0-9_-]{1,64}\.arweave\.net$/i;
 
 function allowedHost(hostname: string): boolean {
@@ -45,7 +44,6 @@ async function validateUrl(raw: string): Promise<URL> {
   return url;
 }
 
-/** arweave.net 的 302 只在 body 里给跳转目标（有时是 JSON，有时是纯文本），Location 头为空。 */
 async function redirectTarget(response: Response): Promise<string | null> {
   const header = response.headers.get("location");
   if (header) return header;
@@ -61,7 +59,6 @@ async function redirectTarget(response: Response): Promise<string | null> {
       if (typeof j.location === "string" && j.location) return j.location;
       if (typeof j.body === "string") text = j.body;
     } catch {
-      /* 纯文本，直接在下面正则里捞 */
     }
   }
   const m = text.match(/(?:https?:)?\/\/[a-z0-9_-]{1,64}\.arweave\.net\/\S+/i);
@@ -69,11 +66,6 @@ async function redirectTarget(response: Response): Promise<string | null> {
 }
 
 /** Fetch only trusted public metadata hosts, validate every redirect and cap the body. */
-/**
- * 超时从 3.5s 提到 8s（2026-12-13 实测）：arweave.net 的裸地址不是直接把 JSON 给你，
- * 而是先 302 到 `<规范子域>.arweave.net`，这一跳实测 2.4–5.8 秒，冷交易更慢。
- * 3.5s 会把「慢但能取到」的 uri 判成失败，页面于是没有 logo 与社交链接。
- */
 export async function fetchMetadata(uri: string, timeoutMs = 8000): Promise<unknown> {
   let current = new URL(uri);
   const controller = new AbortController();

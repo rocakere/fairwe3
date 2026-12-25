@@ -1,22 +1,3 @@
-/**
- * 加密 mint 池「真实 BLOB + 真实密钥」干净环境恢复演练（专家第 11 轮 · 主网 GO 前第 2 项，2026-12-16）。
- *
- * 与 _drill-mint-pool-restore.mjs（等价信封演练）的区别：那份用假令牌在临时目录造密文；
- * 这份用真实 BLOB_READ_WRITE_TOKEN 读真实 BLOB 存储（store_oJdmEagn2SXM5ccR），
- * 解密真实密文，并在干净子进程里核对每一把私钥可用。
- *
- * 边界（必须如实写进放行单）：
- *   - BLOB 侧：真实存储 + 真实令牌，已覆盖。
- *   - Redis 侧：本机没有 Upstash 凭据，不能碰生产实例；这里起一个本地
- *     Upstash-REST 兼容桩（/ 与 /pipeline 两个入口，只用 lrange/llen/rpush/sadd/smembers），
- *     让官网真实的 scripts/restore-mint-pool-from-backup.mjs 原样跑在「空池」上，
- *     验证备份 → 干净池、幂等、issued 台账拦已发号的完整恢复路径。
- *     生产 Upstash 的实库恢复仍需所有者提供 UPSTASH_REDIS_REST_URL/TOKEN。
- *
- * 用法（只从环境读令牌，不落任何 .env）：
- *   BLOB_READ_WRITE_TOKEN=... node scripts/_drill-mint-pool-real.mjs
- * 退出码：0 全过 / 1 有失败断言 / 2 缺令牌
- */
 import fs from 'fs';
 import os from 'os';
 import path from 'path';
@@ -49,7 +30,6 @@ function decryptEnvelope(item, token) {
   return Buffer.from(Buffer.concat([d.update(raw.subarray(0, -16)), d.final()]));
 }
 
-// ── 子进程：干净环境，只给令牌 ─────────────────────────────────────────────
 if (process.argv.includes('--child-legacy') || process.argv.includes('--child-envelope')) {
   const legacy = process.argv.includes('--child-legacy');
   const file = process.argv[process.argv.indexOf(legacy ? '--child-legacy' : '--child-envelope') + 1];
@@ -85,7 +65,6 @@ if (process.argv.includes('--child-legacy') || process.argv.includes('--child-en
   }
 }
 
-// ── 父进程 ─────────────────────────────────────────────────────────────────
 const TOKEN = process.env.BLOB_READ_WRITE_TOKEN;
 if (!TOKEN) { console.error('BLOB_READ_WRITE_TOKEN missing'); process.exit(2); }
 
@@ -104,7 +83,7 @@ function child(args, token) {
     timeout: 300000,
   });
   let parsed = null;
-  try { parsed = JSON.parse((r.stdout || '').trim().split('\n').pop()); } catch { /* 非 JSON 即失败路径 */ }
+  try { parsed = JSON.parse((r.stdout || '').trim().split('\n').pop()); } catch {  }
   return { code: r.status, parsed, stdout: r.stdout, stderr: r.stderr };
 }
 
@@ -203,7 +182,6 @@ const server = http.createServer((req, res) => {
 await new Promise((r) => server.listen(0, '127.0.0.1', r));
 const port = server.address().port;
 
-// 注意：必须用异步 spawn。用 spawnSync 会卡住父进程的事件循环，本地 Upstash 桩就没法应答 → 死锁。
 function restore(args = []) {
   return new Promise((resolve) => {
     const p = spawn(process.execPath, ['scripts/restore-mint-pool-from-backup.mjs', ...args], {
@@ -242,7 +220,6 @@ ok('再次 dry-run：present=全部、restore=0（幂等，不重复入池）',
   dry2.code === 0 && !!dry2.m && dry2.m[1] === backupCount && dry2.m[2] === 0 && dry2.m[3] === 0,
   dry2.m ? `backup=${dry2.m[0]} present=${dry2.m[1]} issued=${dry2.m[2]} restore=${dry2.m[3]}` : dry2.stderr.slice(0, 200));
 
-// 模拟「某把号已经下发过」：从池里拿走一条，并把它的公钥记进 issued 台账
 const { Keypair } = await import('@solana/web3.js');
 const listRaw = lists.get(AVAILABLE);
 const stolenRaw = listRaw.shift();

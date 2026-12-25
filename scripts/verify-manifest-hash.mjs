@@ -1,9 +1,4 @@
 #!/usr/bin/env node
-// 公开 manifest 三方字节哈希门禁（专家 2026-12-21 第 2 项）：
-//   生产 URL 字节哈希 == Arweave L1 字节哈希 == 本地规范 LF 字节哈希
-// 同时校验本地文件无任何 CR 字节且字节数等于锁定值，防止 Windows Git 转 CRLF。
-// 用法：node scripts/verify-manifest-hash.mjs [--production URL] [--arweave URL] [--local FILE] [--local-only]
-// 默认读取 scripts/manifest-lock.json（{production_url, arweave_url, bytes, sha256}）。
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';

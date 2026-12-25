@@ -27,11 +27,9 @@ export default function TokenDetail({ mint, lang }: { mint: string; lang: Lang }
   const [supply, setSupply] = useState<number | null>(null);
   const [trade, setTrade] = useState(false);
   const [copied, setCopied] = useState(false);
-  // 主网只在外部平台交易：本站不给买卖入口
   const canTrade = network.id !== 'mainnet';
 
   const pool = useMemo(() => data?.pools.find((p) => p.mint === mint) ?? null, [data, mint]);
-  // 母币兜底官方社交（devnet 母币 uri 为旧 logo 读不到 json）；子币只用自身 meta
   const socials = {
     website: pool?.website || (pool?.isMother ? FAIR_SOCIALS.website : ''),
     twitter: pool?.twitter || (pool?.isMother ? FAIR_SOCIALS.twitter : ''),
@@ -59,7 +57,6 @@ export default function TokenDetail({ mint, lang }: { mint: string; lang: Lang }
 
   const priceUsd = pool?.priceUsd ?? null;
   const marketCap = priceUsd != null && supply != null ? priceUsd * supply : null;
-  // 毕业后流动性用 DAMM 池实时 SOL 储备；曲线 quoteReserve 迁移后冻结，不能再用
   const liqReserve: number = (pool?.isMigrated && pool.dammQuoteReserve != null ? pool.dammQuoteReserve : pool?.quoteReserve) ?? 0;
   const liqUsd = data?.solUsd != null && pool ? (liqReserve / 1e9) * data.solUsd : null;
   const L = lang === 'en'
@@ -78,7 +75,6 @@ export default function TokenDetail({ mint, lang }: { mint: string; lang: Lang }
     <main className="mx-auto max-w-5xl px-4 py-10 sm:px-6">
       <a href={lang === 'en' ? '/en/explore' : '/explore'} className="text-xs font-semibold text-purple-700 underline">{L.back}</a>
 
-      {/* 头部：logo / 符号(加粗,业界惯例) / 名称(灰) / mint / 状态 */}
       <div className="mt-4 flex flex-wrap items-center gap-3">
         {pool.image ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -103,7 +99,6 @@ export default function TokenDetail({ mint, lang }: { mint: string; lang: Lang }
         </div>
       </div>
 
-      {/* 资料统计 */}
       <div className="mt-6 grid grid-cols-2 gap-3 sm:grid-cols-5">
         {[
           [L.cap, fmtUsdAmount(marketCap)],
@@ -120,7 +115,6 @@ export default function TokenDetail({ mint, lang }: { mint: string; lang: Lang }
       </div>
 
       <div className="mt-6 grid gap-6 lg:grid-cols-[1fr_320px]">
-        {/* 代币资料：合约地址、池子、创建者、募资进度 */}
         <div className="rounded-2xl border border-black/10 bg-white/70 p-5">
           <div className="text-sm font-semibold text-black">{L.info}</div>
           <dl className="mt-4 space-y-3 text-[12px]">
@@ -174,7 +168,6 @@ export default function TokenDetail({ mint, lang }: { mint: string; lang: Lang }
           </div>
         </div>
 
-        {/* 交易入口：devnet 才有；主网提示去外部平台 */}
         <div className="space-y-4">
           {canTrade ? (
             <button onClick={() => setTrade(true)}

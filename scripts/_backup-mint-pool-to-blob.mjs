@@ -1,12 +1,3 @@
-/**
- * 把本机逐条信封备份 scripts/mint-pool.local.encrypted.json 原样（密文）上传到 Vercel BLOB，
- * 并回读校验 sha256。
- *
- * 说明：文件本身就是 AES-256-GCM 逐条密文（key = sha256(BLOB_READ_WRITE_TOKEN)），上传的是密文不是明文；
- * 与旧版 mint-pool.json（legacy 打包格式、25 把）并存，不覆盖它。
- *
- * 用法：BLOB_READ_WRITE_TOKEN=... node scripts/_backup-mint-pool-to-blob.mjs [pathname]
- */
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';

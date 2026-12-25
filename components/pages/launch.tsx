@@ -15,7 +15,6 @@ import {
 } from '@/lib/mint-lease-client';
 import { compressTokenImage } from '@/lib/launch-image';
 
-// 85% 出口：0 创作者钱包 / 1 FAIR 加池金库 / 2 创作者程序账户。发币时定死，之后没有 setter。
 type ExitChoice = 'creator' | 'fair_vault' | 'program';
 type Stage = 'upload' | LaunchStep;
 
@@ -85,7 +84,6 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
     if (!file) return;
     if (!file.type.startsWith('image/')) return setError(t.alertImageType);
     try {
-      // 先压到 512px / ≤100KB 再进表单：原图多大都不影响落地体积与页面流量。
       const compressed = await compressTokenImage(file);
       const dataUrl = await new Promise<string>((resolve, reject) => {
         const reader = new FileReader();
@@ -117,9 +115,7 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
     setError('');
     if (!connected || !publicKey || !signTransaction || !signMessage) return setError(t.alertConnect);
     if (!network.programId) return setError(t.alertNoProgram.replace('{net}', network.label));
-    // fail-closed（第六轮 P1-12）：只有 'ok' 才放行；unreachable/undeployed/checking 一律停
     if (guard !== 'ok') return setError(`链上地址未通过校验（${guard}），已停止签名 / address verification required: ${guardDetail}`);
-    // 主网发币尚未放行：在图片上传、领取 mint 租约之前直接拦住，避免留下无效上传与租约。
     if (launchClosed) return setError(`${closedMessage} — ${closedDetail}`);
     if (!form.name.trim() || !form.symbol.trim()) return setError(t.alertName);
     if (!form.image) return setError(t.alertImage);
@@ -129,8 +125,6 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
       if (!addr) return setError(t.alertRouteEmpty);
       let pk: PublicKey;
       try { pk = new PublicKey(addr); } catch { return setError(t.alertRouteBad); }
-      // 链上会再核一次；这里先拦，免得白烧手续费。四条与合约一致：
-      // 非 System 持有、非可执行、不归本协议、已付租金。
       const acc = await connection.getAccountInfo(pk, 'confirmed');
       if (!acc) return setError(t.alertRouteBad);
       if (acc.owner.toBase58() === '11111111111111111111111111111111') return setError(t.alertRouteBad);
@@ -149,7 +143,6 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
     setStage('upload');
     let lease: MintLease | null = null;
     try {
-      // data URL → Blob（不走 fetch，避免 CSP connect-src 拦 data:）
       const [hdr, b64] = form.image.split(',');
       const mime = hdr.match(/data:([^;]+)/)?.[1] ?? 'image/png';
       const bytes = Uint8Array.from(atob(b64), (c) => c.charCodeAt(0));
@@ -169,8 +162,6 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
       }
       const { uri } = await res.json();
 
-      // 刷新/断线后的续跑：同一标签页里的租约还在，只是丢了内存引用。
-      // 不恢复的话，用户重试会再领一枚新 mint，链上就会多出一个没人认领的曲线池。
       if (!leaseRef.current || leaseOwnerRef.current !== publicKey.toBase58()) {
         const stored = loadLease(publicKey.toBase58());
         if (stored) {
@@ -181,7 +172,6 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
       lease = leaseRef.current || await reserveMintLease(publicKey, signMessage);
       leaseRef.current = lease;
       leaseOwnerRef.current = publicKey.toBase58();
-      // 领取即落 sessionStorage：刷新后仍能用这枚 mint 续跑，不会另起一个孤儿池。
       saveLease(publicKey.toBase58(), lease, lease.mint);
       const out = await launchToken(connection, publicKey, signTransaction, {
         name: form.name.trim(),
@@ -203,11 +193,8 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
       leaseRef.current = null;
       leaseOwnerRef.current = '';
     } catch (e) {
-      // 发送结果可能未知时绝不把同一 mint 私钥重新入池；租约过期也不会重复使用。
       if (lease) await finishMintLease(lease.leaseId, 'commit');
       const msg = (e as Error).message ?? String(e);
-      // 报错后核对链上：只有 token_config 真的存在才算发射成功。
-      // 池子和 mint 可能因「建池成功、登记失败」而残留，那种情况必须报错而不是显示成功。
       if (lease) {
         const probe = await probeLaunch(
           connection,
@@ -259,7 +246,6 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
           <label className={label}>{t.fSymbol}</label>
           <input name="symbol" value={form.symbol} onChange={handleChange} className={field} placeholder={t.phSymbol} />
         </div>
-        {/* 实时预览：与行情条/详情页同口径（符号加粗在前、名称灰字在后），防名称/符号填反 */}
         <div className="rounded-lg border border-purple-200 bg-purple-50/60 px-3 py-2">
           <div className="text-[10px] text-black/45">{t.fPreview}</div>
           <div className="mt-1 flex flex-wrap items-center gap-2 text-sm">
@@ -410,7 +396,6 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
           <div className="mt-1 text-purple-700/80">{t.jitoTip}</div>
         </div>
 
-        {/* 状态区：进度 + 内联错误，不弹原生 alert，也不会只剩转圈 */}
         {busy && (
           <div className="rounded border border-blue-200 bg-blue-50 px-3 py-3 text-xs leading-5 text-blue-800">
             <div className="font-semibold">{stageText(stage)}</div>

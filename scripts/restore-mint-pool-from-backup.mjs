@@ -1,12 +1,3 @@
-/**
- * 灾难恢复：把本地加密备份 mint-pool.local.encrypted.json 补回 Redis 池。
- * 仅追加「Redis 现存没有 且 从未下发过(issued 台账)」的号，绝不重发已用/已在池的号。
- * 用法（env 需 BLOB_READ_WRITE_TOKEN + UPSTASH_*，不要设 PROXY）：
- *   node scripts/restore-mint-pool-from-backup.mjs [--dry-run] [--check-chain]
- * --check-chain 需 SOLANA_RPC_DEVNET/MAINNET env：额外跳过 mint 已上链的号（即历史已消耗），
- * 弥补 issued 台账启用前的消耗记录。灾难恢复建议带上。
- * 备份本身已是同密钥 AES-256-GCM 密文，直接 rpush，不解密落盘。
- */
 import fs from 'fs';
 import path from 'path';
 import crypto from 'crypto';
