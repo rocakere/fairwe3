@@ -18,6 +18,24 @@ import { compressTokenImage } from '@/lib/launch-image';
 type ExitChoice = 'creator' | 'fair_vault' | 'program';
 type Stage = 'upload' | LaunchStep;
 
+// Same normalisation as the upload route: bare domains and bare handles are
+// turned into absolute https URLs, everything else is rejected before we send.
+const normalizeLink = (raw: string) => {
+  const value = raw.trim().replace(/^@+/, '').replace(/^\/+/, '');
+  if (!value) return '';
+  return /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(value) ? value : `https://${value}`;
+};
+
+const linkBad = (raw: string): string | null => {
+  const value = normalizeLink(raw);
+  if (!value) return null;
+  try {
+    return new URL(value).protocol === 'https:' ? null : value;
+  } catch {
+    return value;
+  }
+};
+
 export default function LaunchContent({ lang }: { lang: Lang }) {
   const t = dict[lang].launch;
   const { network, guard, guardDetail } = useNetwork();
@@ -30,6 +48,7 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
   const [mint, setMint] = useState('');
   const [stage, setStage] = useState<Stage | null>(null);
   const [error, setError] = useState('');
+  const [maybeOnChain, setMaybeOnChain] = useState(false);
   const [reconciled, setReconciled] = useState(false);
   const [routeAck, setRouteAck] = useState(false);
   const [info, setInfo] = useState<{ pool?: string; buySignature?: string }>({});
@@ -113,12 +132,22 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
 
   const submit = async () => {
     setError('');
+    setMaybeOnChain(false);
     if (!connected || !publicKey || !signTransaction || !signMessage) return setError(t.alertConnect);
     if (!network.programId) return setError(t.alertNoProgram.replace('{net}', network.label));
     if (guard !== 'ok') return setError(`链上地址未通过校验（${guard}），已停止签名 / address verification required: ${guardDetail}`);
     if (launchClosed) return setError(`${closedMessage} — ${closedDetail}`);
     if (!form.name.trim() || !form.symbol.trim()) return setError(t.alertName);
     if (!form.image) return setError(t.alertImage);
+    const links: Array<[string, string]> = [
+      [t.fWeb, form.website],
+      [t.fX, form.x],
+      [t.fTg, form.telegram],
+    ];
+    for (const [label, raw] of links) {
+      const bad = linkBad(raw);
+      if (bad) return setError(t.alertLinkBad.replace('{field}', label).replace('{value}', raw.trim()));
+    }
     let exitProgram: string | undefined;
     if (form.exitChoice === 'program') {
       const addr = form.exitProgramAddr.trim();
@@ -152,9 +181,9 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
       fd.append('name', form.name);
       fd.append('symbol', form.symbol);
       fd.append('description', form.description);
-      fd.append('website', form.website);
-      fd.append('x', form.x);
-      fd.append('telegram', form.telegram);
+      fd.append('website', normalizeLink(form.website));
+      fd.append('x', normalizeLink(form.x));
+      fd.append('telegram', normalizeLink(form.telegram));
       const res = await fetch('/api/upload', { method: 'POST', body: fd });
       if (!res.ok) {
         const body = await res.json().catch(() => ({}));
@@ -173,6 +202,7 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
       leaseRef.current = lease;
       leaseOwnerRef.current = publicKey.toBase58();
       saveLease(publicKey.toBase58(), lease, lease.mint);
+      setMaybeOnChain(true);
       const out = await launchToken(connection, publicKey, signTransaction, {
         name: form.name.trim(),
         symbol: form.symbol.trim(),
@@ -406,7 +436,7 @@ export default function LaunchContent({ lang }: { lang: Lang }) {
           <div className="rounded border border-red-200 bg-red-50 px-3 py-3 text-xs leading-5 text-red-800">
             <div className="font-semibold">{t.errTitle}</div>
             <div className="mt-1 break-all">{error}</div>
-            <div className="mt-1 text-red-700/70">{t.errHint}</div>
+            {maybeOnChain && <div className="mt-1 text-red-700/70">{t.errHint}</div>}
           </div>
         )}
 

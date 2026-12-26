@@ -66,11 +66,37 @@ function pixelSize(buf: Buffer): { width: number; height: number } | null {
 }
 
 const clip = (v: FormDataEntryValue | null, max: number) => String(v ?? '').trim().slice(0, max);
-const safeLink = (v: FormDataEntryValue | null) => {
+
+class LinkError extends Error {}
+
+// The launch form is free text, so bare domains, bare handles and scheme-only
+// stubs ("https://") are normal input. `new URL()` throws a bare "Invalid URL"
+// on all of them, so normalise to an absolute URL before parsing.
+const normalizeLink = (raw: string) => {
+  const value = raw.trim().replace(/^@+/, '').replace(/^\/+/, '');
+  if (!value) return '';
+  return /^[a-zA-Z][a-zA-Z0-9+.-]*:/.test(value) ? value : `https://${value}`;
+};
+
+const LINK_LABEL: Record<string, string> = {
+  website: '网页链接',
+  x: 'X 链接',
+  telegram: 'Telegram 链接',
+};
+
+const safeLink = (v: FormDataEntryValue | null, field: keyof typeof LINK_LABEL) => {
   const value = clip(v, 200);
   if (!value) return '';
-  const url = new URL(value);
-  if (url.protocol !== 'https:') throw new Error('external links must use HTTPS');
+  const label = LINK_LABEL[field];
+  let url: URL;
+  try {
+    url = new URL(normalizeLink(value));
+  } catch {
+    throw new LinkError(`${label}格式不对：“${value}”不是完整网址，请写全 https:// 开头（例如 https://example.com），或者留空`);
+  }
+  if (url.protocol !== 'https:') {
+    throw new LinkError(`${label}必须以 https:// 开头（当前填的是“${value}”），或者留空`);
+  }
   return url.toString();
 };
 
@@ -167,9 +193,9 @@ export async function POST(req: Request) {
       symbol: clip(form.get('symbol'), 16),
       description: clip(form.get('description'), 600),
       image,
-      website: safeLink(form.get('website')),
-      twitter: safeLink(form.get('x')),
-      telegram: safeLink(form.get('telegram')),
+      website: safeLink(form.get('website'), 'website'),
+      twitter: safeLink(form.get('x'), 'x'),
+      telegram: safeLink(form.get('telegram'), 'telegram'),
     };
     uri = await store(
       Buffer.from(JSON.stringify(meta, null, 2), 'utf8'),
@@ -184,6 +210,9 @@ export async function POST(req: Request) {
         { error: '图片存储未配置（缺 BLOB_READ_WRITE_TOKEN），暂时无法发射' },
         { status: 503 },
       );
+    }
+    if (e instanceof LinkError) {
+      return NextResponse.json({ error: msg }, { status: 400 });
     }
     console.error('upload failed', e);
     return NextResponse.json({ error: `upload failed: ${msg}` }, { status: 500 });
