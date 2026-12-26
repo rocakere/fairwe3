@@ -10,7 +10,7 @@ import { OG_IMAGE_EN, SITE_NAME, SITE_URL } from '@/lib/seo';
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
   title: {
-    default: 'FAIR — Fair Launch Protocol on Solana',
+    default: 'Fairbackers (FAIR) — Solana launch protocol',
     template: '%s',
   },
   description:
@@ -37,19 +37,19 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     siteName: SITE_NAME,
-    title: 'FAIR — Fair Launch Protocol on Solana',
+    title: 'Fairbackers (FAIR) — Solana launch protocol',
     description:
       'Fixed 1B supply, no pre-mine, authorities revoked, LP locked forever. Fair launches on Solana, verified on-chain.',
     url: '/',
     locale: 'en_US',
     alternateLocale: ['zh_CN'],
-    images: [{ url: OG_IMAGE_EN, width: 1200, height: 630, alt: 'FAIR — Fair Launch Protocol on Solana' }],
+    images: [{ url: OG_IMAGE_EN, width: 1200, height: 630, alt: 'Fairbackers (FAIR) — Solana launch protocol' }],
   },
   twitter: {
     card: 'summary_large_image',
     site: '@fairbackers',
     creator: '@fairbackers',
-    title: 'FAIR — Fair Launch Protocol on Solana',
+    title: 'Fairbackers (FAIR) — Solana launch protocol',
     description:
       'Fixed 1B supply, no pre-mine, authorities revoked, LP locked forever. Fair launches on Solana, verified on-chain.',
     images: [OG_IMAGE_EN],

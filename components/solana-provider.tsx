@@ -83,8 +83,8 @@ export function SolanaProvider({ children }: { children: ReactNode }) {
         const adapter = new m.SolanaMobileWalletAdapter({
           addressSelector: m.createDefaultAddressSelector(),
           appIdentity: {
-            name: 'FLP Backers',
-            uri: typeof window !== 'undefined' ? window.location.origin : 'https://flp-backers.vercel.app',
+            name: 'Fairbackers',
+            uri: typeof window !== 'undefined' ? window.location.origin : 'https://fairbackers.com',
             icon: '/logo.png',
           },
           authorizationResultCache: m.createDefaultAuthorizationResultCache(),

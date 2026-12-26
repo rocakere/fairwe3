@@ -33,7 +33,7 @@ function ZhBody() {
     <main className="mx-auto max-w-3xl px-6 py-16">
       <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-purple-700">WHITEPAPER · v3.3</p>
       <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-gray-900 sm:text-5xl">
-        <span className="block sm:inline">FairLaunch Protocol</span>
+        <span className="block sm:inline">Fairbackers</span>
         <span className="block sm:ml-2 sm:inline">白皮书</span>
       </h1>
       <p className="mt-4 text-sm text-gray-500">
@@ -73,7 +73,7 @@ function ZhBody() {
 
       <div className="wp-card anim-fade-up mt-8 p-6 text-sm leading-7 text-gray-600">
         <span className="font-semibold text-gray-900">摘要　</span>
-        FLP 是部署在 Solana 上的发币协议。它要做的事只有一件：把&quot;公平发射&quot;从营销词变成由合约强制执行的规则集合。任何人用同一套模板发币，税收到销毁到分红的路径全部写死在链上，发币方在发射后无法修改税率、无法增发、无法抽走流动性。任何人拿到合约地址，都能自己核对规则，无需相信官网的说法。
+        Fairbackers 是部署在 Solana 上的发币协议。它要做的事只有一件：把&quot;公平发射&quot;从营销词变成由合约强制执行的规则集合。任何人用同一套模板发币，税收到销毁到分红的路径全部写死在链上，发币方在发射后无法修改税率、无法增发、无法抽走流动性。任何人拿到合约地址，都能自己核对规则，无需相信官网的说法。
       </div>
 
       <h2 className="mt-12 text-xl font-bold text-black">一、这个协议解决什么</h2>
@@ -83,7 +83,7 @@ function ZhBody() {
         <p><span className="font-semibold text-black">发币方留后门。</span>mint 权限没放弃，随时能增发砸盘；update 权限没放弃，随时能把税率改到 99%。</p>
         <p><span className="font-semibold text-black">热度过去就没人负责。</span>税一直收，却收进团队口袋，持币者一分钱拿不到。</p>
         <p><span className="font-semibold text-black">流动性随时被抽走。</span>LP 留在团队手里，价格涨起来就撤池、改配或转走，剩下的人接一个空池。</p>
-        <p>对应的四个解法就是 FLP 的四根支柱：同笔交易原子发射、权限在发射时即放弃、税收自动回流给持币者、LP 永久锁定不可撤回。</p>
+        <p>对应的四个解法就是 Fairbackers 的四根支柱：同笔交易原子发射、权限在发射时即放弃、税收自动回流给持币者、LP 永久锁定不可撤回。</p>
         <p>合约无增发，无冻结，无转账税。交易费率、分账比例、自动销毁、自动加池、LP 永久锁定、5% 预留与释放曲线、发币费 0.01 SOL、分红与加池的执行档位，全部是编译期常量，链上不存在修改入口。可变面只有三处，且全部要 admin 签名：三个收款地址（运营收款 ops_owner、分红签名 dividend_authority、回购与日常执行 ops）、曲线与迁移白名单的登记与启停、以及全局暂停开关 paused。admin 本身走两步移交（先提名、再由新 admin 自己接受），不存在单笔交易直接换人。升级权在主网弃权之前保留在部署密钥手里，弃权是单独、可验证的一步——弃权之后程序不可替换。逐条权限见 IMMUTABILITY.md。</p>
       </div>
 
@@ -154,7 +154,7 @@ function ZhBody() {
 
       <h3 className="mt-8 font-semibold text-black">2.8 FAIR 母币的开发者预留</h3>
       <p className="mt-2 text-sm leading-7 text-black/70">
-        FAIR 是 FLP 的母币，总量 10 亿枚。与平台后续发行的所有新币不同，FAIR 为覆盖审计、前端托管与初期开发，预留 <span className="font-semibold text-black">5%（50,000,000 枚）</span>给开发者；这 5% 只有一份，总量按 65 / 30 / 5 切分为曲线可售 6.5 亿、迁移池 3 亿与预留 5,000 万。
+        FAIR 是 Fairbackers 的母币，总量 10 亿枚。与平台后续发行的所有新币不同，FAIR 为覆盖审计、前端托管与初期开发，预留 <span className="font-semibold text-black">5%（50,000,000 枚）</span>给开发者；这 5% 只有一份，总量按 65 / 30 / 5 切分为曲线可售 6.5 亿、迁移池 3 亿与预留 5,000 万。
       </p>
       <p className="mt-3 text-sm leading-7 text-black/70">
         5% 不是发币后再转，而是<span className="font-semibold text-black">创世即写进池子参数</span>：曲线池的 <span className="font-mono text-xs">leftover</span> 在创建时就指向链上的 <span className="font-mono text-xs">dev_vault</span> 账户（PDA：<span className="font-mono text-xs">[b&quot;dev_vault&quot;]</span>），合约在登记母币时现场核对这一项——指向任何别的地址都会被链上拒绝（<span className="font-mono text-xs">LeftoverReceiverMismatch</span>）。这 5,000 万枚的曲线数学走不到，迁移完成、绑池之后由 keeper 发一笔 DBC 的 <span className="font-mono text-xs">withdraw_leftover</span>，一次性提进 dev_vault 名下的代币账户，数量足额 50,000,000 枚，提币不扣税。此后它只能通过 <span className="font-mono text-xs">harvest_dev_vesting</span> 指令流向初始化时写死的 <span className="font-mono text-xs">config.dev_beneficiary</span>——该地址写入后没有任何 setter 可以改，任何人（包括开发者本人）都无法把钱改投他处，第三方也可以代为触发释放，资金去向由合约固定。
@@ -411,7 +411,7 @@ function EnBody() {
     <main className="mx-auto max-w-3xl px-6 py-16">
       <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-purple-700">WHITEPAPER · v3.3</p>
       <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-gray-900 sm:text-5xl">
-        <span className="block sm:inline">FairLaunch Protocol</span>
+        <span className="block sm:inline">Fairbackers</span>
         <span className="block sm:ml-2 sm:inline">Whitepaper</span>
       </h1>
       <p className="mt-4 text-sm text-gray-500">
@@ -451,7 +451,7 @@ function EnBody() {
 
       <div className="wp-card anim-fade-up mt-8 p-6 text-sm leading-7 text-gray-600">
         <span className="font-semibold text-gray-900">Abstract　</span>
-        FLP is a token launch protocol deployed on Solana. It does one thing: turn &quot;fair launch&quot; from a marketing phrase into a set of rules enforced by smart contracts. Anyone can launch a token with the same template. The path from trading fees to burns to dividends is written into the contract, and issuers cannot change tax rates, mint new supply or pull liquidity after launch. Anyone who has the contract address can verify the rules themselves instead of trusting the website.
+        Fairbackers is a token launch protocol deployed on Solana. It does one thing: turn &quot;fair launch&quot; from a marketing phrase into a set of rules enforced by smart contracts. Anyone can launch a token with the same template. The path from trading fees to burns to dividends is written into the contract, and issuers cannot change tax rates, mint new supply or pull liquidity after launch. Anyone who has the contract address can verify the rules themselves instead of trusting the website.
       </div>
 
       <h2 className="mt-12 text-xl font-bold text-black">1. What This Protocol Solves</h2>
@@ -461,7 +461,7 @@ function EnBody() {
         <p><span className="font-semibold text-black">Backdoors left by the issuer.</span> Mint authority not revoked means supply can be inflated at will; update authority not revoked means tax can be set to 99% overnight.</p>
         <p><span className="font-semibold text-black">No one is accountable afterwards.</span> Fees keep being collected, they land in the team wallet, and holders get nothing.</p>
         <p><span className="font-semibold text-black">Liquidity pulled at will.</span> When the LP stays in the team&apos;s hands, a rally is the cue to pull the pool, reconfigure it or move it elsewhere, leaving everyone else with an empty shell.</p>
-        <p>FLP answers each of these with a pillar of its own: atomic single-transaction launch, authorities revoked at launch, fees flowing back to holders automatically, and LP permanently locked.</p>
+        <p>Fairbackers answers each of these with a pillar of its own: atomic single-transaction launch, authorities revoked at launch, fees flowing back to holders automatically, and LP permanently locked.</p>
         <p>The contract has no minting, no freeze and no transfer tax. Fee rates, split ratios, auto-burn, auto liquidity top-up, permanent LP lock, the 5% reserve and its vesting curve, the 0.01 SOL launch fee, and the dividend / top-up execution tiers are all compile-time constants with no on-chain modification entry. Only three surfaces are mutable, and every one of them needs the admin signature: the three receiving addresses (operations <span className="font-mono text-xs">ops_owner</span>, dividend signer <span className="font-mono text-xs">dividend_authority</span>, buyback executor <span className="font-mono text-xs">config.ops</span>), the curve / migration whitelist registration and toggles, and the global <span className="font-mono text-xs">paused</span> switch. Admin itself moves in two steps (nominate, then the new admin accepts) — there is no single transaction that swaps hands. The upgrade authority stays with the deploy key until a separate, verifiable renounce step after mainnet launch; renouncing is what makes the program un-replaceable, and we do not claim it happened before it does. Itemized in IMMUTABILITY.md.</p>
       </div>
 
