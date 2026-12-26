@@ -23,9 +23,12 @@ A Next.js application plus the API routes that back the launch flow:
 
 ## Networks
 
-Network presets live in `lib/networks.ts` (`mainnet`, `devnet`). The default is mainnet; the selector persists the
-choice in `localStorage` under the key `flp.network.v2`. Mainnet stays non-launchable until its DBC config is
-filled in, so the issuance gate cannot open mainnet by accident.
+Network presets live in `lib/networks.ts` (`mainnet`, `devnet`). Only mainnet is user-selectable in production:
+`NETWORK_ORDER` lists the networks the site exposes, and it currently contains `mainnet` alone. Devnet stays fully
+defined, so re-enabling it is one line — add `'devnet'` back to `NETWORK_ORDER`. Because `isNetworkId()` is derived
+from that list, a stale `'devnet'` left in `localStorage` (`flp.network.v2`) is ignored, and any API request carrying
+`?net=devnet` falls back to the default network. The default is mainnet, and mainnet stays non-launchable until its
+DBC config is filled in, so the issuance gate cannot open mainnet by accident.
 
 ## Local development
 
@@ -65,7 +68,7 @@ Names only — values are configured in the hosting environment and are never co
 
 **技术栈**：Next.js 16.4（App Router）· React 19 · TypeScript · Tailwind CSS 4 · @solana/web3.js · Token-2022 metadata · Meteora DBC 与 CP-AMM SDK · Vercel Blob · Upstash Redis。
 
-**网络**：预设写在 `lib/networks.ts`，默认主网，选择结果存在 `localStorage` 的 `flp.network.v2`。主网在 DBC 配置补齐前不可发币。
+**网络**：预设写在 `lib/networks.ts`，默认主网。生产只开放主网：`NETWORK_ORDER` 只列 `mainnet`，Devnet 预设完整保留，需要时把 `'devnet'` 加回该数组一行即可恢复；`isNetworkId()` 由该数组派生，所以浏览器里残留的 `'devnet'`（`localStorage` 的 `flp.network.v2`）会被忽略，任何带 `?net=devnet` 的 API 请求都会回落到默认网络。主网在 DBC 配置补齐前不可发币。
 
 **本地运行**：
 

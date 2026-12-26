@@ -82,21 +82,23 @@ export default function Navbar() {
 
         <div className="ml-auto flex shrink-0 items-center gap-2">
           <div className="hidden items-center gap-2 sm:flex">
-            <span className={pillWrap}>
-              {dark && <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,.9)]" />}
-              <select
-                value={network.id}
-                onChange={(e) => setNetwork(e.target.value as NetworkId)}
-                aria-label="network"
-                className={selectCls}
-              >
-                {NETWORK_ORDER.map((id) => (
-                  <option key={id} value={id} className="bg-white text-black">
-                    {NETWORKS[id].label}
-                  </option>
-                ))}
-              </select>
-            </span>
+            {NETWORK_ORDER.length > 1 && (
+              <span className={pillWrap}>
+                {dark && <span className="h-1.5 w-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,.9)]" />}
+                <select
+                  value={network.id}
+                  onChange={(e) => setNetwork(e.target.value as NetworkId)}
+                  aria-label="network"
+                  className={selectCls}
+                >
+                  {NETWORK_ORDER.map((id) => (
+                    <option key={id} value={id} className="bg-white text-black">
+                      {NETWORKS[id].label}
+                    </option>
+                  ))}
+                </select>
+              </span>
+            )}
 
             <span className={pillWrap}>
               <select
@@ -176,20 +178,22 @@ export default function Navbar() {
             ))}
           </div>
           <div className="mt-3 flex items-center gap-2 sm:hidden">
-            <span className={pillWrap}>
-              <select
-                value={network.id}
-                onChange={(e) => setNetwork(e.target.value as NetworkId)}
-                aria-label="network"
-                className={selectCls}
-              >
-                {NETWORK_ORDER.map((id) => (
-                  <option key={id} value={id} className="bg-white text-black">
-                    {NETWORKS[id].label}
-                  </option>
-                ))}
-              </select>
-            </span>
+            {NETWORK_ORDER.length > 1 && (
+              <span className={pillWrap}>
+                <select
+                  value={network.id}
+                  onChange={(e) => setNetwork(e.target.value as NetworkId)}
+                  aria-label="network"
+                  className={selectCls}
+                >
+                  {NETWORK_ORDER.map((id) => (
+                    <option key={id} value={id} className="bg-white text-black">
+                      {NETWORKS[id].label}
+                    </option>
+                  ))}
+                </select>
+              </span>
+            )}
             <span className={pillWrap}>
               <select
                 value={lang}

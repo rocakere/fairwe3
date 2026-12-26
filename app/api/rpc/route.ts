@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { DEFAULT_NETWORK, serverRpcFor, type NetworkId } from '@/lib/networks';
+import { DEFAULT_NETWORK, isNetworkId, serverRpcFor, type NetworkId } from '@/lib/networks';
 import { bodyLimited, clientIp, crossOrigin, rateLimited } from '@/lib/api-guard';
 
 const ALLOWED_METHODS = new Set([
@@ -53,7 +53,10 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ jsonrpc: '2.0', id: null, error: { code: -32601, message: `method not allowed: ${String(m)}` } }, { status: 403 });
     }
   }
-  const net = (new URL(req.url).searchParams.get('net') || DEFAULT_NETWORK) as NetworkId;
+  // 网络必须来自 NETWORK_ORDER：否则前端隐藏了 devnet 入口，这条代理仍能被
+  // 直接构造 ?net=devnet 用来打 devnet（等同留了一条后门）。
+  const rawNet = new URL(req.url).searchParams.get('net') || DEFAULT_NETWORK;
+  const net = (isNetworkId(rawNet) ? rawNet : DEFAULT_NETWORK) as NetworkId;
   const primary = serverRpcFor(net);
   if (!primary) {
     return NextResponse.json(
