@@ -60,7 +60,12 @@ export const NETWORKS: Record<NetworkId, NetworkInfo> = {
   },
 };
 
-export const NETWORK_ORDER: NetworkId[] = ['mainnet', 'devnet'];
+// Only mainnet is user-selectable in production. Devnet stays fully defined in
+// NETWORKS below and is re-enabled by adding 'devnet' back to this array — one
+// line, no other code changes. isNetworkId() is derived from this list, so a
+// stale 'devnet' in localStorage is ignored and every /api/*?net=devnet call
+// falls back to DEFAULT_NETWORK.
+export const NETWORK_ORDER: NetworkId[] = ['mainnet'];
 
 export const DEFAULT_NETWORK: NetworkId = (() => {
   const v = (process.env.NEXT_PUBLIC_DEFAULT_NETWORK || '').trim().toLowerCase();
