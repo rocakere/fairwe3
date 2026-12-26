@@ -1,0 +1,18 @@
+# FAIR (Fairbackers) -- security contact
+# This file follows RFC 9116: https://www.rfc-editor.org/rfc/rfc9116
+
+Contact: https://x.com/fairbackers
+Contact: https://t.me/rocake118
+Expires: 2027-06-30T00:00:00.000Z
+Preferred-Languages: en, zh
+Canonical: https://fairbackers.com/.well-known/security.txt
+Policy: https://fairbackers.com/audit
+Acknowledgments: https://fairbackers.com/audit
+
+# On-chain program metadata (Solana Program Metadata Program), for cross-checking
+# program: fairMPLfy3SzF2zXoM326YFg4K4dku3b79Nq44JJd7f
+# program-metadata-pda: AKCWCemj4xFcpw6QKnoSJAz2jEoi74ui2TbsiuzPTpzW
+# source-code: https://github.com/rocakere/fairbackers
+# source-revision: dbfe8af
+# build-verification-pda: Fs9heSEr49F2LBB3AenptQc2aZguucsxzrteVmAzhyLi
+# build-verification-hash: 3beb2c52df19e98827bc892c06ebf080e83c1fbd3f36a3153f7286b3e09a9fc5

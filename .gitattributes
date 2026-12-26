@@ -1,3 +1,5 @@
 # Canonical manifest is byte-exact LF JSON. Never let Windows Git convert it to CRLF.
 public/anchor-manifest.json -text
 *.pdf binary
+# RFC 9116 security.txt is byte-exact LF text. Never let Windows Git convert it to CRLF.
+public/.well-known/security.txt -text
