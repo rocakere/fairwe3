@@ -224,7 +224,7 @@ const zh = {
     alertRouteBad: '程序持有账户地址格式不正确',
     alertImageType: '只支持图片文件（PNG / JPG）',
     alertImageSize: '图片无法压到 100KB 以内，请换一张',
-    alertLinkBad: '{field}不是完整网址：“{value}”。请写全 https:// 开头（例如 https://example.com），或者留空。',
+    alertLinkBad: '{field}不是有效网址：“{value}”。请写完整链接（含域名，例如 https://x.com/yourname），或者留空。',
     alertDone: '配置已校验通过。链上发射功能仍在开发中，暂不会真实创建代币。',
   },
   help: {
@@ -524,7 +524,7 @@ const en: typeof zh = {
     alertRouteBad: 'Invalid program-owned destination address',
     alertImageType: 'Image files only (PNG / JPG)',
     alertImageSize: 'Could not compress the image under 100KB - try another',
-    alertLinkBad: '{field} is not a full URL — "{value}". Write it out as https://…, or leave it empty.',
+    alertLinkBad: '{field} is not a valid URL — "{value}". Use a full link with a domain (e.g. https://x.com/yourname), or leave it empty.',
     alertDone: 'Configuration validated. On-chain launch is still in development — no token is actually created.',
   },
   help: {
