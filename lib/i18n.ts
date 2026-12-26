@@ -40,7 +40,7 @@ const zh = {
     buildLabel: '源码',
   },
   home: {
-    badge: 'PRE-LAUNCH · 代币尚未上线',
+    badge: 'MAINNET · 数据读取中',
     badgeLive: 'LIVE · 链上运行中',
     title1: '规则写死在合约里',
     title2: '发射一个',
@@ -273,7 +273,7 @@ const zh = {
       },
       {
         q: '代币什么时候上线？',
-        a: '官网有上线倒计时页面，目前处于测试阶段，可进入 Devnet 察看测试情况，包括已发币情况、合约地址、价格、销毁与分红数据；正式发射后，首页会替换成主网真实数据。',
+        a: 'FAIR 母币已于 2026-12-25 在 Solana 主网正式发行，合约 65Gfc7sUzok8d9CLaYBB7s1zEULbWrVQqRUzzxRRfair（以 …fair 结尾），总量 10 亿枚，mint 与冻结权限发行时即置空。\n\n母币走 DBC 链上曲线首发，售满 400 SOL 毕业迁移到 DAMM 池：截至 2026-12-26 曲线累计约 28.7 SOL（进度约 7.2%），尚未毕业，价格随买卖实时变动。子币发行已同步开放，平台目前已有多枚子币在各自曲线上交易。\n\n站内的买卖、曲线进度、销毁与分红数据全部来自主网链上实时读取，不再保留 Devnet 入口。',
       },
     ],
     contactTitle: '还有别的问题？',
@@ -289,13 +289,13 @@ const zh = {
     explore: {
       title: '代币广场',
       desc: '按曲线进度与成交量浏览协议上发射的所有代币，数据全部从链上读取。',
-      lead: '通过 FLP 协议发射的代币将在这里统一展示。',
+      lead: '通过 FAIR 协议发射的代币都在这里展示，目前已有多枚子币在各自曲线上交易。',
       detail: '每个代币会展示合约地址、税率结构、销毁进度与分红数据，全部来自链上读取。',
     },
     account: {
       title: '我的账户',
-      lead: '持仓、分红记录与收益明细将在代币正式发射后开放。',
-      detail: '届时连接钱包即可查看：持有数量、已领取分红、待领取分红与历史交易记录。',
+      lead: '连接钱包即可查看持仓、分红记录与发射记录。',
+      detail: '持有数量、已领取分红、待领取分红与历史交易记录，数据全部来自主网链上读取。',
     },
   },
 };
@@ -340,7 +340,7 @@ const en: typeof zh = {
     buildLabel: 'source',
   },
   home: {
-    badge: 'PRE-LAUNCH · Token not live yet',
+    badge: 'MAINNET · syncing chain data',
     badgeLive: 'LIVE · running on-chain',
     title1: 'Launch a token',
     title2: 'with the rules',
@@ -573,7 +573,7 @@ const en: typeof zh = {
       },
       {
         q: 'When does the token launch?',
-        a: 'The site has a launch countdown page. We are currently in testing: you can enter Devnet to inspect test activity, including launched tokens, contract addresses, prices, burn and dividend data. After the official launch the homepage switches to real mainnet data.',
+        a: 'FAIR launched on Solana mainnet on 2026-12-25 at 65Gfc7sUzok8d9CLaYBB7s1zEULbWrVQqRUzzxRRfair (it ends in …fair), fixed supply of 1,000,000,000 with mint and freeze authority revoked at issuance.\n\nThe mother token launches through the DBC bonding curve and graduates into a DAMM pool once the curve sells 400 SOL: as of 2026-12-26 the curve holds about 28.7 SOL (roughly 7.2% progress) and has not graduated, so the price moves with every trade. Child-token issuance is open in parallel and several children already trade on their own curves.\n\nEvery buy/sell, curve progress, burn and dividend figure on this site is read live from mainnet; there is no Devnet entry point any more.',
       },
     ],
     contactTitle: 'Still have questions?',
@@ -589,13 +589,13 @@ const en: typeof zh = {
     explore: {
       title: 'Token Explorer',
       desc: 'Browse every token launched on the protocol by curve progress and volume — all figures read straight from chain.',
-      lead: 'Tokens launched through the FLP protocol will be listed here.',
+      lead: 'Tokens launched through the FAIR protocol are listed here; several children already trade on their own curves.',
       detail: 'Each listing will show contract address, tax structure, burn progress and dividend data, all read directly from chain.',
     },
     account: {
       title: 'My Account',
-      lead: 'Holdings, dividend history and earnings will open once the token launches.',
-      detail: 'Connect your wallet to view: balance, claimed dividends, pending dividends and transaction history.',
+      lead: 'Connect your wallet to view holdings, dividends and launches.',
+      detail: 'Balance, claimed dividends, pending dividends and transaction history — all read live from mainnet.',
     },
   },
 };

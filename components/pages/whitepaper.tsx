@@ -31,22 +31,22 @@ function ZhBody() {
 
   return (
     <main className="mx-auto max-w-3xl px-6 py-16">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-purple-700">WHITEPAPER · v3.2</p>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-purple-700">WHITEPAPER · v3.3</p>
       <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-gray-900 sm:text-5xl">
         <span className="block sm:inline">FairLaunch Protocol</span>
         <span className="block sm:ml-2 sm:inline">白皮书</span>
       </h1>
       <p className="mt-4 text-sm text-gray-500">
-        Solana 上的公平发射协议 · 设计说明草案，主网发射前持续修订
+        Solana 上的公平发射协议 · 设计说明 v3.3（主网发行后修订，2026-12-26）
       </p>
       <div className="mt-6 print:hidden">
         <a
-          href="/whitepaper.pdf?v=3.2b"
-          download="FLP-Whitepaper-zh-v3.2.pdf"
+          href="/whitepaper.pdf?v=3.3"
+          download="FAIR-Whitepaper-zh-v3.3.pdf"
           className="group inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-purple-600 to-purple-800 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-purple-500/25 active:translate-y-0 active:scale-[0.98]"
         >
           ↓ 下载 PDF 版本
-          <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-bold tracking-wide">v3.2 最新</span>
+          <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-bold tracking-wide">v3.3 最新</span>
         </a>
         <a
           href={REPO_CONTRACT}
@@ -64,6 +64,11 @@ function ZhBody() {
         >
           官网源码 ↗
         </a>
+      </div>
+
+      <div className="mt-6 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-xs leading-6 text-emerald-900">
+        <span className="font-semibold">发行状态（2026-12-26 更新）：</span>
+        FAIR 母币已于 2026-12-25 在 Solana 主网正式发行，mint <span className="font-mono text-[11px] break-all">65Gfc7sUzok8d9CLaYBB7s1zEULbWrVQqRUzzxRRfair</span>（Token-2022，总量 10 亿枚，mint 与 freeze 权限发行时即置空），曲线池 <span className="font-mono text-[11px] break-all">HvpLHmeGTAx5LCG1C1HSMozz5PYzaQ7WfoTQ5jSwY8dw</span>（DBC）。截至本日曲线累计约 28.72 SOL，为 400 SOL 毕业门槛的 7.2%，尚未迁移建池；子币发行已开放，链上 <span className="font-mono text-[11px]">config.token_count = 3</span>（母币 + 2 枚子币）。本文凡写「发射时」「上线后」的表述，均指 2026-12-25 这次主网发行；3.4 节的标准参数已按主网执行结果逐项核对。
       </div>
 
       <div className="wp-card anim-fade-up mt-8 p-6 text-sm leading-7 text-gray-600">
@@ -276,17 +281,20 @@ function ZhBody() {
       <p className="mt-2 text-sm leading-7 text-black/70">
         首发走链上曲线（bonding curve），而不是自建公募、也不是一次性把全部供应砸进池子。原因是流动性深度只取决于池子里的 SOL 一侧：供应全倒进池子只会把单价压到极低，一个大额买单就能吃掉几个百分点。曲线把定价过程公开化，也让筹措到的 SOL 直接成为池子的深度。
       </p>
+      <p className="mt-3 text-sm leading-7 text-black/70">
+        这套机制已于 <span className="font-semibold text-black">2026-12-25</span> 在主网执行：母币当日建曲线池并公开交易（发行交易 <span className="font-mono text-xs break-all">LBMLh4GPWNwpTeGGjh8Zs6QgwzuoguUEozH5YqofvcCLCMMcveDEHHmzjwhRtuQ3eFBnPkVQNfs45TYBN13GjQq</span>，slot 485,827,675）。截至 2026-12-26，曲线累计约 28.72 SOL（进度 7.2%），尚未达到 400 SOL 的毕业门槛，因此下方迁移与建池参数仍按设计值列出，主池尚未产生。
+      </p>
       <div className="mt-3 overflow-x-auto wp-card">
         <table className="w-full text-sm">
           <tbody>
             {[
               ['曲线发售数量', '650,000,000 枚（占总量 65%）'],
-              ['起始 FDV', '约 284.02 SOL（按 SOL = $68 计约 $19,313，开盘单价约 $0.0000193）'],
+              ['起始 FDV', '约 284.02 SOL（按发币日 SOL ≈ $59.7 计约 $16,953，开盘单价约 $0.00001695）'],
               ['曲线总募资', '400 SOL（整数迁移阈值，达到即毕业）'],
               ['迁移进池数量', '300,000,000 枚（30%）+ 400 SOL'],
               ['主池实收', '299,400,000 枚 + 399.2 SOL（扣除 DBC 协议 0.2% 迁移费后）'],
               ['迁移费', 'DBC 协议固定 0.2%（双向）：代币侧 600,000 枚、SOL 侧 0.8 SOL，不可关闭；FAIR 不额外收费'],
-              ['主池开盘价', '约 1.33333e-6 SOL/枚（约 $0.0000907，FDV 约 1,333.33 SOL），为起始价的约 4.694 倍，与曲线迁移价完全连续'],
+              ['主池开盘价', '约 1.33333e-6 SOL/枚（约 $0.0000796，FDV 约 1,333.33 SOL ≈ $79,587），为起始价的约 4.694 倍，与曲线迁移价完全连续'],
               ['曲线手续费', '1.5%（协议固定抽 20% 即 0.3%，其余 1.2% 归项目方，不叠加）'],
               ['深度储备', '0 枚进池；开发者预留 5%（50,000,000 枚）创世锁定、迁移时一次性到账 dev_vault，不进池、不抛售'],
               ['交易池手续费', '0.5%（OnlyB，仅 SOL 侧）'],
@@ -326,7 +334,7 @@ function ZhBody() {
       <h2 className="mt-12 text-xl font-bold text-black">四、可验证性与审计</h2>
       <ul className="mt-4 space-y-1.5 pl-5 text-sm leading-7 text-black/70">
         <li className="list-disc">合约源码开源，使用 Solana 可验证构建，构建结果与链上字节一致</li>
-        <li className="list-disc">首发不做第三方审计（明确披露，不包装成「已审计」）：本版只经过内部评审与 devnet 链上回归。审计作为上线后的独立事项推进，完成后公开机构名称、报告全文与发现的问题（含未修复项），不选择性披露</li>
+        <li className="list-disc">首发不做第三方审计（明确披露，不包装成「已审计」）：本版只经过内部评审、devnet 全流程回归，以及主网上线后的只读核验（记录见审计页）。审计作为上线后的独立事项推进，完成后公开机构名称、报告全文与发现的问题（含未修复项），不选择性披露</li>
         <li className="list-disc">所有权限放弃动作在发射交易中完成，任何人可在浏览器回溯该笔交易</li>
         <li className="list-disc">
           不可变性清单（第 4 条）：核心规则以编译期常量写死——母币税 40 / 30 / 20 / 10、子币税 85 / 10 / 5、曲线 1.5% 与迁移后 0.5%、母子币供给切分 65 / 30 / 5 与 70 / 30 / 0、400 SOL 迁移门槛（链上按表逐字核对）、母币 5% 预留与 180 天 cliff + 10 期月度释放、发币费 0.01 SOL、加池每次恰好 5 SOL、回购单笔上限 5 SOL、分红轮 20–200 SOL；mint / freeze / 元数据 update authority 在发射时全部置空。全程序只有 6 条 <span className="font-mono text-xs">set_*</span>，全部是 admin-only：<span className="font-mono text-xs">set_ops_owner</span>（运营收款）、<span className="font-mono text-xs">set_dividend_authority</span>（分红签名）、<span className="font-mono text-xs">set_ops</span>（回购与日常执行人）、<span className="font-mono text-xs">set_paused</span>（全局急停，只能停不能改参数）、以及白名单启停 <span className="font-mono text-xs">set_curve_active</span> / <span className="font-mono text-xs">set_damm_active</span>（只影响新登记，存量币照常跑）。admin 本身两步移交（<span className="font-mono text-xs">propose_admin</span> → 新 admin 自己签 <span className="font-mono text-xs">accept_admin</span>），不存在一笔交易直接换人。合约里不存在 set_params、close、migrate、set_upgrade_authority，也没有任何调整税率、分账比例、迁移门槛的入口。运营收款地址为 <span className="font-semibold text-black">2/3 多签</span>（Squads v4）：支出须 3 个签名人中 2 人同意；上线时若多签尚未就绪，先由单签承接，再经 admin 的 <span className="font-mono text-xs">set_ops_owner</span> 轮换过去——轮换须 admin 签名，现任持有者不能自签。升级权在主网发射时仍保留（灰度期单签，运行稳定后移交多签），弃权是之后单独一步，弃权后链上显示 <span className="font-mono text-xs">Upgrade Authority: none</span>。
@@ -340,12 +348,12 @@ function ZhBody() {
 
       <h2 className="mt-12 text-xl font-bold text-black">五、路线图</h2>
       <ol className="mt-4 space-y-2 text-sm leading-7 text-black/70">
-        <li>阶段一　合约开发与内部测试，白皮书定稿</li>
-        <li>阶段二　devnet 全流程演练与内部复核（首发不做第三方审计，审计放到上线后的独立事项）</li>
-        <li>阶段三　主网发射、代币广场上线、首轮分红结算</li>
-        <li>阶段四　多代币仪表盘、税收参数模板库</li>
+        <li>阶段一　合约开发与内部测试，白皮书定稿（已完成）</li>
+        <li>阶段二　devnet 全流程演练与内部复核（已完成；首发不做第三方审计，审计放到上线后的独立事项）</li>
+        <li>阶段三　主网发射、代币广场上线、首轮分红结算（主网发射与代币广场已于 2026-12-25 完成；首轮分红待分红金库累计到 20 SOL 门槛后开启）</li>
+        <li>阶段四　多代币仪表盘、税收参数模板库（进行中）</li>
       </ol>
-      <p className="mt-3 text-xs text-black/40">不写具体日期，以阶段推进——写死时间点而延期，比不写更伤信任。</p>
+      <p className="mt-3 text-xs text-black/40">已完成的阶段标注实际完成日期，未完成的阶段不写具体时间点——写死日期而延期，比不写更伤信任。</p>
 
       <h2 className="mt-12 text-xl font-bold text-black">六、风险披露</h2>
       <div className="mt-4 space-y-2 text-sm leading-7 text-black/70">
@@ -401,22 +409,22 @@ function EnBody() {
 
   return (
     <main className="mx-auto max-w-3xl px-6 py-16">
-      <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-purple-700">WHITEPAPER · v3.2</p>
+      <p className="text-[11px] font-semibold uppercase tracking-[0.25em] text-purple-700">WHITEPAPER · v3.3</p>
       <h1 className="mt-3 text-3xl font-extrabold tracking-tight text-gray-900 sm:text-5xl">
         <span className="block sm:inline">FairLaunch Protocol</span>
         <span className="block sm:ml-2 sm:inline">Whitepaper</span>
       </h1>
       <p className="mt-4 text-sm text-gray-500">
-        A fair launch protocol on Solana · design draft, revised continuously until mainnet launch
+        A fair launch protocol on Solana · design v3.3 (revised after the mainnet launch, 2026-12-26)
       </p>
       <div className="mt-6 print:hidden">
         <a
-          href="/whitepaper-en.pdf?v=3.2b"
-          download="FLP-Whitepaper-en-v3.2.pdf"
+          href="/whitepaper-en.pdf?v=3.3"
+          download="FAIR-Whitepaper-en-v3.3.pdf"
           className="group inline-flex items-center gap-2 rounded-full bg-gradient-to-r from-purple-600 to-purple-800 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:shadow-lg hover:shadow-purple-500/25 active:translate-y-0 active:scale-[0.98]"
         >
           ↓ Download PDF
-          <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-bold tracking-wide">v3.2 latest</span>
+          <span className="rounded-full bg-white/20 px-1.5 py-0.5 text-[10px] font-bold tracking-wide">v3.3 latest</span>
         </a>
         <a
           href={REPO_CONTRACT}
@@ -434,6 +442,11 @@ function EnBody() {
         >
           Website source ↗
         </a>
+      </div>
+
+      <div className="mt-6 rounded-xl border border-emerald-300 bg-emerald-50 px-4 py-3 text-xs leading-6 text-emerald-900">
+        <span className="font-semibold">Launch status (updated 2026-12-26):</span>
+        The FAIR mother token launched on Solana mainnet on 2026-12-25: mint <span className="font-mono text-[11px] break-all">65Gfc7sUzok8d9CLaYBB7s1zEULbWrVQqRUzzxRRfair</span> (Token-2022, supply 1,000,000,000, mint and freeze authority revoked at issuance), curve pool <span className="font-mono text-[11px] break-all">HvpLHmeGTAx5LCG1C1HSMozz5PYzaQ7WfoTQ5jSwY8dw</span> (DBC). As of today the curve holds about 28.72 SOL — 7.2% of the 400 SOL graduation threshold — and has not migrated. Child-token issuance is open and <span className="font-mono text-[11px]">config.token_count = 3</span> on chain (mother plus two children). Every &quot;at launch&quot; or &quot;after launch&quot; statement in this document refers to that 2026-12-25 mainnet launch; the standard parameters in section 3.4 have been checked against the live deployment.
       </div>
 
       <div className="wp-card anim-fade-up mt-8 p-6 text-sm leading-7 text-gray-600">
@@ -651,17 +664,20 @@ function EnBody() {
       <p className="mt-2 text-sm leading-7 text-black/70">
         The launch runs through an on-chain bonding curve — not a self-hosted public sale, and not dumping all supply into a pool at once. The reason is that pool depth depends only on the SOL side: pouring in all the supply just pushes the unit price to a very low level, where a single large buy takes several percent of supply. A curve makes pricing public and turns the SOL it raises directly into pool depth.
       </p>
+      <p className="mt-3 text-sm leading-7 text-black/70">
+        This mechanism went live on mainnet on <span className="font-semibold text-black">2026-12-25</span>: the mother coin opened its curve pool and started trading that day (launch transaction <span className="font-mono text-xs break-all">LBMLh4GPWNwpTeGGjh8Zs6QgwzuoguUEozH5YqofvcCLCMMcveDEHHmzjwhRtuQ3eFBnPkVQNfs45TYBN13GjQq</span>, slot 485,827,675). As of 2026-12-26 the curve holds about 28.72 SOL (7.2% progress) and has not reached the 400 SOL graduation threshold, so the migration and pool parameters below remain design values — the main pool does not exist yet.
+      </p>
       <div className="mt-3 overflow-x-auto wp-card">
         <table className="w-full text-sm">
           <tbody>
             {[
               ['Supply sellable on curve', '650,000,000 (65% of total)'],
-              ['Starting FDV', '≈ 284.02 SOL (≈ $19,313 at SOL = $68, opening price ≈ $0.0000193)'],
+              ['Starting FDV', '≈ 284.02 SOL (≈ $16,953 at SOL ≈ $59.7 on launch day, opening price ≈ $0.00001695)'],
               ['Total raised on curve', '400 SOL (integer migration threshold — reaching it graduates the token)'],
               ['Migrated into pool', '300,000,000 tokens (30%) + 400 SOL'],
               ['Received by the pool', '299,400,000 tokens + 399.2 SOL (after the DBC 0.2% migration fee)'],
               ['Migration fee', 'Fixed 0.2% by the DBC program (both sides): 600,000 tokens + 0.8 SOL, cannot be disabled; FAIR charges nothing extra'],
-              ['Main pool opening price', '≈ 1.33333e-6 SOL/token (≈ $0.0000907, FDV ≈ 1,333.33 SOL) — about 4.694× the start price, fully continuous with the migration price'],
+              ['Main pool opening price', '≈ 1.33333e-6 SOL/token (≈ $0.0000796, FDV ≈ 1,333.33 SOL ≈ $79,587) — about 4.694× the start price, fully continuous with the migration price'],
               ['Curve swap fee', '1.5% (protocol takes a fixed 20% i.e. 0.3%, the other 1.2% goes to the project)'],
               ['Depth reserve', '0 tokens (no reserve clause; the issuer holds no supply)'],
               ['Pool swap fee', '0.5% (OnlyB, SOL side only)'],
@@ -701,7 +717,7 @@ function EnBody() {
       <h2 className="mt-12 text-xl font-bold text-black">4. Verifiability and Audit</h2>
       <ul className="mt-4 space-y-1.5 pl-5 text-sm leading-7 text-black/70">
         <li className="list-disc">Contract source is open, built with Solana&apos;s verifiable build so the artifact matches the on-chain bytes</li>
-        <li className="list-disc">No third-party audit is performed for this launch (stated plainly, not dressed up as “audited”): this release is covered by internal review plus a devnet on-chain regression. Auditing is a separate post-launch track; once done, the auditor, the full report and every finding (including unresolved ones) will be published with no selective disclosure</li>
+        <li className="list-disc">No third-party audit is performed for this launch (stated plainly, not dressed up as “audited”): this release is covered by internal review, a full devnet on-chain regression, and read-only checks against mainnet after launch (records on the audit page). Auditing is a separate post-launch track; once done, the auditor, the full report and every finding (including unresolved ones) will be published with no selective disclosure</li>
         <li className="list-disc">All authority revocations happen inside the launch transaction and can be traced by anyone in a block explorer</li>
         <li className="list-disc">
           Immutability clause (item 4): the core rules are compile-time constants — FAIR tax 40 / 30 / 20 / 10, launch tax 85 / 10 / 5, the 1.5% curve and 0.5% post-migration fees, the supply splits 65 / 30 / 5 and 70 / 30 / 0, the 400 SOL migration threshold (checked verbatim against the table on chain), the mother coin&apos;s 5% allocation with a 180-day cliff plus ten monthly releases, the 0.01 SOL launch fee, exactly 5 SOL per liquidity top-up, the 5 SOL buyback cap and the 20–200 SOL dividend round; mint, freeze and metadata update authorities are all revoked at launch. The whole program has exactly 6 <span className="font-mono text-xs">set_*</span> instructions, all admin-only: <span className="font-mono text-xs">set_ops_owner</span> (operations receiver), <span className="font-mono text-xs">set_dividend_authority</span> (dividend signer), <span className="font-mono text-xs">set_ops</span> (buyback / routine executor), <span className="font-mono text-xs">set_paused</span> (global stop — it can only halt, never change a parameter), and the whitelist toggles <span className="font-mono text-xs">set_curve_active</span> / <span className="font-mono text-xs">set_damm_active</span> (new registrations only; live tokens keep running). Admin itself moves in two steps (<span className="font-mono text-xs">propose_admin</span> → the new admin signs <span className="font-mono text-xs">accept_admin</span>), never in one transaction. There is no set_params, close, migrate or set_upgrade_authority, and no entry point that adjusts fees, splits or the migration threshold. The operations receiver is a <span className="font-semibold text-black">2-of-3 multisig</span> (Squads v4) — spending needs 2 of 3; if the multisig is not ready at launch, a single key holds the slot first and is rotated over through the admin&apos;s <span className="font-mono text-xs">set_ops_owner</span>. Rotation always takes the admin signature, never the current holder&apos;s self-sign. The upgrade authority is held by the deploy key at mainnet launch (single key during the grey period, moved to a multisig once stable); renouncing is a separate step afterwards, after which the chain shows <span className="font-mono text-xs">Upgrade Authority: none</span>.
@@ -715,12 +731,12 @@ function EnBody() {
 
       <h2 className="mt-12 text-xl font-bold text-black">5. Roadmap</h2>
       <ol className="mt-4 space-y-2 text-sm leading-7 text-black/70">
-        <li>Phase 1　Contract development and internal testing, whitepaper finalized</li>
-        <li>Phase 2　Full end-to-end rehearsal on devnet plus internal review (no third-party audit at launch; auditing is a separate post-launch track)</li>
-        <li>Phase 3　Mainnet launch, token explorer live, first dividend settlement</li>
-        <li>Phase 4　Multi-token dashboard, tax parameter template library</li>
+        <li>Phase 1　Contract development and internal testing, whitepaper finalized (done)</li>
+        <li>Phase 2　Full end-to-end rehearsal on devnet plus internal review (done; no third-party audit at launch, auditing is a separate post-launch track)</li>
+        <li>Phase 3　Mainnet launch, token explorer live, first dividend settlement (mainnet launch and the explorer completed on 2026-12-25; the first dividend waits for the dividend vault to reach its 20 SOL threshold)</li>
+        <li>Phase 4　Multi-token dashboard, tax parameter template library (in progress)</li>
       </ol>
-      <p className="mt-3 text-xs text-black/40">No hard dates. Progress is tracked by phase — promising a date and missing it damages trust more than promising nothing.</p>
+      <p className="mt-3 text-xs text-black/40">Completed phases carry their actual completion date; open phases carry no date — promising a date and missing it damages trust more than promising nothing.</p>
 
       <h2 className="mt-12 text-xl font-bold text-black">6. Risk Disclosure</h2>
       <div className="mt-4 space-y-2 text-sm leading-7 text-black/70">
