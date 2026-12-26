@@ -30,7 +30,8 @@ const linkBad = (raw: string): string | null => {
   const value = normalizeLink(raw);
   if (!value) return null;
   try {
-    return new URL(value).protocol === 'https:' ? null : value;
+    const url = new URL(value);
+    return url.protocol === 'https:' && url.hostname.includes('.') ? null : value;
   } catch {
     return value;
   }

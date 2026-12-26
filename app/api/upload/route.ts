@@ -97,6 +97,9 @@ const safeLink = (v: FormDataEntryValue | null, field: keyof typeof LINK_LABEL) 
   if (url.protocol !== 'https:') {
     throw new LinkError(`${label}必须以 https:// 开头（当前填的是“${value}”），或者留空`);
   }
+  if (!url.hostname.includes('.')) {
+    throw new LinkError(`${label}缺少域名（当前填的是“${value}”）。只填句柄会写成死链，请写完整网址，例如 https://x.com/yourname，或者留空`);
+  }
   return url.toString();
 };
 
